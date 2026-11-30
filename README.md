@@ -32,6 +32,13 @@ several times; walk down the ribcage bridge into the face's mouth; at the bottom
 go through the door; walk into the twisting photo cube to the left of the entrance; and get into the
 maroon sedan parked under the KEATLAND MOTORS sign on the north-west rim.
 
+Once you have entered, a **toad directory** sits in the lower-left (`src/ui/toadNav.js`): five
+treasure-mouth toads on a scrap of parchment (a compact row of mouths on a phone). Click a toad
+or its name to travel — Gloria back to the hill, Mortimer to the Motors lot, Dot to the photo
+cube, Big Rhonda to the jungle. Wendell only has a line. In the Catecholamine Works, Mortimer
+stays lit as "here" (same arrival as the lot). In the Encounters woods, none of them is "here";
+there is not a toad for that place yet.
+
 ## Architecture
 
 ```

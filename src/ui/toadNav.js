@@ -342,9 +342,10 @@ export class ToadNav {
   setRealm(r) {
     if (r === this.realm) return;
     this.realm = r;
-    const hereId = r === 'works' ? 'story' : r;
+    // Works shares Mortimer with the Motors lot. Encounters has no toad, so none is "here".
+    const hereId = r === 'works' ? 'story' : r === 'encounters' ? null : r;
     for (const t of this.items) {
-      t.here = t.spec.id === hereId;
+      t.here = hereId != null && t.spec.id === hereId;
       t.btn.classList.toggle('here', t.here);
     }
     this.dirty = true;
