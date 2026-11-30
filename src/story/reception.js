@@ -146,7 +146,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   box(8.4, 1.0, 0.7, lam, C.x, FLOOR + 0.5, C.z, { parent: g }); box(8.7, 0.05, 0.85, woodLight, C.x, FLOOR + 1.03, C.z, { parent: g });
   box(0.7, 1.0, 3.0, lam, C.x - 4.55, FLOOR + 0.5, C.z - 1.15, { parent: g }); box(0.85, 0.05, 3.2, woodLight, C.x - 4.55, FLOOR + 1.03, C.z - 1.2, { parent: g });
   wall(C.x - 4.2, C.z, C.x + 4.2, C.z, 0.4); wall(C.x - 4.55, C.z, C.x - 4.55, C.z - 2.6, 0.4);
-  const front = signPlane(signTexture([SIGNS.lanyard, SIGNS.stickers], { w: 1024, h: 256, bg: '#7c5a3a', fg: '#e9d9b0', font: 'Oswald', weight: '600', weather: 0.5, seed: 64, sizes: [1, 0.7], transparent: true }), 4.0, 1.0, { transparent: true });
+  const front = signPlane(signTexture([SIGNS.lanyard, ...SIGNS.stickers], { w: 1024, h: 320, bg: '#7c5a3a', fg: '#e9d9b0', font: 'Oswald', weight: '600', weather: 0.5, seed: 64, sizes: [1, 0.7, 0.7], transparent: true }), 4.0, 1.0, { transparent: true });
   front.position.set(C.x, FLOOR + 0.55, C.z + 0.355); g.add(front);
   const topY = FLOOR + 1.056;
   // sticker sheets
@@ -163,7 +163,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     const card = signPlane(signTexture(SIGNS.businessCard, { w: 512, h: 300, bg: '#f7f3ea', fg: '#1d2a44', font: 'Oswald', weight: '600', sizes: [1.1, 0.9, 0.55], weather: 0.1, seed: 71 }), 0.09, 0.055); card.position.set(C.x - 0.4, topY + 0.05, C.z + 0.12); card.rotation.x = -0.5; g.add(card);
     const loose = card.clone(); loose.position.set(C.x - 0.15, topY + 0.002, C.z + 0.2); loose.rotation.set(-Math.PI / 2, 0, 0.4); g.add(loose); }
   // validation tent card
-  { const tex = signTexture(SIGNS.validate, { w: 768, h: 512, bg: '#fbf7ec', fg: '#2a2a2a', font: 'Caveat', weight: '700', sizes: [1.2, 0.55], weather: 0.15, seed: 72, valign: 'middle' });
+  { const tex = signTexture(SIGNS.validate, { w: 768, h: 640, bg: '#fbf7ec', fg: '#2a2a2a', font: 'Caveat', weight: '700', sizes: [1, 1, 1, 1, 1], weather: 0.15, seed: 72, valign: 'middle' });
     for (const s of [1, -1]) { const p = signPlane(tex, 0.3, 0.2); p.position.set(C.x + 0.6, topY + 0.095, C.z + 0.1 + s * 0.03); p.rotation.x = s * -0.3; if (s < 0) p.rotation.y = Math.PI; g.add(p); } }
   // desk phone (hold music comes out of it)
   const phonePos = V(C.x + 1.6, topY + 0.06, C.z - 0.05);
@@ -172,7 +172,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   const doro = new THREE.Mesh(new THREE.SphereGeometry(0.075, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0x5a3a22, roughness: 0.12, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.4 }));
   doro.position.set(C.x + 3.2, topY + 0.13, C.z + 0.05); doro.castShadow = true; g.add(doro);
   cyl(0.06, 0.08, 0.05, woodLight, C.x + 3.2, topY + 0.025, C.z + 0.05, { parent: g, seg: 20 });
-  const appraisal = signPlane(signTexture(SIGNS.dorodango, { w: 1024, h: 560, bg: '#f4efe2', fg: '#1d1d1d', font: 'Special Elite', sizes: [1, 1, 1, 0.85, 0.85], weather: 0.2, seed: 73, align: 'left', border: 8 }), 0.34, 0.19);
+  const appraisal = signPlane(signTexture(SIGNS.dorodango, { w: 1024, h: 560, bg: '#f4efe2', fg: '#1d1d1d', font: 'Special Elite', sizes: [1, 1, 1, 1], weather: 0.2, seed: 73, align: 'left', border: 8 }), 0.34, 0.19);
   appraisal.position.set(C.x + 3.2, topY + 0.1, C.z + 0.33); appraisal.rotation.x = -0.35; g.add(appraisal);
   // the catalytic converter (lighter than it should be)
   const conv = catalyticConverter(); conv.position.set(C.x - 3.4, topY + 0.07, C.z + 0.05); conv.rotation.y = 0.3; g.add(conv);
@@ -186,7 +186,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     obstacle(fx, fz, 0.4);
     cyl(0.18, 0.18, 0.05, std({ color: 0x3a2a1a }), C.x - 1, FLOOR + 0.7, C.z - 0.9, { parent: g }); cyl(0.02, 0.02, 0.7, frame, C.x - 1, FLOOR + 0.35, C.z - 0.9, { parent: g, seg: 6 });
   }
-  const bannerTex = signTexture(SIGNS.banner, { w: 2048, h: 320, bg: '#f2e6c8', fg: '#a3261c', font: 'Rye', sizes: [0.8, 1.15], weather: 0.5, seed: 76, border: 10 });
+  const bannerTex = signTexture(SIGNS.banner, { w: 2048, h: 320, bg: '#f2e6c8', fg: '#a3261c', font: 'Rye', sizes: [1.15, 0.7, 0.7], weather: 0.5, seed: 76, border: 10 });
   const banner = signPlane(bannerTex, 6.6, 1.03, { side: THREE.DoubleSide }); banner.position.set(C.x, FLOOR + 2.45, C.z - 0.9); g.add(banner);
   for (const s of [-1, 1]) cyl(0.004, 0.004, 0.55, frame, C.x + s * 3.2, FLOOR + 3.0, C.z - 0.9, { parent: g, seg: 4 });
 
@@ -235,12 +235,12 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     for (const s of [-1, 1]) cyl(0.004, 0.004, 0.25, frame, Hd.x - 2.4 + s * 0.33, FLOOR + 3.0, Hd.z - 0.6, { parent: g, seg: 4 }); }
   // posters, the facilities map, the waiting area
   const poster = (lines, x, y, z, ry, w, h, o = {}) => { const p = signPlane(signTexture(lines, { w: 768, h: Math.round(768 * h / w), weather: 0.5, seed: Math.round(x * 7 + z * 3), ...o }), w, h); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); const fr = box(w + 0.06, h + 0.06, 0.02, std({ color: 0x2a2219, roughness: 0.6 }), x, y, z, { parent: g, cast: false }); fr.rotation.y = ry; fr.position.addScaledVector(V(Math.sin(ry), 0, Math.cos(ry)), -0.012); return p; };
-  poster(SIGNS.hrPoster, 1.6, FLOOR + 1.7, rz0 + 0.16, 0, 1.3, 0.95, { bg: '#f2e6c8', fg: '#3a2a1a', font: 'Oswald', weight: '500', sizes: [1.4, 0.8, 0.8, 0.8] });
-  poster(SIGNS.errorPoster, -6, FLOOR + 1.7, rz0 + 0.16, 0, 1.3, 1.0, { bg: '#1d2a44', fg: '#efe3c4', font: 'Oswald', weight: '500', sizes: [1.4, 0.75, 0.75, 0.75, 0.75] });
-  poster(SIGNS.pretzelPoster, rx0 + 0.16, FLOOR + 1.7, -28, Math.PI / 2, 1.3, 1.0, { bg: '#d49a2a', fg: '#2a1a0a', font: 'Oswald', weight: '500', sizes: [1.4, 0.75, 0.75, 0.7] });
-  poster(SIGNS.specsPoster, rx0 + 0.16, FLOOR + 1.8, -18.5, Math.PI / 2, 1.5, 0.6, { bg: '#efe6d0', fg: '#a3261c', font: 'Oswald', weight: '700' });
-  poster(SIGNS.metaphor, rx1 - 0.16, FLOOR + 1.7, -24, -Math.PI / 2, 1.2, 0.55, { bg: '#f4efe2', fg: '#2a2a2a', font: 'Special Elite' });
-  poster(SIGNS.map, cb + 1.1, FLOOR + 1.55, rz0 + 0.16, 0, 0.85, 1.15, { bg: '#e8eef0', fg: '#1d2a44', font: 'Oswald', weight: '500', sizes: [1, 0.7, 1.1, 0.6, 0.7, 1.3, 0.55], border: 8, borderColor: '#a3261c' });
+  poster(SIGNS.hrPoster, 1.6, FLOOR + 1.7, rz0 + 0.16, 0, 1.3, 0.95, { bg: '#f2e6c8', fg: '#3a2a1a', font: 'Oswald', weight: '500', sizes: [1.15, 0.9, 0.9, 0.9], border: 16 });
+  poster(SIGNS.errorPoster, -6, FLOOR + 1.7, rz0 + 0.16, 0, 1.3, 1.0, { bg: '#1d2a44', fg: '#efe3c4', font: 'Oswald', weight: '500', sizes: [1, 1, 1], border: 16 });
+  poster(SIGNS.pretzelPoster, rx0 + 0.16, FLOOR + 1.7, -28, Math.PI / 2, 1.3, 1.0, { bg: '#d49a2a', fg: '#2a1a0a', font: 'Oswald', weight: '500', sizes: [1, 1, 1, 1], border: 18, align: 'left' });
+  poster(SIGNS.specsPoster, rx0 + 0.16, FLOOR + 1.8, -18.5, Math.PI / 2, 1.5, 0.6, { bg: '#efe6d0', fg: '#a3261c', font: 'Oswald', weight: '700', border: 16 });
+  poster(SIGNS.metaphor, rx1 - 0.16, FLOOR + 1.7, -24, -Math.PI / 2, 1.2, 0.55, { bg: '#f4efe2', fg: '#2a2a2a', font: 'Special Elite', border: 16 });
+  poster(SIGNS.map, cb + 1.1, FLOOR + 1.55, rz0 + 0.16, 0, 0.85, 1.15, { bg: '#e8eef0', fg: '#1d2a44', font: 'Oswald', weight: '500', sizes: [0.9, 0.6, 0.7, 0.7, 0.7, 0.7, 1.15, 0.5], border: 14, borderColor: '#a3261c' });
   // waiting chairs + a table of Keatland Motors brochures facing the window
   { const seatM = std({ color: 0x5a3a2a, roughness: 0.7 });
     for (let i = 0; i < 3; i++) { const x = -10.5 + i * 0.7, z = -16.2; box(0.6, 0.06, 0.55, seatM, x, FLOOR + 0.45, z, { parent: g }); box(0.6, 0.5, 0.06, seatM, x, FLOOR + 0.72, z - 0.25, { parent: g }); for (const s of [-1, 1]) box(0.04, 0.45, 0.5, frame, x + s * 0.28, FLOOR + 0.22, z, { parent: g }); }

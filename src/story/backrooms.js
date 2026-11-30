@@ -170,7 +170,7 @@ export function buildBackrooms({ root, collision, quality }) {
   decal(SIGNS.graffitiStart, 13.91, FLOOR + 1.7, -49.2, -Math.PI / 2, 1.3, 0.55);
   decal(SIGNS.graffitiMiddle, 11.09, FLOOR + 1.6, -60.5, Math.PI / 2, 1.8, 0.7);
   decal(SIGNS.graffitiRelative, 13.91, FLOOR + 1.5, -73.5, -Math.PI / 2, 2.0, 0.6, { fg: '#3a1a10' });
-  { const plaque = signPlane(signTexture(SIGNS.feverDream, { w: 1024, h: 300, bg: '#2a2a2a', fg: '#e8e0c8', font: 'Special Elite', weather: 0.2, seed: 161, border: 8, borderColor: '#b8913e' }), 0.9, 0.26); plaque.position.set(8.09, FLOOR + 1.5, -40); plaque.rotation.y = Math.PI / 2; g.add(plaque); }
+  { const plaque = signPlane(signTexture(SIGNS.feverDream, { w: 1024, h: 360, bg: '#2a2a2a', fg: '#e8e0c8', font: 'Special Elite', weather: 0.2, seed: 161, border: 8, borderColor: '#b8913e', sizes: [1, 1] }), 1.15, 0.4); plaque.position.set(8.09, FLOOR + 1.5, -40); plaque.rotation.y = Math.PI / 2; g.add(plaque); }
   const accSign = signPlane(signTexture([SIGNS.accounting], { w: 512, h: 128, bg: '#2a2a2a', fg: '#f2efe6', font: 'Oswald', weight: '600', weather: 0.3, seed: 162 }), 1.1, 0.28); accSign.position.set(11.09, FLOOR + 2.45, -69.5); accSign.rotation.y = Math.PI / 2; g.add(accSign);
 
   // ---------------------------------------------------------------- Accounting
@@ -234,8 +234,8 @@ export function buildBackrooms({ root, collision, quality }) {
     for (let i = 0; i < 16; i++) { const tr = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6), std({ color: 0x2f5a2a })); tr.position.set(15.5 + (rng() - 0.5) * 2.2, FLOOR + 0.92 + rng() * 0.05, O.z0 + 0.5 + rng() * 0.4); office.add(tr); }
     wallSeg(14.2, O.z0 + 1.15, 16.8, O.z0 + 1.15, 0.1);
   }
-  const ben = signPlane(signTexture(SIGNS.benefits, { w: 768, h: 1024, bg: '#efe6d0', fg: '#2a2219', font: 'Oswald', weight: '500', align: 'left', sizes: [1.3, 1, 1, 1, 1, 1], weather: 0.6, seed: 178, border: 10 }), 1.1, 1.45); ben.position.set(19.3, FLOOR + 1.85, O.z0 + 0.09); office.add(ben);
-  const sales = signPlane(signTexture(SIGNS.salesPoster, { w: 768, h: 768, bg: '#d49a2a', fg: '#2a1a0a', font: 'Oswald', weight: '600', sizes: [1.5, 0.7, 0.8], weather: 0.5, seed: 179, border: 10 }), 1.2, 1.2); sales.position.set(O.x0 + 0.09, FLOOR + 1.75, -90); sales.rotation.y = Math.PI / 2; office.add(sales);
+  const ben = signPlane(signTexture(SIGNS.benefits, { w: 768, h: 1024, bg: '#efe6d0', fg: '#2a2219', font: 'Oswald', weight: '500', align: 'center', sizes: [1, 1, 1], weather: 0.6, seed: 178, border: 10 }), 1.1, 1.45); ben.position.set(19.3, FLOOR + 1.85, O.z0 + 0.09); office.add(ben);
+  const sales = signPlane(signTexture(SIGNS.salesPoster, { w: 768, h: 768, bg: '#d49a2a', fg: '#2a1a0a', font: 'Oswald', weight: '600', sizes: [1, 1, 1], weather: 0.5, seed: 179, border: 10 }), 1.2, 1.2); sales.position.set(O.x0 + 0.09, FLOOR + 1.75, -90); sales.rotation.y = Math.PI / 2; office.add(sales);
   {
     const cab = std({ color: 0x7a7258, metalness: 0.5, roughness: 0.5 });
     const fpTV = freedomlandPoster(5);
