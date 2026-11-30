@@ -424,6 +424,58 @@ Before/after shots: `screenshots/r01…r15-*-compare.jpg` (with `-before.png` / 
 
 Second-pass shots: `screenshots/v01…v15-*-compare.jpg` (first-pass result vs second pass).
 
+## Encounters (the mossy log)
+
+A big hollow mossy log lies on the hub's south-east rim. Walk into its mouth, or touch it ("crawl in"),
+and you crawl through the dark bark and come out of a twin log in dusky central-Texas woods: juniper
+brakes, live oaks, a farm pond with a snag, a creek, a limestone outcrop, a meadow and a pasture fence.
+Keaten's photographed critters live where they were found. They hop, slither, swim, cling and perch.
+Small ones are scaled up so you can see them at arm's length.
+
+- **Touch a critter** (poke or slap, E or the touch ring) and its photo rises out of it in a dewdrop.
+  Under the photo, a leaf carries the name, year and place (and a note for a few). Walk away, or wait
+  about 20 s, and it fades. Photos load only at that moment, and phones get the small copies.
+- **Toads** have the place of honour: a grotto ringed with glowing caps on the pond's west shore, the
+  toad king on his stone at the water, and a carved stone idol for the 2018 Colorado river toad.
+- **Little Bit** (the world's most interesting puppy, in his diplomatic sash) trots off just out of
+  reach. Now and then he sits, and you can also corner him. When you get close, boop him.
+- **Keaten** sometimes peeks out from behind a juniper. Slap him while he's out.
+- **The rattlesnake** lies coiled by the outcrop and buzzes when you come within a few metres.
+- **Plants and mushrooms** are placeholders: food plants near the arrival, useful plants by the
+  creek, medicinal plants by the oaks, plus four mushroom patches.
+- **The field journal** is on the stump by the arrival log (touch it), or press **J** (double-tap on
+  phones). Every encounter has a silhouette that fills in once you find it, plus a found/total count.
+  Progress is saved in localStorage.
+- **The way back**: walk into the arrival log's mouth or touch it ("crawl back").
+
+### Data and photos
+
+Everything comes from one manifest: `public/encounters/manifest.json`. There is one entry per
+encounter, with id, category, kind, label, year, place, photo, habitat, behaviour and an optional
+note. Photos live in `public/encounters/photos/` (640 px) and `photos/m/` (360 px, phones), EXIF
+stripped. No GPS is published.
+
+**Attaching a photo to a placeholder** (the rattlesnake, `plant-*`, `mushroom-*`, `toad-2018`):
+drop a JPEG named `<id>.jpg` into `public/encounters/photos/`, e.g. `photos/rattlesnake.jpg` (and
+optionally a smaller copy at `photos/m/rattlesnake.jpg`). An entry whose `photo` is null tries
+`photos/<id>.jpg` first, and shows the marked "photo to come" placeholder if that file is missing.
+You can also set `"photo": "rattlesnake.jpg"` and give it a real `label` / `year` / `note`, and
+set `"placeholder": false` so the journal drops its asterisk. Strip EXIF/GPS first (e.g.
+`exiftool -all= file.jpg`).
+
+Code: `src/zones/encounters/` contains these modules:
+
+- `layout`: the map.
+- `biome`: terrain, water, trees, stone, sky.
+- `mossLog`: the log and the crawl ride.
+- `critters`: procedural body plans.
+- `encounters`: placement, behaviours, Little Bit, Keaten and actions.
+- `reveal`: the dewdrop.
+- `journal`.
+- `encAudio`: crickets, frogs, birds and the rattle.
+
+Test: `node tools/test-encounters.mjs [desktop|mobile|both] [--shots]`.
+
 ## Your own body (first person)
 
 Look down and you are there: `src/player/fpBody.js` gives Keaten a sculpted, rounded right hand and forearm

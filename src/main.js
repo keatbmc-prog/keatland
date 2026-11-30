@@ -44,6 +44,8 @@ import { restyleStory } from './story/style/restyle.js';
 import { TouchControls, TOUCH_CSS } from './player/touch.js';
 import { FirstPersonBody } from './player/fpBody.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
+import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
+import { buildEncounters } from './zones/encounters/encounters.js';
 
 const status = document.getElementById('enter-status');
 const enterEl = document.getElementById('enter');
@@ -137,6 +139,11 @@ async function boot() {
   const hubPortal = buildLeafPortal({ parent: scene, mats, collision, base: LEAF_SPOT, facing: Math.atan2(-LEAF_SPOT.x, -LEAF_SPOT.z), ground: hubFloor, glow: 0x3aff9a, seed: 3, detail: quality.detail, leaves: 230 });
   // --- the story portal: the stolen maroon sedan under a KEATLAND MOTORS sign
   const entrance = buildHubEntrance({ scene, collision, ground: hubFloor });
+  // --- the Encounters portal: a big hollow mossy log on the south-east rim; crawl through it
+  const ENC_LOG = new THREE.Vector3(12, 0, 19.5); ENC_LOG.y = hubFloor(ENC_LOG.x, ENC_LOG.z) ?? 0;
+  const hubLog = buildMossLog({ parent: scene, base: ENC_LOG, facing: Math.atan2(-ENC_LOG.x, -ENC_LOG.z), ground: hubFloor, collision, seed: 5, detail: quality.detail });
+  const hubLogStand = hubLog.center.clone().addScaledVector(hubLog.front, 2.2); hubLogStand.y = hubFloor(hubLogStand.x, hubLogStand.z) ?? 0;
+  let encManifest = null; const encManifestP = fetch('./encounters/manifest.json').then((r) => r.json()).then((m) => (encManifest = m)).catch((e) => { console.warn('encounters manifest', e); return null; });
   const hubRealm = scene.children.filter((o) => !o.isLight && o !== sky);
   // the gallery, the jungle and the story realm + Works are built up front on desktop; phones build
   // each one only when you approach its portal (see ensureGallery / ensureJungle / ensureStory)
@@ -150,6 +157,13 @@ async function boot() {
     if (jAudio) { stalker.sounds = jAudio; stalker.onRush = () => { player.shake = 0.5; }; }
     return jungle;
   };
+  let enc = null;
+  const ensureEnc = () => {
+    if (enc || !encManifest) return enc;
+    enc = buildEncounters({ scene, quality, collision, audio: ctx.audio, renderer, post: ctx.post, lights: { moon, hemi, rimLight }, camera, manifest: encManifest });
+    enc.onExit = () => encOut(); enc._player = ctx.player; enc.setActive(realm === 'encounters');
+    return enc;
+  };
   let realm = 'hub';
   if (!lazy) { ensureGallery(); status.textContent = 'it is overgrowing'; await new Promise((r) => setTimeout(r, 0)); ensureJungle(); }
   const hubBg = scene.background, hubFog = scene.fog.color.clone();
@@ -158,7 +172,7 @@ async function boot() {
   const setRealm = (r) => {
     realm = r; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works';
     hubRealm.forEach((o) => (o.visible = h)); if (gallery) gallery.root.visible = r === 'gallery'; if (jungle) jungle.root.visible = jg;
-    sky.visible = !jg && !st && !wk; scene.background = jg ? jungleBg : hubBg; scene.fog.color.copy(jg ? jungleFog : hubFog);
+    sky.visible = !jg && !st && !wk && r !== 'encounters'; scene.background = jg ? jungleBg : hubBg; scene.fog.color.copy(jg ? jungleFog : hubFog);
     // in the jungle the "moon" is a green-gold sun far above the canopy; the canopy cuts it into dapples
     if (jg) { moon.position.copy(jungle.center).add(new THREE.Vector3(18, 70, -22)); moon.target.position.copy(jungle.center); moon.color.set(0xd8ffb0); }
     else { moon.position.copy(moonHome); moon.target.position.set(0, 0, 0); moon.color.set(0xa8c4ff); }
@@ -169,6 +183,7 @@ async function boot() {
     // deactivate first, then activate (each realm saves and restores the shared renderer settings)
     if (!st) story?.setActive(false); if (!wk) works?.setActive(false);
     if (st) story?.setActive(true); if (wk) works?.setActive(true);
+    enc?.setActive(r === 'encounters');
     fp?.setRealm(r);
     collision.wallShift = storyStyle?.wallShift?.(r) ?? null; // walls that bulge push you back where they bulge
   };
@@ -196,7 +211,7 @@ async function boot() {
   if (stalker) { stalker.sounds = jAudio; stalker.onRush = () => { player.shake = 0.5; }; }
   const voice = new Voice(audio, { textEl: voiceText });
   const music = audio.music = new Music(audio); // the soundtrack, heard everywhere
-  const post = createPost(renderer, scene, camera, quality);
+  const post = createPost(renderer, scene, camera, quality); ctx.post = post;
   post.setSize(innerWidth, innerHeight, pr);
   const transitions = new Transitions({ camera, player, post, audio, sky, below, heart, hub });
   // --- the story realm: Keatland Reception (Parts Two and Three), far away in the same scene
@@ -225,6 +240,7 @@ async function boot() {
   };
   registerSlot('story:car', entrance.car);
   if (!lazy) { status.textContent = 'it is parking'; await new Promise((r) => setTimeout(r, 0)); ensureStory(); }
+  await encManifestP; if (!lazy) { status.textContent = 'it is crawling'; await new Promise((r) => setTimeout(r, 0)); ensureEnc(); }
   loadManifest('./').then(() => applyOverrides('./'));
 
   heart.onBeat = () => audio.heartbeat(0.7 + heart.excite);
@@ -241,6 +257,9 @@ async function boot() {
   const storyOut = () => transitions.storyOut({ entrance, setRealm });
   const worksIn = () => transitions.worksIn({ story, works, setRealm });
   const worksOut = () => transitions.worksOut({ story, works, setRealm });
+  const encIn = () => { if (!ensureEnc()) return; logRide(transitions, { from: hubLog, to: enc.exitLog, toPos: enc.arrival, toYaw: enc.arrivalYaw, setRealm, realm: 'encounters', name: 'encIn' }); };
+  const encOut = () => logRide(transitions, { from: enc.exitLog, to: hubLog, toPos: hubLogStand, toYaw: Math.atan2(-ENC_LOG.x, -ENC_LOG.z) + Math.PI, setRealm, realm: 'hub', name: 'encOut' });
+  const inLogMouth = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 0.9 && l.along < 0.6 && l.along > -1.2; };
   const nearPortal = (P, d) => { const l = P.local(player.position); return Math.abs(l.side) < 3 && l.along > -1 && l.along < d; };
   const throughPortal = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 1.6 && l.along < 0.9 && l.along > -0.6; };
   let aimed = null;
@@ -264,11 +283,13 @@ async function boot() {
     if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', touchStyle: 'slap', run: portalOut } : null; }
     if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'story') { const h = story.hint(player); return h ? { label: h, touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
+    if (realm === 'encounters') return enc.action(player);
     if (realm === 'works') { const h = works.hint(player); return h ? { label: h, touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
     if (sword.near) return { label: 'pull', touchStyle: 'poke', run: () => sword.interact() };
     if (entrance.near(p)) return { label: 'get in', touchStyle: 'slap', run: storyIn }; // the stolen car
     if (cubeDist() < 6.5) return { label: 'enter', touchStyle: 'slap', run: portalIn }; // the photo cube
     if (nearPortal(hubPortal, 5)) return { label: 'enter', touchStyle: 'slap', run: jungleIn }; // the leaf portal
+    if (nearPortal(hubLog, 3.2)) return { label: 'crawl in', touchStyle: 'slap', run: encIn }; // the mossy log
     return null;
   };
   let lastAction = null, lastActionT = -9;
@@ -286,7 +307,8 @@ async function boot() {
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
-    onTap: (x, y) => { // tap a gallery photo to open it
+    onTap: (x, y) => { // tap a gallery photo to open it (in the woods: double-tap for the journal)
+      if (realm === 'encounters' && !transitions.busy && entered) { enc.onTap(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;
       const f = gallery.pickAt(camera, new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1));
       if (f) { fp.reach('open', 'poke'); openPost(f); }
@@ -320,6 +342,7 @@ async function boot() {
   if (gallery) { setRealm('gallery'); renderer.compile(scene, camera); }
   if (jungle) { setRealm('jungle'); swarm.mesh.visible = true; renderer.compile(scene, camera); swarm.mesh.visible = false; }
   if (story) { setRealm('story'); renderer.compile(scene, camera); }
+  if (enc) { setRealm('encounters'); renderer.compile(scene, camera); }
   if (works) { setRealm('works'); works.hold.group.visible = true; works.flood.surface.visible = true; renderer.compile(scene, camera); works.hold.group.visible = false; works.flood.surface.visible = false; }
   setRealm('hub'); renderer.compile(scene, camera);
   enterEl.classList.remove('loading');
@@ -338,6 +361,7 @@ async function boot() {
     if (realm === 'jungle') scene.fog.near = 0.034;
     else if (realm === 'story') scene.fog.near = story.fogDensity;
     else if (realm === 'works') scene.fog.near = works.fogDensity;
+    else if (realm === 'encounters') scene.fog.near = enc.fogDensity;
     else { const b = THREE.MathUtils.smoothstep(-camera.position.y, 50, 110); scene.fog.near = THREE.MathUtils.lerp(0.015, 0.006, b); }
     if (quality.fogMul !== 1) scene.fog.near *= quality.fogMul; // phones: thicker air hides the shorter detail
     if (lazy && realm === 'hub' && entered && !transitions.busy) prebuild();
@@ -351,13 +375,15 @@ async function boot() {
     entrance.update(dt, t);
     if (realm === 'story') story.update(dt, t, player, camera, { entered, busy: transitions.busy });
     if (realm === 'works') works.update(dt, t, player, camera, { busy: transitions.busy });
+    enc?.update(dt, t, player, camera, { busy: transitions.busy });
+    hubLog.update(dt, t);
     storyStyle?.update(dt, t, camera, realm);
-    { const free = !entered || !!window.__keatland?.freeCam; fp.update(dt, { show: !free && (!transitions.busy || fp.reaching), bodyShow: !free && !transitions.busy }); } // the reach plays out, then the rig tucks away for the ride
+    { const free = !entered || !!window.__keatland?.freeCam; fp.update(dt, { show: !free && (!transitions.busy || fp.reaching) && !(realm === 'encounters' && enc?.journal.open), bodyShow: !free && !transitions.busy }); } // the reach plays out, then the rig tucks away for the ride
     cullStory(dt);
     let snap = null;
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
-    if (entered && !transitions.busy) voice.update(t, realm, camera);
+    if (entered && !transitions.busy && realm !== 'encounters') voice.update(t, realm, camera);
     flock.update(dt, t, ctx);
     pencil.update(dt, t, camera);
     sword.update(dt, t, player.position);
@@ -373,7 +399,9 @@ async function boot() {
       else if (realm === 'jungle') { if (throughPortal(jungle.exitPortal)) jungleOut(); }
       else if (realm === 'story') { /* the way out is the lectern or the EXIT door (interact) */ }
       else if (realm === 'works') { /* the way out is the foot of the spiral stair (interact) */ }
+      else if (realm === 'encounters') { if (enc.throughExit(p)) encOut(); }
       else if (throughPortal(hubPortal)) jungleIn();
+      else if (inLogMouth(hubLog)) encIn();
       else if (entrance.near(p, 0.8)) storyIn();
       else if (p.z < L.mawTrigger && Math.abs(p.x) < 3.6 && p.y > -10) transitions.swallow();
       else if (below.doorTrigger(p)) transitions.fold();
@@ -387,8 +415,9 @@ async function boot() {
     hintEl.classList.toggle('on', !!hint);
     touchUI?.setAction(hint, dt);
     const inStory = realm === 'story' || realm === 'works';
+    const inWoods = realm === 'encounters';
     music.update({ busy: transitions.busy });
-    audio.update(camera, { ritual: inStory ? 0 : U.ritual.value, pencilTip: pencil.tip, pencilDraw: inStory ? 0 : pencil.drawingIntensity, below: inBelow() || realm === 'gallery', quiet: inStory });
+    audio.update(camera, { ritual: inStory || inWoods ? 0 : U.ritual.value, pencilTip: pencil.tip, pencilDraw: inStory || inWoods ? 0 : pencil.drawingIntensity, below: inBelow() || realm === 'gallery', quiet: inStory || inWoods });
     if (realm !== 'story') story?.sAudio.update(dt, { on: false });
     if (realm !== 'works') works?.wAudio.update(dt, { on: false });
   }
@@ -401,7 +430,8 @@ async function boot() {
     const p = player.position;
     const job = !gallery && cubeDist() < 24 ? ensureGallery
       : !jungle && Math.hypot(p.x - LEAF_SPOT.x, p.z - LEAF_SPOT.z) < 26 ? ensureJungle
-      : !story && entrance.near(p, 26) ? ensureStory : null;
+      : !story && entrance.near(p, 26) ? ensureStory
+      : !enc && encManifest && Math.hypot(p.x - ENC_LOG.x, p.z - ENC_LOG.z) < 22 ? ensureEnc : null;
     if (!job) return;
     building = true; setTimeout(() => { try { job(); } finally { building = false; } }, 0);
   }
@@ -473,10 +503,13 @@ async function boot() {
     eyeWake() { eye.wake(1); },
     portal() { portalIn(); }, portalBack() { portalOut(); },
     get story() { return story; }, entrance, storyIn() { storyIn(); }, storyOut() { storyOut(); },
-    ensureZones() { ensureGallery(); ensureJungle(); ensureStory(); }, get built() { return { gallery: !!gallery, jungle: !!jungle, story: !!story, works: !!works }; },
+    ensureZones() { ensureGallery(); ensureJungle(); ensureStory(); ensureEnc(); }, get built() { return { gallery: !!gallery, jungle: !!jungle, story: !!story, works: !!works, encounters: !!enc }; },
     get pixelRatio() { return pr; }, touchUI, get action() { return currentAction()?.label ?? ''; },
     /** teleport inside the story realm, in its local coordinates (see src/story/layout.js) */
     get works() { return works; }, worksIn() { worksIn(); }, worksOut() { worksOut(); },
+    get enc() { return ensureEnc(); }, encIn() { encIn(); }, encOut() { encOut(); }, hubLog, hubLogStand,
+    /** teleport inside the Encounters woods, local coords (src/zones/encounters/layout.js) */
+    encGo(x, z, yaw = 0, pitch = 0) { ensureEnc(); if (realm !== 'encounters') setRealm('encounters'); player.teleport(new THREE.Vector3(900 + x, -300 + 4, z), yaw, pitch); },
     /** teleport inside the Works, local coords (src/zones/works/layout.js); `label` jumps the scene there */
     worksGo(x, z, yaw = 0, pitch = 0, label = null) { ensureStory(); if (realm !== 'works') { setRealm('works'); works.reset(); } if (label) works.jump(label); player.teleport(new THREE.Vector3(x, 0, z).add(WORKS_ORIGIN).setY(WORKS_ORIGIN.y + 4), yaw, pitch); },
     storyGo(x, z, yaw = 0, pitch = 0) { ensureStory(); if (realm !== 'story') { setRealm('story'); story.reset(); } player.teleport(new THREE.Vector3(x, 0, z).add(STORY_ORIGIN).setY(STORY_ORIGIN.y + 5), yaw, pitch); },
