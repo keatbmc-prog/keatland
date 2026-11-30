@@ -341,9 +341,13 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   route(dopa, 0.22, 0xc8ccce);
   for (let x = -17; x < -4; x += 4.2) { const t = signTexture(['DOPAMINE  ▶'], { w: 512, h: 96, bg: '#2e6a4a', fg: '#f2eedc', font: 'Oswald', weight: '700', weather: 0.3, seed: 60 + x }); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.5, 20, 1, true, Math.PI * 0.5, Math.PI), std({ map: t, roughness: 0.6 })); s.rotation.z = Math.PI / 2; s.position.set(x, WL.dopaPipeY, 23.4); g.add(s); }
   // stage boards over the line: the bottle copy, which is the whole philosophy
-  const BOARDS = [[-10, ['DOPAMINE', '“Want.”'], '#2e6a4a'], [0, ['NOREPINEPHRINE', '“PAY ATTENTION TO THAT FUCKING THING.”'], '#9b1e14'], [10, ['EPINEPHRINE', '“THE FUCKING THING IS NOW CHASING YOU.”'], '#a36a10']];
+  const BOARDS = [
+    [-10, ['DOPAMINE', 'Daily consciousness is a tug of war', 'between your primal desires', 'and your higher self.'], '#2e6a4a'],
+    [0, ['NOREPINEPHRINE', 'Awareness is, in my opinion, primarily divine.', 'It’s unobstructable. It’s unpollutable.'], '#9b1e14'],
+    [10, ['EPINEPHRINE', 'Jump for the stars.', 'The worst that can happen', 'is breaking an ankle or hip.'], '#a36a10'],
+  ];
   for (const [x, lines, bg] of BOARDS) {
-    const t = signTexture(lines, { w: 1024, h: 384, bg, fg: '#f4ecd6', font: 'Oswald', weight: '700', sizes: [1, 0.5], weather: 0.5, seed: 70 + x, border: 12, borderColor: '#f4ecd6' });
+    const t = signTexture(lines, { w: 1024, h: 420, bg, fg: '#f4ecd6', font: 'Oswald', weight: '700', sizes: [1.15, 0.55, 0.55, 0.55].slice(0, lines.length), weather: 0.5, seed: 70 + x, border: 12, borderColor: '#f4ecd6' });
     for (const ry of [0, Math.PI]) { const s = signPlane(t, 6.2, 2.3, { emissive: 0.25 }); s.position.set(x, 4.8, CV.z + (ry ? 0.04 : -0.04)); s.rotation.y = ry ? 0 : Math.PI; g.add(s); }
     for (const dx of [-2.8, 2.8]) steel.rod(V(x + dx, 6.0, CV.z), V(x + dx, roof - 5, CV.z), 0.02, 0x2a2a28, 6);
   }

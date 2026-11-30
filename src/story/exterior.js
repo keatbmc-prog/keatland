@@ -158,7 +158,7 @@ export function buildExterior({ root, mats, quality, collision }) {
     const cab = box(5.6, 2.4, 0.5, std({ color: 0x8a2a20, roughness: 0.6, metalness: 0.3 }), 0, 9.0, 0, { parent: g });
     const face = signTexture(SIGNS.motorsPylon, { w: 1024, h: 440, bg: '#efe3c4', fg: '#a3261c', font: 'Rye', weather: 0.8, seed: 12, sizes: [1, 1], border: 14 });
     for (const s of [1, -1]) { const f = signPlane(face, 5.3, 2.2, { roughness: 0.7 }); f.position.set(0, 9.0, s * 0.26); if (s < 0) f.rotation.y = Math.PI; g.add(f); }
-    const board = signTexture(SIGNS.motorsLetterBoard, { w: 1024, h: 300, bg: '#f4f1e6', fg: '#141414', font: 'Oswald', weight: '600', weather: 0.6, seed: 13, border: 12, borderColor: '#2a2a2a' });
+    const board = signTexture(SIGNS.motorsLetterBoard, { w: 1024, h: 300, bg: '#f4f1e6', fg: '#141414', font: 'Oswald', weight: '600', weather: 0.6, seed: 13, border: 12, borderColor: '#2a2a2a', sizes: [1.15, 0.7, 0.7] });
     box(5.0, 1.5, 0.3, std({ color: 0x2b2b2b, roughness: 0.5, metalness: 0.5 }), 0, 6.8, 0, { parent: g });
     for (const s of [1, -1]) { const f = signPlane(board, 4.8, 1.35, { roughness: 0.6 }); f.position.set(0, 6.8, s * 0.16); if (s < 0) f.rotation.y = Math.PI; g.add(f); }
     // a bird's nest in the frame
@@ -175,7 +175,7 @@ export function buildExterior({ root, mats, quality, collision }) {
     const back = box(0.62, 0.62, 0.02, std({ color: 0x8a8a86, metalness: 0.7, roughness: 0.5 }), 0, 2.05, 0.02, { parent: g });
     obstacle(x, z, 0.15); return g;
   };
-  post(-14.5, -8.4, 0.2, SIGNS.lotSign, { bg: '#1f4f8a', fg: '#f2efe6', font: 'Oswald', weight: '600', sizes: [1.2, 0.8, 0.8] });
+  post(-14.5, -8.4, 0.2, SIGNS.lotSign, { bg: '#1f4f8a', fg: '#f2efe6', font: 'Oswald', weight: '600', sizes: [1.15, 0.7, 0.7, 0.7] });
   post(12.5, -8.4, -0.15, SIGNS.riskSign, { bg: '#f2efe6', fg: '#a3261c', font: 'Oswald', weight: '600', border: 10 });
 
   // ---------------------------------------------------------------- power poles + wires along the road
