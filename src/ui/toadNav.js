@@ -217,7 +217,7 @@ export class ToadNav {
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.visible = false;
     this.busy = false;
-    this.realm = 'hub';
+    this.realm = null;
     this.t = 0;
     this.dirty = true;
     this.lastDraw = -1;
@@ -288,6 +288,7 @@ export class ToadNav {
     this.resize();
     this._setQuote(this.quote, false);
     this.renderer.compile(this.scene, this.camera);
+    this.setRealm('hub');
     this.render(true);
   }
 

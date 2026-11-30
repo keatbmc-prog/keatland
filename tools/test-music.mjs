@@ -22,6 +22,13 @@ R.beforeGesture = await ev(() => ({ el: !!window.__keatland.music.el, ctx: windo
 if (MODE === 'mobile') await page.tap('#enter'); else await page.click('#enter');
 await wait(400);
 R.afterGesture = await ev(() => { const M = window.__keatland.music, el = M.el; el.__id = 'kl-soundtrack'; return { src: el.currentSrc.replace(location.origin, ''), loop: el.loop, paused: el.paused, readyState: el.readyState, routed: !!M.node, ctx: M.E.ctx.state, gain: +M.gain.gain.value.toFixed(3) }; });
+// Headless Chromium can take several seconds to start decoding the 2.8 MB mp3; the early
+// afterGesture snapshot is allowed to still be HAVE_NOTHING. Wait until it is actually playing
+// before checking currentTime / duration.
+await page.waitForFunction(() => {
+  const el = window.__keatland?.music?.el;
+  return !!el && !el.paused && el.readyState >= 2 && el.currentTime > 0;
+}, null, { timeout: 30000 });
 // analysers: the music bus alone, and the whole master (music + ambient + voices + SFX)
 await ev(() => {
   const K = window.__keatland, M = K.music, ctx = M.E.ctx;
