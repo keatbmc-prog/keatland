@@ -486,6 +486,41 @@ export class Transitions {
     this.t = 0;
   }
 
+  /** Short fade used by the toad directory. `prepare` (build a zone, reset it) runs while the
+   *  screen is black so a hitch stays hidden. `pos` / `yaw` may be functions, resolved at the swap. */
+  fadeTo({ prepare, after, setRealm, realm, pos, yaw, pitch = 0, dur = 1.05 }) {
+    if (this.active) return false;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const D = reduced ? 0.18 : dur;
+    const A = D * 0.48;
+    this.player.enabled = false;
+    this.audio?.whoosh?.(2, false);
+    let swapped = false;
+    this.active = {
+      name: 'fade-to', dur: D,
+      step: (t) => {
+        const P = this.post.uniforms;
+        if (t < A) {
+          P.uFade.value = ease(t / A);
+          return;
+        }
+        if (!swapped) {
+          swapped = true;
+          prepare?.();
+          const p = typeof pos === 'function' ? pos() : pos;
+          const y = typeof yaw === 'function' ? yaw() : yaw;
+          setRealm(realm);
+          after?.();
+          this.player.teleport(p.clone(), y, pitch);
+        }
+        P.uFade.value = 1 - ease((t - A) / Math.max(1e-4, D - A));
+      },
+      end: () => { this.post.uniforms.uFade.value = 0; },
+    };
+    this.t = 0;
+    return true;
+  }
+
   update(dt) {
     if (!this.active) return false;
     this.t += dt;

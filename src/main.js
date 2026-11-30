@@ -43,6 +43,7 @@ import { buildWorks } from './zones/works/works.js';
 import { restyleStory } from './story/style/restyle.js';
 import { TouchControls, TOUCH_CSS } from './player/touch.js';
 import { FirstPersonBody } from './player/fpBody.js';
+import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 
 const status = document.getElementById('enter-status');
@@ -277,6 +278,19 @@ async function boot() {
   };
   canvas.addEventListener('mousedown', () => { if (player.locked && aimed && !transitions.busy) { fp.reach('open'); openPost(aimed); } });
 
+  const toadGo = (id) => {
+    if (transitions.busy) return;
+    const fade = (realm, prepare, pos, yaw, pitch = 0, after = null) => {
+      touchUI?.reset();
+      transitions.fadeTo({ prepare, after, setRealm, realm, pos, yaw, pitch });
+    };
+    if (id === 'hub') fade('hub', null, L.spawn, L.spawnYaw, 0.1);
+    else if (id === 'gallery') fade('gallery', () => ensureGallery(), () => gallery.arrival.pos, () => gallery.arrival.yaw);
+    else if (id === 'jungle') fade('jungle', () => ensureJungle(), () => jungle.arrival.pos, () => jungle.arrival.yaw);
+    else if (id === 'story') fade('story', () => ensureStory(), () => story.arrival.pos, () => story.arrival.yaw, 0, () => story.reset());
+  };
+  const toadNav = new ToadNav({ quality, onTravel: toadGo });
+
   // --- enter
   let entered = false;
   const touchUI = touchMode ? new TouchControls({
@@ -291,7 +305,7 @@ async function boot() {
   const enter = () => {
     audio.start(); // inside the gesture: unlocks audio on iOS
     music.start(); // the soundtrack fades in (play() must start inside the gesture on iOS)
-    if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; }
+    if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; toadNav.show(); }
     if (touchMode) {
       if (touchUI) touchUI.enabled = true;
       const de = document.documentElement; (de.requestFullscreen || de.webkitRequestFullscreen)?.call(de, { navigationUI: 'hide' })?.catch?.(() => {});
@@ -305,6 +319,7 @@ async function boot() {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight, pr);
     touchUI?.reset();
+    toadNav.resize();
   };
   addEventListener('resize', onResize);
   addEventListener('orientationchange', () => setTimeout(onResize, 120));
@@ -387,6 +402,7 @@ async function boot() {
     audio.update(camera, { ritual: inStory ? 0 : U.ritual.value, pencilTip: pencil.tip, pencilDraw: inStory ? 0 : pencil.drawingIntensity, below: inBelow() || realm === 'gallery', quiet: inStory });
     if (realm !== 'story') story?.sAudio.update(dt, { on: false });
     if (realm !== 'works') works?.wAudio.update(dt, { on: false });
+    toadNav.update(dt, { realm, busy: transitions.busy });
   }
 
   // phones: build a zone when you walk towards its portal (deferred out of the frame; transitions also
@@ -446,6 +462,7 @@ async function boot() {
     simulate(dt);
     renderer.info.reset();
     post.render(simTime);
+    toadNav.render();
     adapt(raw);
     fpsS.frames++; const now = performance.now(); if (!fpsS.t0) fpsS.t0 = now; if (now - fpsS.t0 > 1000) { fpsS.fps = fpsS.frames * 1000 / (now - fpsS.t0); fpsS.frames = 0; fpsS.t0 = now; }
   }
@@ -458,7 +475,7 @@ async function boot() {
     ready: true, quality, slots: listSlots(),
     get fps() { return fpsS.fps; },
     get state() { return { pos: player.position.toArray(), yaw: player.yaw, pitch: player.pitch, phase: flock.phase, pencil: pencil.state, eye: eye.state, swordAttempts: sword.attempts, transition: transitions.active?.name ?? null, t: simTime }; },
-    enter() { if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; } },
+    enter() { if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; toadNav.show(); } },
     teleport(x, y, z, yaw = player.yaw, pitch = 0) { player.teleport(new THREE.Vector3(x, y, z), yaw, pitch); },
     look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; player.applyCamera(0); },
     advance(seconds, step = 1 / 30) { for (let s = 0; s < seconds; s += step) simulate(step); },
@@ -483,13 +500,14 @@ async function boot() {
     cubeCenter() { return shrine.center().toArray(); },
     aimed() { return aimed ? { index: aimed.index, postUrl: aimed.postUrl } : null; },
     pause(v = true) { paused = v; clock.update(); },
-    renderOnce() { renderer.info.reset(); post.render(simTime); },
+    renderOnce() { renderer.info.reset(); post.render(simTime); toadNav.render(true); },
     setQuality(q) { if (PRESETS[q]) { const u = new URL(location.href); u.searchParams.set('q', q); location.href = u.toString(); } },
     info() { return renderer.info.render; },
     revealWhispers() { whispers.revealAll(); },
     tip() { return pencil.tip.toArray(); },
     swordBase() { return sword.base.toArray(); },
     get fp() { return fp; },
+    toadNav, toadGo,
     get collision() { return collision; },
     post,
     scene, camera, renderer,
