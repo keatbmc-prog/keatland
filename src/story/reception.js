@@ -239,6 +239,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   poster(SIGNS.errorPoster, -6, FLOOR + 1.7, rz0 + 0.16, 0, 1.3, 1.0, { bg: '#1d2a44', fg: '#efe3c4', font: 'Oswald', weight: '500', sizes: [1, 1, 1], border: 16 });
   poster(SIGNS.pretzelPoster, rx0 + 0.16, FLOOR + 1.7, -28, Math.PI / 2, 1.3, 1.0, { bg: '#d49a2a', fg: '#2a1a0a', font: 'Oswald', weight: '500', sizes: [1, 1, 1, 1], border: 18, align: 'left' });
   poster(SIGNS.specsPoster, rx0 + 0.16, FLOOR + 1.8, -18.5, Math.PI / 2, 1.5, 0.6, { bg: '#efe6d0', fg: '#a3261c', font: 'Oswald', weight: '700', border: 16 });
+  poster(SIGNS.polishPoster, rx0 + 0.16, FLOOR + 1.7, -23.2, Math.PI / 2, 1.4, 0.85, { bg: '#efe6d0', fg: '#2a2219', font: 'Oswald', weight: '500', sizes: [1, 1, 1], border: 16 });
   poster(SIGNS.metaphor, rx1 - 0.16, FLOOR + 1.7, -24, -Math.PI / 2, 1.2, 0.55, { bg: '#f4efe2', fg: '#2a2a2a', font: 'Special Elite', border: 16 });
   poster(SIGNS.map, cb + 1.1, FLOOR + 1.55, rz0 + 0.16, 0, 0.85, 1.15, { bg: '#e8eef0', fg: '#1d2a44', font: 'Oswald', weight: '500', sizes: [0.9, 0.6, 0.7, 0.7, 0.7, 0.7, 1.15, 0.5], border: 14, borderColor: '#a3261c' });
   // waiting chairs + a table of Keatland Motors brochures facing the window

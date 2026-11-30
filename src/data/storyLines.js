@@ -44,7 +44,7 @@ export const SIGNS = {
   valetPlacard: 'VALET',
   valetSticky: ['To be is to know.'],
   curbPaint: 'VALET PARKING ONLY',
-  lotSign: ['VISITOR PARKING', 'Who needs it done proper', 'when your just this good at doin'],
+  lotSign: ['VISITOR PARKING', 'Who needs it done proper', "when you're just this good", 'at doing'],
   riskSign: ["There's no such thing as wrong.", "There's just other options."],
   // reception
   banner: ['KEATLAND OPERATIONS DEPARTMENT', 'A living digital embodiment', 'of my noggin.'],
@@ -72,8 +72,9 @@ export const SIGNS = {
   graffitiMiddle: ['The answer is within', 'the existence, and only', 'in the being can you', 'perceive the being.'],
   graffitiRelative: ['Identities aren’t a concrete', 'attribute of a person.'],
   graffitiStart: ["If a belief doesn't serve you", "any longer, let it go."],
+  graffitiBeliefs: ['Beliefs are instruments,', 'not obligations.'],
   treesGraffiti: ['I get to be a figment', 'of my own imagination.'],
-  doormat: ['Everything I do brings me back', 'to the same fucking doorstep.'],
+  doormat: ['Understanding is not a', 'prerequisite for existence.'],
   locked: 'Locked.',
   wetFloor: ['CAUTION', 'WET FLOOR'],
   feverDream: ['In the pursuit to learn inside of science', 'it’s an honor to feel as if you are a fool.'],
@@ -94,4 +95,7 @@ export const SIGNS = {
   works: ['CATECHOLAMINE WORKS'],
   worksSub: ['DO NOT LICK THE EQUIPMENT'],
   buildingC: ['BUILDING C →'],
+  failurePoster: ['Failure is an inconvenient', 'form of discovery.'],
+  polishPoster: ['Polish the execution', 'without domesticating', 'the imagination.'],
 };
+

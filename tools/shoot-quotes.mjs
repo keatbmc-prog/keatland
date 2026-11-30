@@ -30,11 +30,17 @@ const DESKTOP = [
   ['d-feverdream', `K.freeL(10.0, 1.5, -40, 8.09, 1.5, -40); K.advance(0.2);`],
   ['d-graffiti-start', `K.freeL(12.3, 1.7, -49.2, 13.91, 1.7, -49.2); K.advance(0.2);`],
   ['d-graffiti-middle', `K.freeL(12.7, 1.6, -60.5, 11.09, 1.6, -60.5); K.advance(0.2);`],
+  ['d-doormat', `K.freeL(90.15, 1.7, -90.5, 91.1, 0.16, -90.5); K.advance(0.2);`],
+  ['d-graffiti-beliefs', `K.freeL(12.3, 1.55, -56.0, 13.91, 1.55, -56.0); K.advance(0.2);`],
+  ['d-failureposter', `K.freeL(21.6, 1.7, -95.2, 23.91, 1.7, -95.2); K.advance(0.2);`],
+  ['d-polishposter', `K.freeL(-13.4, 1.7, -23.2, -15.84, 1.7, -23.2); K.advance(0.2);`],
   ['d-boards', `K.worksGo(0, 16, 0, 0.15); K.advance(0.3); K.freeL(0, 6.2, 16.5, 0, 4.8, 26); K.advance(0.2);`],
   ['d-board-dopamine', `K.worksGo(0, 16, 0, 0.15); K.advance(0.3); K.freeL(-10, 5.2, 30.6, -10, 4.8, 26.04); K.advance(0.2);`],
 ];
 
 const PHONE = [
+  ['m-lotsign', `K.freeL(-14.14, 2.05, -6.4, -14.5, 2.05, -8.4); K.advance(0.2);`],
+  ['m-doormat', `K.freeL(90.15, 1.85, -90.5, 91.1, 0.16, -90.5); K.advance(0.2);`],
   ['m-letterboard', `K.freeL(-20.7, 7.3, 11.8, -25, 6.8, 4); K.advance(0.2);`],
   ['m-counter', `K.freeL(-8, 1.9, -16.2, -8, 0.9, -21.15); K.advance(0.2);`],
   ['m-careerladder', `K.freeL(4.6, 2.05, -26.0, 2.8, 1.95, -27.8); K.advance(0.2);`],

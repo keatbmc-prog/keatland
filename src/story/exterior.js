@@ -175,7 +175,7 @@ export function buildExterior({ root, mats, quality, collision }) {
     const back = box(0.62, 0.62, 0.02, std({ color: 0x8a8a86, metalness: 0.7, roughness: 0.5 }), 0, 2.05, 0.02, { parent: g });
     obstacle(x, z, 0.15); return g;
   };
-  post(-14.5, -8.4, 0.2, SIGNS.lotSign, { bg: '#1f4f8a', fg: '#f2efe6', font: 'Oswald', weight: '600', sizes: [1.2, 0.8, 0.8] });
+  post(-14.5, -8.4, 0.2, SIGNS.lotSign, { bg: '#1f4f8a', fg: '#f2efe6', font: 'Oswald', weight: '600', sizes: [1.15, 0.7, 0.7, 0.7] });
   post(12.5, -8.4, -0.15, SIGNS.riskSign, { bg: '#f2efe6', fg: '#a3261c', font: 'Oswald', weight: '600', border: 10 });
 
   // ---------------------------------------------------------------- power poles + wires along the road
