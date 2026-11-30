@@ -79,6 +79,7 @@ src/
   transitions/            swallow(): mouth -> gullet ride -> spat out above the stairs.
                           fold(): through the door, carried up around the hub, back to the start.
                           storyIn()/storyOut(): the stolen car <-> the empty valet curb (story realm).
+  audio/music.js          the soundtrack: one streamed, looping song on the master (ducks under voices)
   audio/storyAudio.js     story realm sound: desert wind, fluorescent hum, hold music, grinder, crashes,
                           doors, Dale's babble, Yesterkeat's PA
   story/                  the Keatland Reception story realm (see "The story portal" below)
@@ -90,6 +91,7 @@ tools/
   shoot-portal.mjs        portal verification shots (cube, transitions, gallery) -> screenshots/p*.png
   shoot-story.mjs         story portal shots (car, transition, lot, reception, backrooms, Dale) -> screenshots/s*.png
   fetch-instagram.mjs     refresh public/gallery/ from the public Instagram profile (no login)
+  test-music.mjs          soundtrack: gesture start, loop, ducking, survives portals, levels (RMS)
   test-photos.mjs         photo uniqueness (cube stickers, gallery frames) + click/tap opens the post
   still.mjs, smoke.mjs    one-off render / smoke test helpers
 ```
@@ -100,6 +102,18 @@ let every material respond to the heart and the ritual.
 
 Performance: repeated parts are `InstancedMesh` (vertebrae, ribs, hex lattice, cilia, teeth, shards,
 fungus, debris) or merged into one geometry per material. Animation is in the shaders where possible.
+
+## The soundtrack
+
+One song (`public/audio/soundtrack.mp3`, about 1:57, 192 kbps) loops everywhere in the world: the hub, the
+gallery, the jungle, the story realm and the Works (`src/audio/music.js`). It is not positional. It is
+streamed through an `<audio>` element (nothing is decoded up front) into the WebAudio master gain, so it
+follows the master level. It skips the shared reverb and compressor. It starts with the first click or tap
+(the same gesture that unlocks audio) and fades in over 2.5 s. Portals never restart it: it dips 2.5 dB
+during a transition, drops 6 dB under spoken lines (the forest voice, the PA), and pauses while the tab is
+hidden. To swap the song, replace the file. To change how loud it sits, change `level` in `Music` (0.6 now;
+the song averages about 5 dB above the hub and gallery ambience and about 17 dB above the quiet story realm).
+`PW_DIR=<folder with playwright> node tools/test-music.mjs [desktop|mobile]` checks it.
 
 ## The Instagram portal (photo cube and gallery)
 

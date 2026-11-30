@@ -197,6 +197,7 @@ export class Voice {
     gs.connect(gbp).connect(gg).connect(pan);
     [gs, lfo, lfo2].forEach((n) => { n.start(t0 - 0.4); n.stop(t0 + T + 3); });
     setTimeout(() => { try { [voiceIn, lp, trem, dl, fb, dlp, echo, pan].forEach((n) => n.disconnect()); } catch { /* already gone */ } }, (T + 4) * 1000);
+    E.music?.duck(T + 0.4); // the soundtrack sits under the voice
     this.speaking = (this._lastTime ?? 0) + T;
     this._showText(line.text || line.say, dur);
     this.onSpeak?.(line, p0);

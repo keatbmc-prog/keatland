@@ -20,6 +20,7 @@ import { Sword } from './entities/sword.js';
 import { SkyEye } from './entities/skyEye.js';
 import { sporeField, distantEyes, playerUniform } from './render/effects.js';
 import { AudioEngine } from './audio/audio.js';
+import { Music } from './audio/music.js';
 import { Transitions } from './transitions/transitions.js';
 import { registerSlot, loadManifest, applyOverrides, listSlots } from './assets/modelRegistry.js';
 import { mulberry32 } from './core/noise.js';
@@ -193,6 +194,7 @@ async function boot() {
   jAudio = new JungleAudio(audio);
   if (stalker) { stalker.sounds = jAudio; stalker.onRush = () => { player.shake = 0.5; }; }
   const voice = new Voice(audio, { textEl: voiceText });
+  const music = audio.music = new Music(audio); // the soundtrack, heard everywhere
   const post = createPost(renderer, scene, camera, quality);
   post.setSize(innerWidth, innerHeight, pr);
   const transitions = new Transitions({ camera, player, post, audio, sky, below, heart, hub });
@@ -288,6 +290,7 @@ async function boot() {
   }) : null;
   const enter = () => {
     audio.start(); // inside the gesture: unlocks audio on iOS
+    music.start(); // the soundtrack fades in (play() must start inside the gesture on iOS)
     if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; }
     if (touchMode) {
       if (touchUI) touchUI.enabled = true;
@@ -295,7 +298,7 @@ async function boot() {
     } else canvas.requestPointerLock?.();
   };
   enterEl.addEventListener('click', enter);
-  if (touchMode) document.addEventListener('touchend', () => audio.started && audio.start(), { passive: true }); // re-resume after iOS interruptions
+  if (touchMode) document.addEventListener('touchend', () => { if (audio.started) { audio.start(); music.start(); } }, { passive: true }); // re-resume after iOS interruptions
   canvas.addEventListener('click', () => { if (!touchMode && entered && !player.locked) canvas.requestPointerLock?.(); });
 
   const onResize = () => {
@@ -380,6 +383,7 @@ async function boot() {
     hintEl.classList.toggle('on', !!hint);
     touchUI?.setAction(hint, dt);
     const inStory = realm === 'story' || realm === 'works';
+    music.update({ busy: transitions.busy });
     audio.update(camera, { ritual: inStory ? 0 : U.ritual.value, pencilTip: pencil.tip, pencilDraw: inStory ? 0 : pencil.drawingIntensity, below: inBelow() || realm === 'gallery', quiet: inStory });
     if (realm !== 'story') story?.sAudio.update(dt, { on: false });
     if (realm !== 'works') works?.wAudio.update(dt, { on: false });
@@ -449,6 +453,7 @@ async function boot() {
 
   // --- debug / automation hook (used by tools/shoot.mjs)
   window.__keatland = {
+    music,
     get storyStyle() { return storyStyle; },
     ready: true, quality, slots: listSlots(),
     get fps() { return fpsS.fps; },

@@ -139,6 +139,8 @@ export class StoryAudio {
     bus.connect(hp).connect(lp).connect(sh);
     const pans = speakers.map((p) => { const pn = E.panner(p.x, p.y, p.z, 3); pn.rolloffFactor = 1.1; sh.connect(pn).connect(this.out); return pn; });
     const t = ctx.currentTime + 0.05;
+    E.music?.duck(2 + (line.text?.length || 40) * 0.09); // the soundtrack sits under the PA (re-ducked below if it runs long)
+    const reDuck = setInterval(() => E.music?.duck(1.2), 1000);
     // crackle on, ding-dong
     this._paCrackle(bus, t, 0.4);
     for (const [f, dt] of [[784, 0], [622, 0.45]]) { const o = ctx.createOscillator(); o.frequency.value = f; const g = ctx.createGain(); g.gain.setValueAtTime(0, t + 0.3 + dt); g.gain.linearRampToValueAtTime(0.35, t + 0.32 + dt); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4 + dt); o.connect(g).connect(bus); o.start(t + 0.3 + dt); o.stop(t + 1.5 + dt); }
@@ -151,6 +153,7 @@ export class StoryAudio {
       try { const r = await fetch(line.audio); const buf = await ctx.decodeAudioData(await r.arrayBuffer()); const s = ctx.createBufferSource(); s.buffer = buf; s.connect(bus); s.start(); dur = buf.duration; await new Promise((res) => setTimeout(res, dur * 1000 + 200)); } catch { dur = 0; }
     }
     if (!dur) dur = await this._speak(line.text, bus);
+    clearInterval(reDuck); E.music?.duck(0.8);
     hg.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
     this._paCrackle(bus, ctx.currentTime + 0.1, 0.25);
     setTimeout(() => { try { hs.stop(); bus.disconnect(); sh.disconnect(); pans.forEach((p) => p.disconnect()); } catch { /* gone */ } }, 1500);
