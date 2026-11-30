@@ -190,6 +190,7 @@ async function boot() {
   // your own body: a sculpted hand in view, the rest of you when you look down (src/player/fpBody.js)
   scene.add(camera); // (the hand rides the camera)
   fp = new FirstPersonBody({ scene, camera, player, quality }); fp.setRealm('hub');
+  fp.onImpact = (style) => ctx.audio?.touch(style); // a soft skin hit / a tiny tap
   const audio = new AudioEngine({ voices: quality.voices }); ctx.audio = audio;
   jAudio = new JungleAudio(audio);
   if (stalker) { stalker.sounds = jAudio; stalker.onRush = () => { player.shake = 0.5; }; }
@@ -254,17 +255,20 @@ async function boot() {
   };
   // One source of truth for "what would E do here": the hint text, the E key and the touch ring all use
   // it, so the word on screen always matches the action that runs.
+  const STORY_TOUCH = { valet: 'poke', exit: 'poke', 'try door': 'poke', enter: 'poke' }; // the lectern bell and the doors
   const currentAction = () => {
     if (transitions.busy || !player.enabled) return null;
     const p = player.position;
-    if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', run: portalOut } : null; }
-    if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', run: jungleOut } : null;
-    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
-    if (realm === 'works') { const h = works.hint(player); return h ? { label: h, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; }
-    if (sword.near) return { label: 'pull', run: () => sword.interact() };
-    if (entrance.near(p)) return { label: 'get in', run: storyIn };
-    if (cubeDist() < 6.5) return { label: 'enter', run: portalIn };
-    if (nearPortal(hubPortal, 5)) return { label: 'enter', run: jungleIn };
+    // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
+    // creatures, null = either, at random
+    if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', touchStyle: 'slap', run: portalOut } : null; }
+    if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', touchStyle: 'slap', run: jungleOut } : null;
+    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
+    if (realm === 'works') { const h = works.hint(player); return h ? { label: h, touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
+    if (sword.near) return { label: 'pull', touchStyle: 'poke', run: () => sword.interact() };
+    if (entrance.near(p)) return { label: 'get in', touchStyle: 'slap', run: storyIn }; // the stolen car
+    if (cubeDist() < 6.5) return { label: 'enter', touchStyle: 'slap', run: portalIn }; // the photo cube
+    if (nearPortal(hubPortal, 5)) return { label: 'enter', touchStyle: 'slap', run: jungleIn }; // the leaf portal
     return null;
   };
   let lastAction = null, lastActionT = -9;
@@ -273,9 +277,9 @@ async function boot() {
     let a = currentAction();
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
-    if (a) { fp.reach(a.label); a.run(); }
+    if (a) { fp.reach(a.label, a.touchStyle); a.run(); }
   };
-  canvas.addEventListener('mousedown', () => { if (player.locked && aimed && !transitions.busy) { fp.reach('open'); openPost(aimed); } });
+  canvas.addEventListener('mousedown', () => { if (player.locked && aimed && !transitions.busy) { fp.reach('open', 'poke'); openPost(aimed); } });
 
   // --- enter
   let entered = false;
@@ -285,7 +289,7 @@ async function boot() {
     onTap: (x, y) => { // tap a gallery photo to open it
       if (realm !== 'gallery' || transitions.busy || !entered) return;
       const f = gallery.pickAt(camera, new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1));
-      if (f) { fp.reach('open'); openPost(f); }
+      if (f) { fp.reach('open', 'poke'); openPost(f); }
     },
   }) : null;
   const enter = () => {

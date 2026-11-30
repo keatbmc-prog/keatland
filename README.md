@@ -432,8 +432,16 @@ fingers with knuckles and nails, a thumb), and below the camera a torso, belt, t
 follow your yaw and stride with the walk / run cycle. No boxes anywhere; the shading is the same toon pass the
 story realm uses, with a realm-tinted rim.
 
-- Motion: breathing sway, walk bob, a looser run swing, a lag when you turn, and a reach-and-grab on every
-  interact (E, a click on a photo, or the touch ring). The rig tucks away for transitions, rides and the car.
+- Motion: breathing sway, walk bob, a looser run swing, and a lag when you turn. The rig tucks away for
+  transitions, rides and the car.
+- Interact (E, a click or tap on a photo, or the touch ring) is a **poke** or a **slap**. A poke is the index
+  finger out, the other fingers curled and the thumb folded over them, in a quick jab (0.32 s). A slap is an
+  open, flat hand that winds up to the side and swats across with a follow-through (0.38 s). On contact the
+  view nudges slightly and a quiet tap or skin-slap plays. Each action in `currentAction()` (`main.js`)
+  carries a `touchStyle`: photos, the sword, the valet lectern and the story doors are poked; the photo
+  cube, the gallery's exit cube, the leaf portal, the jungle's way back and the stolen car are slapped;
+  the Works gate and stair (null) pick one at random. A second press while the hand is still on its way out
+  is ignored. `node tools/test-fp-body.mjs desktop|mobile <out> <url> gesture` shoots mid-poke and mid-slap.
 - Cost: two draw calls total (each half is one rigidly skinned, vertex-coloured mesh), about 10k triangles.
   The hand renders last over a cleared depth buffer, so walls never cut into it.
 - Phones: in portrait the forearm rises from below centre and in landscape it sits left of the interact

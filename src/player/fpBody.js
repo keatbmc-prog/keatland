@@ -9,13 +9,24 @@
 //    in landscape and tucks in towards the centre in portrait (clear of the touch interact ring).
 //  - the body follows the player's feet and yaw, strides with the walk / run cycle, and stays behind the
 //    camera's near plane even when you look straight down.
-// Motion: idle breathing, walk bob / run swing, a weighty lag when you turn, a reach-and-grab on interact,
+// Motion: idle breathing, walk bob / run swing, a weighty lag when you turn, a poke or a slap on interact,
 // and a clean tuck away during transitions, scripted rides and while seated.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonify } from '../story/style/toon.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+/** piecewise ease between keys [[k, v], ...] (k ascending): smoothstep within each span */
+function keyed(k, keys) {
+  if (k <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [k1, v1] = keys[i];
+    if (k <= k1) { const [k0, v0] = keys[i - 1]; const u = (k - k0) / (k1 - k0); return v0 + (v1 - v0) * u * u * (3 - 2 * u); }
+  }
+  return keys[keys.length - 1][1];
+}
+// the two interact gestures: duration (s) and the moment of contact (fraction of the gesture)
+export const GESTURES = { poke: { dur: 0.32, hit: 0.42 }, slap: { dur: 0.38, hit: 0.48 } };
 const SKIN = new THREE.Color(0xe8a070), SHIRT = new THREE.Color(0x8fb83a), SLEEVE = new THREE.Color(0x7aa830), PANTS = new THREE.Color(0x3a5590), SHOE = new THREE.Color(0xc43c5c), SHOE_TONGUE = new THREE.Color(0xf0d8c8), SHOE_COLLAR = new THREE.Color(0x2c0c24), SOLE = new THREE.Color(0xefe4cc), BELT = new THREE.Color(0x2a1e14), NAIL = new THREE.Color(0xf2c2a0);
 
 /** a part: geometry (already in bind-pose model space), the bone it rides, a colour (or a colour fn of position) */
@@ -139,6 +150,7 @@ function buildHand() {
   parts.push({ geo: limb(V(0, 0.004, 0.25), V(0, 0.006, 0.42), 0.05, 0.058, { seg: 16, rings: 4, bulge: 0.05, flat: 0.86 }), bone: 0, color: SHIRT });
   // wrist and the curved palm (domed back of the hand, a fleshy heel and thumb pad)
   parts.push({ geo: limb(V(0, 0.001, 0.035), V(0, 0.002, -0.07), 0.03, 0.046, { seg: 18, rings: 8, bulge: -0.06, flat: 0.5 }), bone: 1, color: SKIN });
+  parts.push({ geo: ball(V(0, 0.001, 0.014), 0.0315, 1, 0.79, 1.5, 16), bone: 1, color: SKIN }); // the wrist joint: covers the forearm's end when the hand bends
   parts.push({ geo: ball(V(0, 0.002, -0.045), 0.05, 0.96, 0.36, 0.98, 18), bone: 1, color: SKIN });
   parts.push({ geo: ball(V(0.008, -0.01, -0.03), 0.04, 0.95, 0.38, 0.8, 14), bone: 1, color: (p, c) => c.copy(SKIN).multiplyScalar(0.94) });
   parts.push({ geo: ball(V(-0.03, -0.013, -0.028), 0.022, 1.0, 0.75, 1.3, 12), bone: 1, color: SKIN });
@@ -220,14 +232,24 @@ export class FirstPersonBody {
     scene.add(this.bodyRoot);
     this.bones = Object.fromEntries(B.bones.map((b) => [b.name, b]));
     // state
-    this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = '';
+    this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = ''; this.style = 'poke';
+    this.onImpact = null; // (style) => void: the moment the finger / palm lands (sound)
+    this.nudge = 0; this._camQ = new THREE.Quaternion(); this._nudged = null;
     this.lag = new THREE.Vector2(); this.prevYaw = null; this.prevPitch = 0; this.step = 0;
     this.hidden = false; this.realmStyle = '';
   }
 
-  /** reach out (the interact action): 'pull' heaves back, everything else reaches, grabs and lets go */
-  reach(kind = '') { this.reachT = 0; this.reachKind = kind; }
-  get reaching() { return this.reachT >= 0 && this.reachT < 0.7; }
+  /**
+   * the interact gesture: `style` 'poke' (index finger jab, small things) or 'slap' (open-hand swat, big
+   * things and creatures); anything else picks one at random. A second call while the first is still
+   * on its way in is ignored (no double fire from E + click or ring + tap).
+   */
+  reach(kind = '', style = null) {
+    if (this.reachT >= 0 && this.reachT < 0.5) return;
+    this.style = style === 'poke' || style === 'slap' ? style : Math.random() < 0.5 ? 'poke' : 'slap';
+    this.reachT = 0; this.reachKind = kind; this._hitDone = false;
+  }
+  get reaching() { return this.reachT >= 0 && this.reachT < 0.8; }
 
   /** per-realm look: a touch of warm fill in the dark hub, toon rims in the bright story realm */
   setRealm(r) {
@@ -259,7 +281,23 @@ export class FirstPersonBody {
     this.lag.multiplyScalar(Math.exp(-dt * 7));
 
     if (this.handRoot.visible) this.updateHand(dt, t, walk, run);
+    else if (this.reachT >= 0) { this.reachT = -1; } // tucked away: no gesture
     if (this.bodyRoot.visible) this.updateBody(dt, t, walk, run, sp);
+    this.cameraNudge(dt);
+  }
+
+  /** a small, quickly fading tilt of the view on contact. The player rewrites the camera each frame it
+   *  moves; when it does not (paused, rides), the previous nudge is taken off first, so nothing accumulates. */
+  cameraNudge(dt) {
+    const cam = this.camera;
+    if (this._nudged && cam.quaternion.equals(this._camQ)) cam.quaternion.multiply(this._nudged.invert());
+    this._nudged = null;
+    this.nudge = Math.max(0, this.nudge - dt * 7);
+    if (this.nudge <= 0.001) return;
+    const n = this.nudge * this.nudge, slap = this.style === 'slap';
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-n * (slap ? 0.004 : 0.006), n * (slap ? -0.006 : 0), n * (slap ? -0.009 : 0.002)));
+    cam.quaternion.multiply(q); cam.updateMatrixWorld();
+    this._nudged = q; this._camQ.copy(cam.quaternion);
   }
 
   updateHand(dt, t, walk, run) {
@@ -272,17 +310,29 @@ export class FirstPersonBody {
     const b = P.bob, amp = walk * 0.012 + run * 0.02;
     const breathe = Math.sin(t * 1.6) * 0.004, sway = Math.sin(t * 0.7) * 0.003;
     const bx = Math.cos(b) * amp + sway, by = -Math.abs(Math.sin(b)) * amp * 1.3 + breathe;
-    // the reach (interact): forward, up and in, the fingers open then close round whatever it was
-    let rz = 0, ry = 0, rx = 0, open = 0, grab = 0, wristP = 0;
+    // the interact gesture (poke or slap), towards the middle of the view where the target is
+    let rz = 0, ry = 0, rx = 0, wristP = 0, pRx = 0, pRy = 0, pRz = 0, wR = 0, wY = 0;
+    let poke = 0, flat = 0; // hand shapes: index out + fist, or an open flat palm
+    const ax = nx * d * tv * a, ay = ny * d * tv; // the anchor (the view centre is at 0, 0)
     if (this.reachT >= 0) {
-      this.reachT += dt / 0.62; const k = this.reachT;
+      const G = GESTURES[this.style]; this.reachT += dt / G.dur; const k = this.reachT;
+      if (!this._hitDone && k >= G.hit) { this._hitDone = true; this.nudge = 1; this.onImpact?.(this.style); }
       if (k >= 1) this.reachT = -1;
-      else {
-        const out = Math.sin(Math.min(1, k / 0.55) * Math.PI * 0.5) * (1 - THREE.MathUtils.smoothstep(k, 0.62, 1));
-        rz = -0.17 * out; ry = 0.07 * out; rx = -0.07 * out; wristP = 0.25 * out;
-        open = (1 - THREE.MathUtils.smoothstep(k, 0.25, 0.42)) * Math.min(1, k / 0.12);
-        grab = THREE.MathUtils.smoothstep(k, 0.3, 0.48) * (1 - THREE.MathUtils.smoothstep(k, 0.72, 0.95));
-        if (this.reachKind === 'pull' && k > 0.45) { rz += 0.09 * Math.sin((k - 0.45) / 0.55 * Math.PI); ry -= 0.05 * Math.sin((k - 0.45) / 0.55 * Math.PI); }
+      else if (this.style === 'poke') {
+        // a hair back, a fast jab out to the centre, a beat, back
+        const jab = keyed(k, [[0, 0], [0.14, -0.12], [0.42, 1], [0.56, 0.96], [1, 0]]);
+        poke = keyed(k, [[0, 0], [0.16, 1], [0.78, 1], [1, 0]]);
+        rx = -ax * 0.3 * jab; ry = -ay * 0.22 * jab + 0.012 * jab; rz = -0.1 * jab;
+        wristP = 0.1 * Math.max(0, jab); pRz = (portrait ? -0.55 : -0.22) * poke; wR = -0.06 * poke; // portrait: turned to show the finger in profile
+      } else {
+        // wind up out to the side, swat across and in, follow through, come home
+        const sw = keyed(k, [[0, 0], [0.3, -1], [0.48, 0.55], [0.64, 1], [1, 0]]); // -1 cocked out .. +1 across
+        const fwd = keyed(k, [[0, 0], [0.3, 0.25], [0.48, -1], [0.64, -0.8], [1, 0]]);
+        flat = keyed(k, [[0, 0], [0.12, 1], [0.8, 1], [1, 0]]);
+        const lift = keyed(k, [[0, 0], [0.3, 1], [0.48, 0.75], [0.64, 0.55], [1, 0]]);
+        rx = -sw * (Math.abs(ax) * 0.45 + (portrait ? 0.025 : 0.05)) * (portrait && sw < 0 ? 0.5 : 1); // portrait: a short wind-up, clear of the ring ry = lift * (0.05 - ay * 0.25); rz = -0.12 * fwd;
+        pRx = 0.75 * lift; pRy = 0.35 * sw; pRz = -0.25 * flat + 0.2 * sw; // fingers up, palm out; swings across
+        wY = 0.12 * sw; wR = 0.14 * Math.max(0, -sw) - 0.1 * Math.max(0, sw); // small: the wrist joint stays smooth // the wrist cocks back, then snaps through
       }
     }
     const tuck = 1 - this.vis; // slides down and out of the frame
@@ -290,15 +340,19 @@ export class FirstPersonBody {
     // the forearm comes in from the lower right (landscape) or from below (portrait)
     this.handRoot.rotation.set(0, 0, 0);
     this.handPivot.rotation.order = 'YXZ';
-    this.handPivot.rotation.set((portrait ? 0.88 : 0.55) - wristP + this.lag.y * 0.5 + Math.sin(b) * amp * 2, (portrait ? 0.12 : touch ? 0.08 : 0.3) + this.lag.x * 0.6, (portrait ? 0.38 : 0.3) + Math.cos(b) * amp * 3);
-    // the wrist and the fingers: relaxed curl, a slow idle flex, open/grab for the reach
-    const wrist = H.bones[1]; wrist.rotation.set(-0.12 + Math.sin(t * 1.1) * 0.03 - wristP * 0.6, 0.06, 0);
+    this.handPivot.rotation.set((portrait ? 0.88 : 0.55) - wristP + pRx + this.lag.y * 0.5 + Math.sin(b) * amp * 2, (portrait ? 0.12 : touch ? 0.08 : 0.3) + pRy + this.lag.x * 0.6, (portrait ? 0.38 : 0.3) + pRz + Math.cos(b) * amp * 3);
+    // the wrist and the fingers: relaxed curl and a slow idle flex; the poke (index out, the rest curled
+    // into the palm, thumb over them) and the slap (straight, slightly spread, thumb alongside)
+    const wrist = H.bones[1]; wrist.rotation.set(-0.12 + Math.sin(t * 1.1) * 0.03 - wristP * 0.6 + wR, 0.06 + wY, 0);
     const relax = (this.camera.aspect < 1 ? 0.24 : 0.42) + Math.sin(t * 0.9) * 0.04; // portrait: a looser, more open hand reads better end-on
     H.fb.forEach(([k, m, d2], i) => {
-      const c = THREE.MathUtils.lerp(relax + i * 0.06, -0.08, open) + grab * (0.9 - relax);
-      H.bones[k].rotation.set(-c, 0, (i - 1.5) * 0.04 * (1 + open)); H.bones[m].rotation.x = -c * 1.15; H.bones[d2].rotation.x = -c * 0.9;
+      const base = relax + i * 0.06;
+      const pokeC = i === 0 ? -0.04 : 1.25 + i * 0.05; // the index straight, the others in a soft fist
+      let c = THREE.MathUtils.lerp(base, pokeC, poke); c = THREE.MathUtils.lerp(c, -0.06, flat);
+      const mid = i === 0 ? 1.15 : THREE.MathUtils.lerp(1.15, 1.5, poke), dist = i === 0 ? 0.9 : THREE.MathUtils.lerp(0.9, 1.1, poke);
+      H.bones[k].rotation.set(-c, 0, (i - 1.5) * 0.04 * (1 + flat * 1.5) - (i === 0 ? 0.05 * poke : 0)); H.bones[m].rotation.x = -c * mid; H.bones[d2].rotation.x = -c * dist;
     });
-    const tc = 0.25 - open * 0.3 + grab * 0.45; H.bones[H.ti].rotation.set(0, tc * 0.6, -tc * 0.3); H.bones[H.ti + 1].rotation.x = -tc * 0.5; H.bones[H.ti + 2].rotation.x = -tc * 0.6;
+    const tc = 0.25 + poke * 0.35 - flat * 0.15; H.bones[H.ti].rotation.set(-0.4 * poke, tc * 0.6 * (1 - poke) - 0.5 * poke, -tc * 0.3); // poke: folded across the curled fingers H.bones[H.ti + 1].rotation.x = -tc * 0.5; H.bones[H.ti + 2].rotation.x = -tc * 0.6;
   }
 
   updateBody(dt, t, walk, run, sp) {

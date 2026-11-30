@@ -49,6 +49,46 @@ if (sel.includes('swing')) {
   res.reachT = await ev(() => window.__keatland.fp.reachT);
   await shot(MODE === 'mobile' ? 'm-fp04-interact-swing' : 'fp04-interact-swing');
 }
+// the interact gestures: a poke at the sword, a slap at the photo cube (E on desktop, the ring on touch),
+// mid-gesture shots, and no double fire from a second press
+if (sel.includes('gesture')) {
+  const P = MODE === 'desktop' ? 'fp' : MODE === 'land' ? 'l-fp' : 'm-fp';
+  const press = async () => {
+    if (MODE === 'desktop') { await page.keyboard.press('KeyE'); return; }
+    const r = await ev(() => { const b = document.querySelector('#touch-ui .t-act').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y, id: 9 }] }); await page.waitForTimeout(50);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // poke: the sword
+  await ev(() => { const K = window.__keatland; K.setRealm('hub'); const b = K.swordBase(); K.teleport(b[0] + 1.5, b[1], b[2] + 1.5, Math.atan2(1.5, 1.5), -0.25); K.advance(1); });
+  res.pokeAction = await ev(() => window.__keatland.action);
+  await press(); await ev(() => window.__keatland.advance(0.02));
+  res.pokeStyle = await ev(() => window.__keatland.fp.style);
+  await ev(() => window.__keatland.advance(0.03)); const t1 = await ev(() => window.__keatland.fp.reachT);
+  await press(); const t2 = await ev(() => window.__keatland.fp.reachT); // a second press on the way in is ignored
+  res.noDoubleFire = t2 >= t1;
+  await ev(() => window.__keatland.advance(0.085)); // ~0.42 of 0.32 s: the jab lands
+  await shot(`${P}07-mid-poke`);
+  await ev(() => window.__keatland.advance(0.6));
+  // slap: the photo cube (checked through the real action), then shot without the portal ride
+  await ev(() => { const K = window.__keatland; const c = K.cubeStand; K.teleport(c.x, c.y, c.z, 0, 0); const cc = K.cubeCenter(); const p = K.camera.position; K.look(Math.atan2(-(cc[0] - p.x), -(cc[2] - p.z)), 0.05); K.advance(0.6); });
+  res.slapAction = await ev(() => window.__keatland.action);
+  await press(); await ev(() => window.__keatland.advance(0.02));
+  res.slapStyle = await ev(() => window.__keatland.fp.style);
+  // back out of the portal: a fresh page state is simpler than unwinding the ride
+  await page.reload(); await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 400000 });
+  if (MODE !== 'desktop') { await page.tap('#enter'); await page.waitForTimeout(200); }
+  await ev(() => { const K = window.__keatland; K.enter(); K.pause(true); const e = document.querySelector('#enter'); if (e) e.style.display = 'none'; });
+  await ev(() => { const K = window.__keatland; const c = K.cubeStand; K.teleport(c.x, c.y, c.z, 0, 0); const cc = K.cubeCenter(); const p = K.camera.position; K.look(Math.atan2(-(cc[0] - p.x), -(cc[2] - p.z)), 0.05); K.advance(1); K.fp.reach('test', 'slap'); K.advance(0.11); });
+  await shot(`${P}08-slap-windup`);
+  await ev(() => window.__keatland.advance(0.075)); // ~0.48 of 0.38 s: the palm lands
+  await shot(`${P}09-mid-slap`);
+  await ev(() => window.__keatland.advance(0.06));
+  await shot(`${P}10-slap-follow`);
+  await ev(() => { const K = window.__keatland; K.advance(0.6); K.fp.reach('test', 'poke'); K.advance(0.04); });
+  await shot(`${P}11-poke-shape`);
+}
 res.errors = errors;
 console.log(JSON.stringify(res, null, 1));
 await browser.close();
