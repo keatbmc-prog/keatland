@@ -9,7 +9,8 @@ import { signTexture, signPlane, asphaltTexture, rngOf } from './paint.js';
 import { canvasTexture } from '../materials/textures.js';
 import { SIGNS } from '../data/storyLines.js';
 
-export const HUB_CAR = { x: -18.5, z: -13.5, yaw: 0.95 }; // car faces roughly toward the ritual bowl
+import { SPOTS } from '../world/cavern/plan.js';
+export const HUB_CAR = { ...SPOTS.car }; // in its own stone alcove, nose out toward the hall, as if parked down here and never moved
 
 export function buildHubEntrance({ scene, collision, ground }) {
   const g = new THREE.Group(); g.name = 'story-entrance'; scene.add(g);
@@ -77,7 +78,8 @@ export function buildHubEntrance({ scene, collision, ground }) {
   }
   // a dusty layer: the hub's glow doesn't touch it, so a soft warm light from the sign does
   // --- the pylon: KEATLAND MOTORS, lit, buzzing, one tube on the fritz
-  const pylon = new THREE.Group(); pylon.position.set(-2.0, 0, 8.5); pylon.rotation.y = Math.PI - 0.35; g.add(pylon); // ahead of the windshield
+  const PY = SPOTS.carPylon ?? { x: -2.0, z: 8.5, s: 1, yaw: Math.PI - 0.35 };
+  const pylon = new THREE.Group(); pylon.position.set(PY.x, 0, PY.z); pylon.rotation.y = PY.yaw; pylon.scale.setScalar(PY.s); g.add(pylon); // ahead of the windshield (underground: shorter, under the alcove's roof)
   const pole = std({ color: 0x6a5a4a, metalness: 0.6, roughness: 0.55 });
   cyl(0.14, 0.18, 6.2, pole, 0, 3.1, 0, { parent: pylon });
   const signMats = [];
@@ -90,7 +92,7 @@ export function buildHubEntrance({ scene, collision, ground }) {
   const toW = (x, z) => V(x, 0, z).applyAxisAngle(V(0, 1, 0), HUB_CAR.yaw).add(g.position);
   const obs = [];
   for (const z of [-1.5, 0, 1.5]) { const p = toW(0, z); obs.push(collision.addObstacle({ x: p.x, z: p.z, r: 1.05 })); }
-  { const p = toW(-2.0, 8.5); collision.addObstacle({ x: p.x, z: p.z, r: 0.35 }); }
+  { const p = toW(PY.x, PY.z); collision.addObstacle({ x: p.x, z: p.z, r: 0.35 }); }
 
   const doorPos = toW(1.75, 0.0); // stand here (outside the open driver's door)
   const seat = toW(0.4, -0.3).setY(y0 + 1.12);
@@ -99,7 +101,7 @@ export function buildHubEntrance({ scene, collision, ground }) {
     group: g, car, doorHinge, pylon,
     doorPos, seat, forward: V(0, 0, 1).applyAxisAngle(V(0, 1, 0), HUB_CAR.yaw),
     /** where to stand when you come back: beside the car, facing out toward the bowl */
-    returnPos: toW(4.0, 1.6), returnYaw: (() => { const p = toW(4.0, 1.6); return Math.atan2(-(0 - p.x), -(-3 - p.z)); })(),
+    returnPos: toW(4.0, 1.6), returnYaw: (() => { const p = toW(4.0, 1.6); return Math.atan2(-(0 - p.x), -(3 - p.z)); })(), // facing out into the hall
     near(p, r = 2.6) { return Math.hypot(p.x - doorPos.x, p.z - doorPos.z) < r; },
     flare(v) { flare.v = v; },
     update(dt, t) {

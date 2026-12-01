@@ -4,7 +4,7 @@
 // tip leaves luminous lines hanging in the air that slowly fade.
 import * as THREE from 'three';
 import { getTextures, U } from '../materials/library.js';
-import { L, platformRadius } from '../world/layout.js';
+import { L } from '../world/layout.js';
 import { blobGeometry } from '../geometry/sweep.js';
 import { noise3 } from '../core/noise.js';
 
@@ -14,9 +14,9 @@ export class PencilTentacle {
   constructor(scene, { quality, mats, ctx }) {
     this.ctx = ctx;
     this.N = Math.round(200 * Math.max(0.6, quality.detail));
-    this.length = 64; this.R = 1.25;
-    this.base = new THREE.Vector3(-37, -16, 4);
-    this.baseDir = new THREE.Vector3(0.25, 1, 0.05).normalize();
+    this.length = 38; this.R = 0.7; // (smaller than it was in the open: it lives in the abyss off the balcony now)
+    this.base = L.pencilBase.clone(); // rises out of the abyss beyond the balcony
+    this.baseDir = new THREE.Vector3(0.08, 1, 0.03).normalize();
     this.spine = Array.from({ length: this.N + 1 }, () => new THREE.Vector3());
     this.frames = Array.from({ length: this.N + 1 }, () => ({ t: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3() }));
     this.state = 'coil'; this.stateT = 0; this.stateDur = 10;
@@ -137,14 +137,15 @@ export class PencilTentacle {
     if (this.stateT > this.stateDur) this.pickState();
     // behaviour -> reach target, curl amount
     let reach = 0, curl = 1;
-    if (this.state === 'coil') { curl = 1.35; reach = 0.15; this.target.set(-30, 30, -6); }
+    const A = L.abyss; // it keeps to the abyss: everything it does, it does out there
+    if (this.state === 'coil') { curl = 1.35; reach = 0.15; this.target.set(A.x + 4, A.y + 22, A.z - 7); }
     if (this.state === 'draw') {
       curl = 0.55; reach = 0.9;
       const a = t * 0.35; // trace a slow lemniscate-ish figure in the air: it is drawing
-      this.target.set(-14 + Math.cos(a) * 9, 17 + Math.sin(a * 2) * 5, 6 + Math.sin(a) * 9);
+      this.target.set(A.x + 6 + Math.cos(a) * 8, A.y + 9 + Math.sin(a * 2) * 5, A.z + Math.sin(a) * 9);
     }
-    if (this.state === 'watch') { curl = 0.8; reach = 0.8; const a = t * 0.5; this.target.set(L.ritual.x + Math.cos(a) * 6, 13 + Math.sin(t * 0.7), L.ritual.z + Math.sin(a) * 6); }
-    if (this.state === 'notice' && this.ctx.player) { curl = 0.4; reach = 1.0; this.target.copy(this.ctx.player.position).add(new THREE.Vector3(0, 5 + Math.sin(t) * 0.8, 0)); this.target.y = Math.max(this.target.y, 5); }
+    if (this.state === 'watch') { curl = 0.8; reach = 0.8; const a = t * 0.5; this.target.set(L.balconyEdgeX - 7 + Math.cos(a) * 2, A.y + 4 + Math.sin(t * 0.7), A.z - 3 + Math.sin(a) * 3); } // leans toward the ceremony, from the dark
+    if (this.state === 'notice' && this.ctx.player) { curl = 0.4; reach = 1.0; this.target.copy(this.ctx.player.position).add(new THREE.Vector3(0, 5 + Math.sin(t) * 0.8, 0)); this.target.y = Math.max(this.target.y, 5); this.target.x = Math.min(this.target.x, L.balconyEdgeX - 6); }
     if (this.ctx.swordShock > 0) { curl = 1.6; reach = 0.1; }
     this.reach += (reach - this.reach) * Math.min(1, dt * 0.6);
     this.curl += (curl - this.curl) * Math.min(1, dt * 0.4);
@@ -173,13 +174,12 @@ export class PencilTentacle {
       toT.subVectors(this.targetSm, p).normalize();
       tmp.copy(dir).lerp(toT, w).normalize();
       q.setFromUnitVectors(dir, tmp); dir.copy(tmp); n.applyQuaternion(q);
-      // stay out of the walkway: lift over the platform
-      if (s > 0.15) {
-        const r = Math.hypot(p.x, p.z);
-        const R = platformRadius(Math.atan2(p.z, p.x));
-        const floorClear = (r < R + 2) ? 4.5 : -40;
-        if (p.y < floorClear) { dir.y += (floorClear - p.y) * 0.02; dir.normalize(); }
-        if (p.y > 46) { dir.y -= 0.03; dir.normalize(); }
+      // stay in the abyss: never across the balcony, under its roof, clear of its walls
+      if (s > 0.1) {
+        const A = L.abyss, edge = L.balconyEdgeX - 5.5;
+        if (p.x > edge - 2) { dir.x -= (p.x - edge + 2) * 0.08; dir.normalize(); }
+        if (Math.abs(p.z - A.z) > 11) { dir.z -= Math.sign(p.z - A.z) * (Math.abs(p.z - A.z) - 11) * 0.03; dir.normalize(); }
+        if (p.y > A.y + 27) { dir.y -= 0.04; dir.normalize(); }
       }
       n.sub(tmp.copy(dir).multiplyScalar(n.dot(dir)));
       if (n.lengthSq() < 1e-8) n.set(dir.y, -dir.x, 0.3).cross(dir);

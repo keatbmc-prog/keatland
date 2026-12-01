@@ -7,12 +7,12 @@ import { U } from '../materials/library.js';
 
 export const WHISPERS = [
   // text lines, position, yaw (direction the text reads facing), size, colour, surface
-  { lines: ['Shh. It is still asleep.', 'You are walking around inside its dream.'], pos: [0, 0.03, 13.5], yaw: 0, w: 11, color: '#a9d3cc' },
+  { lines: ['Shh. It is still asleep.', 'You are walking around inside its dream.'], pos: [0, 0.03, 21.2], yaw: 0, w: 5.2, color: '#a9d3cc' },
   { lines: ['Don\u2019t count the eyes.', 'They are already counting you.'], pos: [0, 0.4, -36], yaw: 0, w: 4.2, color: '#f4e04d', surface: 'bridge' },
-  { lines: ['Everything here is very large', 'and slightly too close.'], pos: [-17, 0.03, 4], yaw: Math.PI / 2 * 0.8, w: 7, color: '#a9d3cc' },
-  { lines: ['The honeycomb is not a wall.', 'It is a skin. Please wipe your feet.'], pos: [-9, 0.03, -19], yaw: 0.6, w: 7, color: '#e3a6c4' },
+  { lines: ['Everything here is very large', 'and slightly too close.'], pos: [-5.5, 0.03, 2.5], yaw: 0.7, w: 6, color: '#a9d3cc' },
+  { lines: ['The honeycomb is not a wall.', 'It is a skin. Please wipe your feet.'], pos: [-2.2, 0.03, -15.5], yaw: 0.35, w: 3.8, color: '#e3a6c4' },
   { lines: ['If it wakes up, act natural.', 'Be a doorknob.'], pos: [0, 0.2, -49.5], yaw: 0, w: 4.4, color: '#ffb36a', surface: 'maw' },
-  { lines: ['The toads aren\u2019t guarding the treasure.', 'They\u2019re guarding you from the treasure.'], pos: [12, 0.03, -14], yaw: -0.5, w: 7.5, color: '#d8ff6a' },
+  { lines: ['The toads aren\u2019t guarding the treasure.', 'They\u2019re guarding you from the treasure.'], pos: [-8.4, 0.03, -8.4], yaw: -0.85, w: 4.6, color: '#d8ff6a' },
 ];
 
 export function buildWhispers(scene, groundAt) {

@@ -23,6 +23,11 @@
     #enter .s { margin-top: 10px; font-family: 'Special Elite', monospace; font-size: 14px; letter-spacing: .3em; text-transform: lowercase; opacity: .5; text-align: center; }
     #enter .k { margin-top: 26px; font-family: 'Special Elite', monospace; font-size: 12px; letter-spacing: .14em; opacity: .32; text-align: center; line-height: 1.9; }
     #enter.loading .s::after { content: ' \2026'; }
+    /* the cemetery arrival: no title, and nothing written stays over the scene once you are in */
+    #enter.quiet .t { display: none; }
+    #enter.quiet { background: rgba(4,4,6,.94); }
+    #enter.quiet.gone > div { display: none; }
+    #enter.quiet.gone { transition: opacity 1.8s ease; }
     #hint { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); font-family: 'Special Elite', monospace; color: #bfe9f0; font-size: 13px; letter-spacing: .25em; opacity: 0; transition: opacity .8s; pointer-events: none; text-shadow: 0 0 10px rgba(127,214,200,.6); z-index: 1; }
     #hint b { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border: 1px solid rgba(191,233,240,.45); border-radius: 50%; margin-right: 10px; font-weight: normal; }
     #hint.on { opacity: .75; }

@@ -1,6 +1,8 @@
 // Procedural ambient audio (WebAudio, no samples): a breathing drone, the heart's thump, wind in
 // the void, the congregation's chant (spatialised at the altar), the pencil's scratching (follows
 // its tip), distant groans, and one-shots for the sword and the transitions.
+import { L } from '../world/layout.js';
+
 export class AudioEngine {
   constructor({ voices = 6 } = {}) { this.ctx = null; this.started = false; this.maxVoices = voices; } // phones: fewer chant voices
 
@@ -61,7 +63,7 @@ export class AudioEngine {
   }
   chant() {
     const ctx = this.ctx;
-    this.chantPan = this.panner(0, 2, -3, 8);
+    this.chantPan = this.panner(L.ritual.x, 1, L.ritual.z, 5); // the little ceremony in the amphitheater
     const g = this.chantGain = ctx.createGain(); g.gain.value = 0;
     const voices = [110, 130.8, 164.8, 98].slice(0, Math.max(2, Math.min(4, this.maxVoices)));
     this.formants = [];

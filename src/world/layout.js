@@ -2,23 +2,28 @@
 import * as THREE from 'three';
 import { fbm3 } from '../core/noise.js';
 
+import { SPOTS, SWORD, caveFloor, bridgeFloor as caveBridgeFloor, mawFloor as caveMawFloor } from './cavern/plan.js';
+
+// The hub is now underground (src/world/cavern/): every entrance sits in its own pocket of the cave.
+// The old open-air platform plan (platformRadius) is kept below for reference / the old hub.js.
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const L = {
-  spawn: new THREE.Vector3(0, 0, 25), spawnYaw: 0, // facing -Z (north, toward the ritual and the maw)
+  spawn: V3(SPOTS.spawn[0], 0, SPOTS.spawn[1]), spawnYaw: SPOTS.spawnYaw, // where you get up after the fall, facing the hall
   platformR: 31,
-  ritual: new THREE.Vector3(0, 0, -3), ritualR: 8,
-  sword: new THREE.Vector3(16.5, 0, 9.5),
-  heart: new THREE.Vector3(0, 33, -3),
-  crown: new THREE.Vector3(0, 82, -3),
+  ritual: V3(SPOTS.ritual[0], 0, SPOTS.ritual[1]), ritualR: 1.6,          // the little amphitheater's stage
+  sword: V3(SWORD.x, 0, SWORD.z),
+  heart: V3(...SPOTS.heart), heartScale: 0.28,                             // hangs in the chimney over the ceremony
+  crown: V3(0, 82, -3),
   bridge: { x0: -2.4, x1: 2.4, z0: -50, z1: -27 },
-  maw: new THREE.Vector3(0, 5.5, -58), mawTrigger: -53.5,
-  pencilBase: new THREE.Vector3(-29, -14, 2),
+  maw: V3(0, 5.5, -58), mawTrigger: -53.5,
+  pencilBase: V3(...SPOTS.pencilBase), abyss: V3(...SPOTS.abyss), balconyEdgeX: SPOTS.balconyEdgeX,
   pillarR: 60,
   // the lower place, reached through the gullet
   below: {
-    tunnelExit: new THREE.Vector3(70, -112, -150),
-    stairsTop: new THREE.Vector3(70, -128, -168),
-    landing: new THREE.Vector3(70, -150, -214),
-    door: new THREE.Vector3(70, -150, -219.5),
+    tunnelExit: V3(70, -112, -150),
+    stairsTop: V3(70, -128, -168),
+    landing: V3(70, -150, -214),
+    door: V3(70, -150, -219.5),
   },
 };
 
@@ -28,7 +33,10 @@ export function platformRadius(a) {
 }
 
 /** Walkable floor height on the hub platform, or null outside it. */
-export function hubFloor(x, z) {
+export function hubFloor(x, z) { return caveFloor(x, z); }
+
+/** the old open-air platform floor (unused) */
+export function oldHubFloor(x, z) {
   const a = Math.atan2(z, x);
   const r = Math.hypot(x, z);
   const R = platformRadius(a) - 2.6;
@@ -41,14 +49,16 @@ export function hubFloor(x, z) {
   return h;
 }
 
-export function bridgeFloor(x, z) {
+export function bridgeFloor(x, z) { return caveBridgeFloor(x, z); }
+export function oldBridgeFloor(x, z) {
   const b = L.bridge;
   if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return null;
   const t = (z - b.z1) / (b.z0 - b.z1);
   return 0.35 * Math.sin(t * Math.PI) - 0.1 * t;
 }
 
-export function mawFloor(x, z) {
+export function mawFloor(x, z) { return caveMawFloor(x, z); }
+export function oldMawFloor(x, z) {
   if (Math.abs(x) > 3.6 || z > -49 || z < -62) return null;
   return -0.1 - (Math.max(0, -z - 52)) * 0.18;
 }

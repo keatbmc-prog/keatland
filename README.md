@@ -27,10 +27,10 @@ manifest are fetched.
 | Esc | release the pointer |
 | Touch (basic) | drag on the left half of the screen to move, on the right half to look |
 
-Things to try: walk into the circle while they chant; stand under the pencil; pull the sword
-several times; walk down the ribcage bridge into the face's mouth; at the bottom of the stairs,
-go through the door; walk into the twisting photo cube to the left of the entrance; and get into the
-maroon sedan parked under the KEATLAND MOTORS sign on the north-west rim.
+Things to try: walk a dozen steps across the cemetery; once underground, walk into the little
+amphitheater while they chant; pull the sword on its ledge; walk over the bridge into the throat; at the
+bottom of the stairs, go through the door; walk into the twisting photo cube in its pocket; get into the
+maroon sedan in its stone alcove; crawl into the mossy log; step through the leaf curtain.
 
 Once you have entered, a **toad directory** sits in the lower-left (`src/ui/toadNav.js`): five
 treasure-mouth toads on a scrap of parchment (a compact row of mouths on a phone). Click a toad
@@ -38,6 +38,58 @@ or its name to travel — Gloria back to the hill, Mortimer to the Motors lot, D
 cube, Big Rhonda to the jungle. Wendell only has a line. In the Catecholamine Works, Mortimer
 stays lit as "here" (same arrival as the lot). In the Encounters woods, none of them is "here";
 there is not a toad for that place yet.
+
+## Arrival: the cemetery, the fall, and the cavern hub
+
+You no longer start in the open-air hub. You arrive in a **small foggy country cemetery** (`src/world/cemetery.js`,
+built at world x = -700): a wet, mown-ish lawn of instanced grass tufts with longer grass round the stones and
+trees, sculpted weathered headstones (tablets, rounded and gothic tops, old slabs and flat markers, some with
+flowers), a black iron bench with a wooden cross, an old plot of three stones under tall mossy firs, broad trees
+further out, all fading to grey in dense pale fog. There is nothing to use up there: no toads, no portals, no
+title (the dark entry card still unlocks audio and the pointer, it just has no "Keatland" on it any more).
+
+**The trip.** Walk around freely; after a number of steps (first visit 11-14, chosen at random; later visits
+5-7, remembered in `localStorage` key `keatland.fallen`) you trip on the next step that has room for a grave in
+front of you (straight ahead, or up to about 35 degrees to the side if a stone is in the way). Running counts
+a little more per metre. The ground opens (a 2.1 x 0.95 m grave, 1.9 m deep), you stumble, tumble in and land on
+your back looking up past rough dirt walls and a green grass rim at blue sky and soft clouds; the light fades,
+a thud in the dark, and you are lying on cold stone underground; you get up and the toads appear. The whole
+ride is `src/world/arrival.js` (9.6 s; gentler, without roll or shake, under `prefers-reduced-motion`).
+
+**The cavern hub** (`src/world/cavern/plan.js` + `build.js`) replaces the open-air hub at the origin, with the
+same mechanics. It is one closed cave shell (surface nets over an analytic SDF: rooms, passages, shafts, columns,
+proud strata shelves and flowstone curtains above head height), the walkable floor that matches collision,
+carved stairs, a ribbed amphitheater, the bridge and the throat. All static stone is one mesh with the lamps,
+daylight shafts and occlusion baked into vertex colours, plus a triplanar grain/strata/relief shader, so it is a
+single draw call and no real-time lights. Dripstone (irregular lathed stalactites and stalagmites in clusters)
+and fallen rock are instanced; small warm oil-lamp flames and candles in wall niches recede into the haze; thin
+god-ray shafts fall through cracks in the roof. It is grown in small slices while you walk in the cemetery
+(`cavern.step()`), finished at the moment of darkness if it is not done, and the cemetery is disposed of then.
+
+| Portal / feature | Old hub (x, z) | Cavern (x, z) |
+| --- | --- | --- |
+| Where you get up (fold returns here) | spawn (0, 25) | landing grotto (0, 25.2), shaft of daylight above |
+| The ceremony (hooded figures, altar, heart) | ritual bowl (0, -3), heart overhead | small amphitheater (-14, -11), heart in the chimney above |
+| Sword in the stone | (16.5, 9.5) | raised ledge up six steps (18.6, 8.6) |
+| Photo cube (gallery) | (-14.5, 11) | cube pocket (-16.6, 13.6) |
+| Stolen car (story) + KEATLAND MOTORS pylon | (-18.5, -13.5) | stone alcove (15.8, 20.9) |
+| Leaf portal (jungle) | (21, -10) | leaf pocket (15.4, -13.1) |
+| Mossy log (encounters) | (12, 19.5) | log pocket (-9.6, 22.3) |
+| Bridge, throat / maw, gullet, below, door | z -27 to -55 | unchanged, reached by the north passage |
+| The pencil | over the platform edge | in the abyss beyond the balcony (west, -44, 6) |
+
+Every portal returns you to its own entrance underground. **The congregation** (`src/entities/creatures.js`) are
+now five small hooded figures, 0.42-0.6 m tall (to the hood's point about 0.5-0.75 m): deep cowls with nothing
+but black inside, toad hands out of the sleeves, toad feet under the hem. They potter about the tiers, gather,
+chant with hands raised round the altar, process and bow; they never look at you. **Audio**
+(`src/audio/caveAudio.js`): up top a low wind, wind in the fir needles and birds muffled by the fog (the song quieter); below,
+a low cave resonance and dripping water; the chant comes from the amphitheater.
+
+Tests: `node tools/test-cemetery.mjs [url] [shots dir] [desktop|mobile|all]` (arrival, trip in several
+directions, running, later visits, reduced motion, landing, reachability of every entrance on foot, every
+portal and its return, swallow/fold, the figures, underground shots on desktop and iPhone 13).
+`node tools/perf-hub.mjs [url] both` reports draw calls/triangles for the cemetery and the cavern.
+Add `?intro=0` to skip the cemetery (start underground, as the older tests do).
 
 ## Architecture
 
@@ -65,7 +117,11 @@ src/
     surfaces.js           radial platform surfaces, decals that conform to the floor, spherical shell patches
   world/
     layout.js             every important coordinate + analytic floor height functions (used for collision)
-    hub.js                platform, ribs, pillars, honeycomb lattice, crown, hanging spines, tendril forests,
+    cemetery.js           the arrival cemetery (lawn, sculpted stones, trees, bench, fog, the grave that opens)
+    arrival.js            step counting, the trip, the fall, the look-up, waking underground
+    cavern/plan.js        the cavern hub's plan: SDF of rock and air, floor/collision, where everything is
+    cavern/build.js       the cavern hub's meshes (shell, floor, stairs, tiers, dripstone, lights), built in slices
+    hub.js                (the old open-air hub; no longer built) platform, ribs, pillars, honeycomb lattice, crown, hanging spines, tendril forests,
                           colonnade relief slabs, bridge, the Dreamer's face/mouth, floor detail, debris
     below.js              gullet tunnel, floating stairs, landing, door
     distant.js            depth layers: far pillars, arches, vertebrae, hanging masses, drifting silhouettes
@@ -86,6 +142,7 @@ src/
   transitions/            swallow(): mouth -> gullet ride -> spat out above the stairs.
                           fold(): through the door, carried up around the hub, back to the start.
                           storyIn()/storyOut(): the stolen car <-> the empty valet curb (story realm).
+  audio/caveAudio.js      cemetery and cave ambience beds
   audio/music.js          the soundtrack: one streamed, looping song on the master (ducks under voices)
   audio/storyAudio.js     story realm sound: desert wind, fluorescent hum, hold music, grinder, crashes,
                           doors, Dale's babble, Yesterkeat's PA
@@ -99,6 +156,8 @@ tools/
   shoot-story.mjs         story portal shots (car, transition, lot, reception, backrooms, Dale) -> screenshots/s*.png
   fetch-instagram.mjs     refresh public/gallery/ from the public Instagram profile (no login)
   test-music.mjs          soundtrack: gesture start, loop, ducking, survives portals, levels (RMS)
+  test-cemetery.mjs       the arrival, the fall and the cavern hub end to end (+ screenshots)
+  perf-hub.mjs            draw calls / triangles, cemetery and cavern, desktop and iPhone 13
   test-photos.mjs         photo uniqueness (cube stickers, gallery frames) + click/tap opens the post
   still.mjs, smoke.mjs    one-off render / smoke test helpers
 ```

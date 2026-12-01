@@ -9,7 +9,8 @@ import { getTextures } from '../materials/library.js';
 import { glowSprite } from '../entities/heart.js';
 import { mulberry32 } from '../core/noise.js';
 
-export const CUBE_SPOT = new THREE.Vector3(-14.5, 0, 11);
+import { SPOTS } from './cavern/plan.js';
+export const CUBE_SPOT = new THREE.Vector3(SPOTS.cube[0], 0, SPOTS.cube[1]); // its own pocket off the cave's hall
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function buildCubeShrine({ scene, mats, collision, cube }) {

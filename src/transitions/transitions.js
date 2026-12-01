@@ -1,7 +1,7 @@
 // Camera-driven spatial transitions. Nothing cuts: the camera is physically carried through the
 // world - swallowed by the mouth, squeezed down the real gullet tunnel, spat out over the void and
-// tumbled onto the floating stairs; and on the way back, flung up and around the outside of the
-// whole hub while the world folds over, before being set down at the entrance.
+// tumbled onto the floating stairs; and on the way back, flung up and around through the
+// dark under the hub while the world folds over, before being set down where you got up.
 import * as THREE from 'three';
 import { GULLET } from '../world/below.js';
 import { L } from '../world/layout.js';
@@ -85,8 +85,9 @@ export class Transitions {
     this.player.enabled = false;
     this.audio?.whoosh(7.5, false);
     const path = new THREE.CatmullRomCurve3([
-      start.clone(), L.below.door.clone().add(new THREE.Vector3(0, 3, -4)), new THREE.Vector3(95, -110, -190), new THREE.Vector3(130, -30, -90),
-      new THREE.Vector3(105, 55, 40), new THREE.Vector3(30, 40, 75), new THREE.Vector3(0, 12, 42), L.spawn.clone().add(new THREE.Vector3(0, 1.7, 0)),
+      start.clone(), L.below.door.clone().add(new THREE.Vector3(0, 3, -4)), new THREE.Vector3(95, -110, -190), new THREE.Vector3(60, -70, -100),
+      // up through the dark under the cave, in through its floor, and set down where you first got up
+      new THREE.Vector3(20, -25, -25), new THREE.Vector3(0, 5, 4), new THREE.Vector3(0, 2.4, 16), L.spawn.clone().add(new THREE.Vector3(0, 1.7, 0)),
     ], false, 'centripetal');
     const tmpM = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
     this.active = {

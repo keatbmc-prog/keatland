@@ -52,6 +52,8 @@ export function glowSprite(color = 0xffa060, size = 10, opacity = 0.6) {
 export class Heart {
   constructor(scene, quality) {
     this.group = new THREE.Group(); this.group.position.copy(L.heart); scene.add(this.group);
+    // (underground it is small and hangs in the chimney over the ceremony: L.heartScale)
+    const S = this.S = L.heartScale ?? 1; this.group.scale.setScalar(S); this.k = S * S;
     const body = blobGeometry(4.6, { detail: 5, noise: 0.28, noiseScale: 1.6, seed: 12, squash: [1, 1.25, 0.95], lumps: [{ dir: [0.4, 1, 0.2], size: 4, amp: 0.4 }, { dir: [-0.6, 0.8, -0.2], size: 5, amp: 0.35 }, { dir: [0, -1, 0], size: 3, amp: 0.25 }] });
     // arteries wrapping the heart
     const vessels = [];
@@ -68,13 +70,13 @@ export class Heart {
     this.group.add(this.body, this.vessels);
     this.halo = glowSprite(0xff8a50, 30, 0.35); this.group.add(this.halo);
     // light
-    this.point = new THREE.PointLight(0xff9a5a, 2600, 90, 2); this.group.add(this.point);
-    this.spot = new THREE.SpotLight(0xffb27a, 9000, 70, Math.PI / 9, 0.6, 2);
+    this.point = new THREE.PointLight(0xff9a5a, 2600 * this.k, 90 * S * 1.4, 2); this.group.add(this.point);
+    this.spot = new THREE.SpotLight(0xffb27a, 9000 * this.k, 70 * S * 1.6, Math.PI / 9, 0.6, 2);
     this.spot.position.set(0, -4, 0);
-    this.spot.target.position.copy(L.ritual).sub(L.heart);
+    this.spot.target.position.copy(L.ritual).sub(L.heart).divideScalar(S);
     this.group.add(this.spot, this.spot.target);
-    if (quality.shadows) { this.spot.castShadow = true; this.spot.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize); this.spot.shadow.camera.near = 4; this.spot.shadow.camera.far = 60; this.spot.shadow.bias = -0.0004; this.spot.shadow.normalBias = 0.05; }
-    this.shaft = lightShaft({ from: L.heart.clone().add(new THREE.Vector3(0, -3, 0)), to: L.ritual.clone(), r0: 2.2, r1: 8.5, color: 0xffa868, intensity: 0.11 });
+    if (quality.shadows) { this.spot.castShadow = true; this.spot.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize); this.spot.shadow.camera.near = 4 * S; this.spot.shadow.camera.far = 60 * S; this.spot.shadow.bias = -0.0004; this.spot.shadow.normalBias = 0.05; }
+    this.shaft = lightShaft({ from: L.heart.clone().add(new THREE.Vector3(0, -3 * S, 0)), to: L.ritual.clone(), r0: 2.2 * S, r1: 8.5 * S, color: 0xffa868, intensity: 0.11 });
     scene.add(this.shaft);
     this.period = 1.75; this.beatT = 0; this.onBeat = null; this.excite = 0;
   }
@@ -88,9 +90,9 @@ export class Heart {
     U.heartbeat.value = hb;
     const s = 1 + hb * 0.06;
     this.body.scale.set(s, s * 1.02, s); this.vessels.scale.set(s * 1.01, s, s * 1.01);
-    this.group.rotation.y = t * 0.03; this.group.position.y = L.heart.y + Math.sin(t * 0.25) * 0.6;
-    this.point.intensity = 1800 + hb * 2200 + this.excite * 2500;
-    this.spot.intensity = 7000 + hb * 4000 + U.ritual.value * 8000;
+    this.group.rotation.y = t * 0.03; this.group.position.y = L.heart.y + Math.sin(t * 0.25) * 0.6 * this.S;
+    this.point.intensity = (1800 + hb * 2200 + this.excite * 2500) * this.k;
+    this.spot.intensity = (7000 + hb * 4000 + U.ritual.value * 8000) * this.k;
     this.halo.material.opacity = 0.25 + hb * 0.25;
     this.excite = Math.max(0, this.excite - dt * 0.15);
   }

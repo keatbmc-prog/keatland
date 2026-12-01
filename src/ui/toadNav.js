@@ -339,6 +339,15 @@ export class ToadNav {
     this.render(true);
   }
 
+  /** the cemetery has no toads (they're all underground) */
+  hide() {
+    if (!this.visible) return;
+    this.visible = false;
+    this.closeAll();
+    this.el.classList.remove('on');
+    this.el.setAttribute('hidden', '');
+  }
+
   setBusy(v) { this.busy = !!v; }
   setRealm(r) {
     if (r === this.realm) return;
