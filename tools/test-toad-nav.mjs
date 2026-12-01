@@ -113,7 +113,7 @@ if (!out.touchFirst.open) fail.push('touch first tap did not open');
 if (Math.abs(out.touchFirst.dyaw) > 0.01 || Math.abs(out.touchFirst.dpitch) > 0.01 || out.touchFirst.dpos > 0.05) fail.push('toad touch stole look/move: ' + JSON.stringify(out.touchFirst));
 if (out.touchSecond.transition !== 'fade-to' && out.touchArrived !== 'story') fail.push('touch second tap did not travel');
 if (out.touchArrived !== 'story') fail.push('touch travel arrived in ' + out.touchArrived);
-if (out.tapOutside) fail.push('tap outside did not close the mouth');
+if (out.tapOutside) fail.push('tap outside did not close the frame');
 if (errors.length) fail.push('page errors: ' + errors.join(' | '));
 console.log(JSON.stringify({ ok: fail.length === 0, fail, out }, null, 2));
 if (fail.length) process.exitCode = 1;

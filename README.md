@@ -32,12 +32,16 @@ amphitheater while they chant; pull the sword on its ledge; walk over the bridge
 bottom of the stairs, go through the door; walk into the twisting photo cube in its pocket; get into the
 maroon sedan in its stone alcove; crawl into the mossy log; step through the leaf curtain.
 
-Once you have entered, a **toad directory** sits in the lower-left (`src/ui/toadNav.js`): five
-treasure-mouth toads on a scrap of parchment (a compact row of mouths on a phone). Click a toad
-or its name to travel — Gloria back to the hill, Mortimer to the Motors lot, Dot to the photo
-cube, Big Rhonda to the jungle. Wendell only has a line. In the Catecholamine Works, Mortimer
-stays lit as "here" (same arrival as the lot). In the Encounters woods, none of them is "here";
-there is not a toad for that place yet.
+Once you have entered and are underground, a **directory of framed objects** sits along the top
+of the screen (`src/ui/toadNav.js`): five small sculptures in weathered wooden frames, one per
+place — a warm oil lamp for the cavern hub, the maroon sedan for Keatland Motors, a photo cube
+for the gallery, a broad leaf for the jungle, and a folded letter for Letters. Hover, focus or
+a first tap presents the object; a second tap travels there. The names under the frames are
+still Gloria, Mortimer, Dot, Big Rhonda and Wendell. Wendell's letter shows a random Section I
+quote (on the letter itself, and also as a line of text) and does not travel; a second tap
+draws a new one. In the Catecholamine Works, Mortimer stays marked as "here" (same arrival as
+the lot). In the Encounters woods, none is "here"; there is not a frame for that place yet.
+The directory is hidden in the cemetery and appears once you get up underground.
 
 ## Arrival: the cemetery, the fall, and the cavern hub
 
@@ -45,7 +49,7 @@ You no longer start in the open-air hub. You arrive in a **small foggy country c
 built at world x = -700): a wet, mown-ish lawn of instanced grass tufts with longer grass round the stones and
 trees, sculpted weathered headstones (tablets, rounded and gothic tops, old slabs and flat markers, some with
 flowers), a black iron bench with a wooden cross, an old plot of three stones under tall mossy firs, broad trees
-further out, all fading to grey in dense pale fog. There is nothing to use up there: no toads, no portals, no
+further out, all fading to grey in dense pale fog. There is nothing to use up there: no directory, no portals, no
 title (the dark entry card still unlocks audio and the pointer, it just has no "Keatland" on it any more).
 
 **The trip.** Walk around freely; after a number of steps (first visit 11-14, chosen at random; later visits
@@ -53,7 +57,7 @@ title (the dark entry card still unlocks audio and the pointer, it just has no "
 front of you (straight ahead, or up to about 35 degrees to the side if a stone is in the way). Running counts
 a little more per metre. The ground opens (a 2.1 x 0.95 m grave, 1.9 m deep), you stumble, tumble in and land on
 your back looking up past rough dirt walls and a green grass rim at blue sky and soft clouds; the light fades,
-a thud in the dark, and you are lying on cold stone underground; you get up and the toads appear. The whole
+a thud in the dark, and you are lying on cold stone underground; you get up and the framed directory appears. The whole
 ride is `src/world/arrival.js` (9.6 s; gentler, without roll or shake, under `prefers-reduced-motion`).
 
 **The cavern hub** (`src/world/cavern/plan.js` + `build.js`) replaces the open-air hub at the origin, with the
