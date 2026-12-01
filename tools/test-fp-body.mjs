@@ -155,7 +155,7 @@ if (sel.includes('anywhere')) {
   const setups = {
     sword: () => { const K = window.__keatland; K.setRealm('hub'); const b = K.swordBase(); K.teleport(b[0] + 1.6, b[1], b[2] + 1.6, Math.atan2(1.6, 1.6), -0.3); },
     'photo cube': () => { const K = window.__keatland; K.setRealm('hub'); K.teleport(K.cubeStand.x, K.cubeStand.y, K.cubeStand.z, 0, 0); },
-    'stolen car': () => { const K = window.__keatland; K.setRealm('hub'); const d = K.entrance.doorPos; K.teleport(d.x + 1.2, d.y, d.z, 0, 0); },
+    'stolen car': () => { const K = window.__keatland; K.setRealm('hub'); const d = K.entrance.doorPos, o = K.entrance.returnPos.clone().sub(d).setY(0).normalize(); K.teleport(d.x + o.x * 1.2, d.y, d.z + o.z * 1.2, Math.atan2(o.x, o.z), 0); },
     'valet lectern': () => { window.__keatland.storyGo(3.4, -9.4, 0, 0); },
     'FREEDOMLAND door': () => { const K = window.__keatland; const p = K.story.back.freedomDoor; K.storyGo(p.x, p.z, 0, 0); },
     'EXIT door': () => { const K = window.__keatland; const p = K.story.back.exitDoor; K.storyGo(p.x, p.z, 0, 0); },

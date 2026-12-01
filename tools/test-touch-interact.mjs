@@ -29,7 +29,7 @@ const check = async (name, setup, effect) => {
 };
 await check('sword', () => { const K = window.__keatland; const b = K.swordBase(); K.setRealm('hub'); K.teleport(b[0] + 1.6, b[1], b[2] + 1.6, Math.atan2(1.6, 1.6), -0.3); }, () => window.__keatland.state.swordAttempts);
 await check('photo cube', () => { const K = window.__keatland; K.setRealm('hub'); K.teleport(K.cubeStand.x, K.cubeStand.y, K.cubeStand.z, 0, 0); }, () => window.__keatland.state.transition);
-await check('stolen car', () => { const K = window.__keatland; K.portalBack?.(); K.advance(8); K.setRealm('hub'); const d = K.entrance.doorPos; K.teleport(d.x + 1.2, d.y, d.z, 0, 0); }, () => window.__keatland.state.transition);
+await check('stolen car', () => { const K = window.__keatland; K.portalBack?.(); K.advance(8); K.setRealm('hub'); const d = K.entrance.doorPos, o = K.entrance.returnPos.clone().sub(d).setY(0).normalize(); K.teleport(d.x + o.x * 1.2, d.y, d.z + o.z * 1.2, Math.atan2(o.x, o.z), 0); }, () => window.__keatland.state.transition);
 await check('valet lectern', () => { const K = window.__keatland; K.storyGo(3.4, -9.4, 0, 0); }, () => window.__keatland.state.transition);
 const bd = (k) => `const K = window.__keatland; const p = K.story.back.${k}; K.storyGo(p.x, p.z + 0.0, 0, 0);`;
 await check('FREEDOMLAND door', new Function(bd('freedomDoor')), () => window.__keatland.story.yk?.state ?? JSON.stringify(Object.keys(window.__keatland.story.yk)));
