@@ -143,16 +143,16 @@ export class AudioEngine {
     o.connect(g).connect(this.bus); o.start(t); o.stop(t + 1.3);
   }
   /** the hand's contact: a soft, quiet skin slap (filtered noise + a low thump) or a tiny finger tap */
-  touch(style = 'poke') {
+  touch(style = 'poke', gain = 1) {
     if (!this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime, slap = style === 'slap';
     const s = ctx.createBufferSource(); s.buffer = this.noiseBuf;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = slap ? 1500 : 2600; bp.Q.value = slap ? 0.9 : 2.2;
     const g = ctx.createGain(); const dur = slap ? 0.09 : 0.035;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(slap ? 0.16 : 0.07, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((slap ? 0.16 : 0.07) * gain, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
     s.connect(bp).connect(g).connect(this.master); s.start(t, Math.random() * 3); s.stop(t + dur + 0.02);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(slap ? 150 : 420, t); o.frequency.exponentialRampToValueAtTime(slap ? 70 : 260, t + 0.06);
-    const og = ctx.createGain(); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(slap ? 0.14 : 0.04, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0005, t + (slap ? 0.12 : 0.05));
+    const og = ctx.createGain(); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime((slap ? 0.14 : 0.04) * gain, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0005, t + (slap ? 0.12 : 0.05));
     o.connect(og).connect(this.master); o.start(t); o.stop(t + 0.14);
   }
   whoosh(dur = 4, down = true) {

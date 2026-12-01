@@ -206,7 +206,7 @@ async function boot() {
   // your own body: a sculpted hand in view, the rest of you when you look down (src/player/fpBody.js)
   scene.add(camera); // (the hand rides the camera)
   fp = new FirstPersonBody({ scene, camera, player, quality }); fp.setRealm('hub');
-  fp.onImpact = (style) => ctx.audio?.touch(style); // a soft skin hit / a tiny tap
+  fp.onImpact = (style, contact) => ctx.audio?.touch(style, contact === 'action' ? 1 : 0.5); // a soft skin hit / a tiny tap (quieter on plain surfaces)
   const audio = new AudioEngine({ voices: quality.voices }); ctx.audio = audio;
   jAudio = new JungleAudio(audio);
   if (stalker) { stalker.sounds = jAudio; stalker.onRush = () => { player.shake = 0.5; }; }
@@ -293,15 +293,28 @@ async function boot() {
     if (nearPortal(hubLog, 3.2)) return { label: 'crawl in', touchStyle: 'slap', run: encIn }; // the mossy log
     return null;
   };
-  let lastAction = null, lastActionT = -9;
+  let lastAction = null, lastActionT = -9, actionsFired = 0;
+  // you can slap (or poke) anything: with nothing usable in reach the hand still goes out, at whatever is
+  // in front of you - a slap at a wall or the floor, a poke at something small, either at thin air
+  const gestureAt = () => {
+    const hit = collision.probe(camera.position, camera.getWorldDirection(new THREE.Vector3()), 2.0); // about arm's length, plus the floor at your feet
+    if (!hit) return { style: null, contact: null };
+    return { style: hit.kind === 'obstacle' && hit.r < 0.45 ? 'poke' : 'slap', contact: hit.kind };
+  };
   player.onInteract = () => {
-    if (transitions.busy) return;
+    if (transitions.busy || !player.enabled) return;
+    if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
     let a = currentAction();
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
-    if (a) { fp.reach(a.label, a.touchStyle); a.run(); }
+    if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
+    const g = gestureAt(); fp.reach('', g.style, { contact: g.contact }); // a gesture, no action
   };
-  canvas.addEventListener('mousedown', () => { if (player.locked && aimed && !transitions.busy) { fp.reach('open', 'poke'); openPost(aimed); } });
+  canvas.addEventListener('mousedown', () => {
+    if (!player.locked || transitions.busy) return;
+    if (aimed) { if (fp.busyReaching) return; fp.reach('open', 'poke'); actionsFired++; openPost(aimed); return; }
+    player.onInteract(); // a click is the same as E
+  });
 
   const toadGo = (id) => {
     if (transitions.busy) return;
@@ -521,7 +534,7 @@ async function boot() {
     portal() { portalIn(); }, portalBack() { portalOut(); },
     get story() { return story; }, entrance, storyIn() { storyIn(); }, storyOut() { storyOut(); },
     ensureZones() { ensureGallery(); ensureJungle(); ensureStory(); ensureEnc(); }, get built() { return { gallery: !!gallery, jungle: !!jungle, story: !!story, works: !!works, encounters: !!enc }; },
-    get pixelRatio() { return pr; }, touchUI, get action() { return currentAction()?.label ?? ''; },
+    get pixelRatio() { return pr; }, touchUI, get actionsFired() { return actionsFired; }, interact() { player.onInteract(); }, get action() { return currentAction()?.label ?? ''; },
     /** teleport inside the story realm, in its local coordinates (see src/story/layout.js) */
     get works() { return works; }, worksIn() { worksIn(); }, worksOut() { worksOut(); },
     get enc() { return ensureEnc(); }, encIn() { encIn(); }, encOut() { encOut(); }, hubLog, hubLogStand,

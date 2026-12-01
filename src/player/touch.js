@@ -3,8 +3,9 @@
 //    push; pushing past the ring's edge runs.
 //  - right side: drag to look (yaw/pitch, pitch is clamped by the player so it never flips). A quick
 //    tap there is a "tap" (used for the gallery photos).
-//  - the interact ring (bottom right): the touch version of E. It is invisible until something can be
-//    used, then it brightens and shows the action word. It is hit-tested on touchstart with a generous
+//  - the interact ring (bottom right): the touch version of E. It rests faint and empty (a tap still
+//    slaps or pokes whatever is in front of you), and brightens with the action word when something
+//    can be used. A touch that starts on it but drags turns into a look drag instead of a press. It is hit-tested on touchstart with a generous
 //    radius and fires once on touchend (no synthetic click, no double fire), and a touch that starts on
 //    it never moves the joystick or the camera.
 // Everything is thin monochrome rings: no icons, no panels. One overlay owns every touch (multi-touch by
@@ -49,7 +50,7 @@ export class TouchControls {
     if (e.cancelable) e.preventDefault();
     if (!this.enabled) return;
     for (const t of e.changedTouches) {
-      if (!this.press && this.label && this.onAct(t)) { this.press = { id: t.identifier }; this.act.classList.add('down'); continue; }
+      if (!this.press && this.onAct(t)) { this.press = { id: t.identifier, x0: t.clientX, y0: t.clientY, t0: performance.now() }; this.act.classList.add('down'); continue; }
       if (!this.move && t.clientX < innerWidth * 0.45) {
         this.move = { id: t.identifier, x: t.clientX, y: t.clientY };
         this.base.style.transform = `translate(${t.clientX - R}px, ${t.clientY - R}px)`; this.knob.style.transform = 'translate(0px, 0px)';
@@ -64,6 +65,11 @@ export class TouchControls {
     if (e.cancelable) e.preventDefault();
     if (!this.enabled) return;
     for (const t of e.changedTouches) {
+      if (this.press?.id === t.identifier && Math.hypot(t.clientX - this.press.x0, t.clientY - this.press.y0) > TAP_PX) {
+        // it was a drag that happened to start on the ring: look, don't press
+        const p = this.press; this.press = null; this.act.classList.remove('down');
+        if (!this.look) this.look = { id: t.identifier, x: p.x0, y: p.y0, x0: p.x0, y0: p.y0, t0: p.t0, moved: TAP_PX + 1 };
+      }
       if (this.move?.id === t.identifier) {
         const dx = t.clientX - this.move.x, dy = t.clientY - this.move.y, d = Math.hypot(dx, dy);
         const k = d > R ? R / d : 1;
@@ -105,8 +111,8 @@ export class TouchControls {
   /** called every frame with the current action word ('' when nothing is usable) */
   setAction(label, dt) {
     if (label) { this.labelT = 0.4; if (label !== this.label) { this.label = label; this.actText.textContent = label; } }
-    else if (this.label) { this.labelT -= dt; if (this.labelT <= 0) this.label = ''; } // a short grace so it never flickers at a range edge
-    this.act.classList.toggle('on', !!this.label);
+    else if (this.label) { this.labelT -= dt; if (this.labelT <= 0) { this.label = ''; this.actText.textContent = ''; } } // a short grace so it never flickers at a range edge; the faint idle ring carries no word
+    this.act.classList.toggle('on', !!this.label); this.act.classList.toggle('idle', !this.label && this.enabled);
   }
 }
 
@@ -119,6 +125,7 @@ export const TOUCH_CSS = `
   #touch-ui .tj-knob { position: absolute; left: ${R - 18}px; top: ${R - 18}px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(225,220,205,.55); }
   #touch-ui .t-act { position: absolute; right: max(26px, env(safe-area-inset-right)); bottom: max(34px, calc(env(safe-area-inset-bottom) + 18px)); width: 74px; height: 74px; border-radius: 50%; border: 1px solid rgba(225,220,205,.5);
     display: grid; place-items: center; opacity: 0; transform: scale(.92); transition: opacity .2s, transform .2s, background .1s; pointer-events: none; }
+  #touch-ui .t-act.idle { opacity: .28; }
   #touch-ui .t-act.on { opacity: .85; transform: scale(1); }
   #touch-ui .t-act.down { background: rgba(225,220,205,.14); transform: scale(.94); }
   #touch-ui .t-act span { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: .14em; color: rgba(235,230,215,.85); text-transform: lowercase; text-align: center; padding: 0 6px; }

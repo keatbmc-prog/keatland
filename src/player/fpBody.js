@@ -243,12 +243,19 @@ export class FirstPersonBody {
    * the interact gesture: `style` 'poke' (index finger jab, small things) or 'slap' (open-hand swat, big
    * things and creatures); anything else picks one at random. A second call while the first is still
    * on its way in is ignored (no double fire from E + click or ring + tap).
+   * `contact`: what the hand meets ('action' for a real interactable, 'wall' / 'floor' / 'obstacle' for a
+   * surface that does nothing, null for thin air: then there is no impact nudge and no sound).
+   * Returns false when the press was ignored.
    */
-  reach(kind = '', style = null) {
-    if (this.reachT >= 0 && this.reachT < 0.5) return;
+  reach(kind = '', style = null, { contact = 'action' } = {}) {
+    if (this.busyReaching) return false;
     this.style = style === 'poke' || style === 'slap' ? style : Math.random() < 0.5 ? 'poke' : 'slap';
-    this.reachT = 0; this.reachKind = kind; this._hitDone = false;
+    this.reachT = 0; this.reachKind = kind; this._hitDone = false; this.contact = contact;
+    this.lastGesture = { kind, style: this.style, contact, n: (this.lastGesture?.n ?? 0) + 1 };
+    return true;
   }
+  /** the hand is still on its way out: a second press now is ignored */
+  get busyReaching() { return this.reachT >= 0 && this.reachT < 0.5; }
   get reaching() { return this.reachT >= 0 && this.reachT < 0.8; }
 
   /** per-realm look: a touch of warm fill in the dark hub, toon rims in the bright story realm */
@@ -316,7 +323,7 @@ export class FirstPersonBody {
     const ax = nx * d * tv * a, ay = ny * d * tv; // the anchor (the view centre is at 0, 0)
     if (this.reachT >= 0) {
       const G = GESTURES[this.style]; this.reachT += dt / G.dur; const k = this.reachT;
-      if (!this._hitDone && k >= G.hit) { this._hitDone = true; this.nudge = 1; this.onImpact?.(this.style); }
+      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = 1; this.onImpact?.(this.style, this.contact); } } // thin air: no bump, no sound
       if (k >= 1) this.reachT = -1;
       else if (this.style === 'poke') {
         // a hair back, a fast jab out to the centre, a beat, back

@@ -23,6 +23,29 @@ export class CollisionWorld {
     }
     return best;
   }
+  /**
+   * What is in front of you, within arm's reach: march along the view ray and report the first floor,
+   * obstacle or wall it meets ({ kind: 'floor' | 'obstacle' | 'wall', d, r? }) or null (only air).
+   * Used to pick a slap or a poke when you touch something that does nothing.
+   */
+  probe(o, dir, maxD = 1.5) {
+    const all = this.obstacles.concat(this.dynamic.flatMap((d) => d()));
+    for (let s = 0.12; s <= maxD; s += 0.08) {
+      const x = o.x + dir.x * s, y = o.y + dir.y * s, z = o.z + dir.z * s;
+      const g = this.groundAt(x, z, y + 0.4, 0);
+      if (g !== null && y <= g + 0.03) return { kind: 'floor', d: s };
+      for (const ob of all) if (!ob.off && Math.hypot(x - ob.x, z - ob.z) < ob.r) return { kind: 'obstacle', d: s, r: ob.r };
+      const sh = this.wallShift ? this.wallShift(x, z) : null; // walls live in shifted space, as in resolve()
+      const wx = sh ? x - sh.x : x, wz = sh ? z - sh.z : z;
+      for (const w of this.walls) {
+        if (w.off) continue;
+        const ex = w.x2 - w.x1, ez = w.z2 - w.z1, L2 = ex * ex + ez * ez || 1e-9;
+        const t = Math.max(0, Math.min(1, ((wx - w.x1) * ex + (wz - w.z1) * ez) / L2));
+        if (Math.hypot(wx - (w.x1 + ex * t), wz - (w.z1 + ez * t)) < w.r + 0.03) return { kind: 'wall', d: s };
+      }
+    }
+    return null;
+  }
   /** Push a circle of radius r at (x,z) out of all obstacles. Returns corrected {x,z}. */
   resolve(x, z, r) {
     const all = this.obstacles.concat(this.dynamic.flatMap((d) => d()));

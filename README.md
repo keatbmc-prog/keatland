@@ -501,6 +501,14 @@ story realm uses, with a realm-tinted rim.
   cube, the gallery's exit cube, the leaf portal, the jungle's way back and the stolen car are slapped;
   the Works gate and stair (null) pick one at random. A second press while the hand is still on its way out
   is ignored. `node tools/test-fp-body.mjs desktop|mobile <out> <url> gesture` shoots mid-poke and mid-slap.
+- You can slap or poke anything. E, a click or the touch ring always plays a gesture; only the portals and
+  interactables above actually do something. With nothing usable in reach, `gestureAt()` (`main.js`) probes
+  the collision world along your view (`CollisionWorld.probe`, about 2 m): a wall or the floor gets a slap,
+  a small obstacle (radius under 0.45 m) a poke, and thin air a random one. Touching a surface nudges the
+  view and plays the contact sound at half volume; air gets neither. On phones the ring stays faintly
+  visible with no word so it can always be tapped; a drag that starts on it turns into a look.
+  `node tools/test-fp-body.mjs desktop|mobile <out> <url> anywhere` checks air, floor and a wall (no action)
+  and that all eight interactables fire exactly once, and shoots mid-slap/mid-poke in the air and at a wall.
 - Cost: two draw calls total (each half is one rigidly skinned, vertex-coloured mesh), about 10k triangles.
   The hand renders last over a cleared depth buffer, so walls never cut into it.
 - Phones: in portrait the forearm rises from below centre and in landscape it sits left of the interact
