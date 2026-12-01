@@ -33,11 +33,12 @@ async function session(mode) {
     await page.screenshot({ path: `${OUT}/${mode}-${name}.png`, animations: 'disabled' });
   };
   await snap('closed');
-  for (const id of ['hub', 'story', 'gallery', 'jungle', 'quotes']) {
+  for (const id of ['hub', 'story', 'gallery', 'jungle', 'encounters', 'quotes']) {
     await snap('open-' + id, (id) => { const K = window.__keatland; K.toadNav.closeAll(); K.toadNav.setRealm('hub'); K.toadNav.open(id); K.toadNav.update(0.9); }, id);
   }
   await snap('here-gallery', () => { const K = window.__keatland; K.toadNav.closeAll(); K.toadNav.setRealm('gallery'); });
   await snap('here-jungle', () => { const K = window.__keatland; K.toadNav.closeAll(); K.toadNav.setRealm('jungle'); });
+  await snap('here-encounters', () => { const K = window.__keatland; K.toadNav.closeAll(); K.toadNav.setRealm('encounters'); });
   const info = await page.evaluate(() => {
     const K = window.__keatland; K.toadNav.closeAll(); K.toadNav.setRealm('hub'); K.toadNav.update(0.4); K.renderOnce();
     return { world: { calls: K.renderer.info.render.calls, tris: K.renderer.info.render.triangles }, overlay: K.toadNav.info(), q: K.quality.name };

@@ -376,6 +376,7 @@ async function boot() {
     else if (id === 'gallery') fade('gallery', () => ensureGallery(), () => gallery.arrival.pos, () => gallery.arrival.yaw);
     else if (id === 'jungle') fade('jungle', () => ensureJungle(), () => jungle.arrival.pos, () => jungle.arrival.yaw);
     else if (id === 'story') fade('story', () => ensureStory(), () => story.arrival.pos, () => story.arrival.yaw, 0, () => story.reset());
+    else if (id === 'encounters') fade('encounters', () => ensureEnc(), () => enc.arrival, () => enc.arrivalYaw);
   };
   const toadNav = new ToadNav({ quality, onTravel: toadGo });
 

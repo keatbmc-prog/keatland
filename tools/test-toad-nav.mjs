@@ -16,7 +16,14 @@ const ev = (f, a) => page.evaluate(f, a);
 const cdp = await context.newCDPSession(page);
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
 await page.tap('#enter');
-await ev(() => { const K = window.__keatland; K.pause(true); });
+await ev(() => {
+  const K = window.__keatland;
+  K.pause(true);
+  // Directory is hidden in the cemetery; tests run once you are underground.
+  if (K.realm === 'cemetery') K.skipCemetery();
+  K.toadNav.show();
+  K.toadNav.setRealm('hub');
+});
 const out = { errors: [] };
 out.boot = await ev(() => {
   const nav = document.getElementById('toad-nav');
@@ -54,6 +61,11 @@ await ev(() => { const K = window.__keatland; K.toadGo('story'); K.advance(1.4);
 out.story = await ev(() => window.__keatland.realm);
 await ev(() => { const K = window.__keatland; K.toadGo('hub'); K.advance(1.4); });
 out.backHub = await ev(() => window.__keatland.realm);
+await ev(() => { const K = window.__keatland; K.toadGo('encounters'); K.advance(1.8); });
+out.encounters = await ev(() => window.__keatland.realm);
+out.encHere = await ev(() => { const b = document.querySelector('button.toad[data-id="encounters"]'); return { realm: window.__keatland.realm, here: b.classList.contains('here'), id: b.dataset.id }; });
+await ev(() => { const K = window.__keatland; K.toadGo('hub'); K.advance(1.4); });
+out.encBack = await ev(() => window.__keatland.realm);
 // touch: a tap on a toad must not look or move, first opens, second travels
 await ev(() => { const K = window.__keatland; K.setRealm('hub'); K.teleport(0, 0, 25, 0, 0.1); K.toadNav.closeAll(); K.toadNav.update(0.4); K.renderOnce(); });
 const before = await ev(() => ({ pos: window.__keatland.state.pos, yaw: window.__keatland.state.yaw, pitch: window.__keatland.state.pitch }));
@@ -90,7 +102,7 @@ out.tapOutside = await ev(() => document.querySelector('button.toad[data-id="gal
 out.overlay = await ev(() => { const K = window.__keatland; K.renderOnce(); const world = { calls: K.renderer.info.render.calls, tris: K.renderer.info.render.triangles }; return { world, overlay: K.toadNav.info() }; });
 out.errors = errors;
 const fail = [];
-if (out.boot.count !== 5) fail.push('expected 5 toads, got ' + out.boot.count);
+if (out.boot.count !== 6) fail.push('expected 6 frames, got ' + out.boot.count);
 if (!out.boot.on) fail.push('nav not shown after enter');
 if (!out.firstTap.open || out.firstTap.realm !== 'gallery' && out.firstTap.transition) {
   // first tap should open and not have started a fade (realm may still be whatever it was before firstTap — we were in hub after quote tests? wait, firstTap happens first)
@@ -109,6 +121,9 @@ if (out.afterHub.realm !== 'hub') fail.push('busy travel was not ignored, ended 
 if (out.jungle !== 'jungle') fail.push('jungle go failed: ' + out.jungle);
 if (out.story !== 'story') fail.push('story go failed: ' + out.story);
 if (out.backHub !== 'hub') fail.push('hub go failed: ' + out.backHub);
+if (out.encounters !== 'encounters') fail.push('encounters go failed: ' + out.encounters);
+if (!out.encHere?.here) fail.push('encounters was not here: ' + JSON.stringify(out.encHere));
+if (out.encBack !== 'hub') fail.push('return from encounters failed: ' + out.encBack);
 if (!out.touchFirst.open) fail.push('touch first tap did not open');
 if (Math.abs(out.touchFirst.dyaw) > 0.01 || Math.abs(out.touchFirst.dpitch) > 0.01 || out.touchFirst.dpos > 0.05) fail.push('toad touch stole look/move: ' + JSON.stringify(out.touchFirst));
 if (out.touchSecond.transition !== 'fade-to' && out.touchArrived !== 'story') fail.push('touch second tap did not travel');
