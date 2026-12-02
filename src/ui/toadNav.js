@@ -655,16 +655,7 @@ export const TOAD_CSS = `
     pointer-events: auto; cursor: pointer; display: block;
     -webkit-tap-highlight-color: transparent; font: inherit; overflow: visible; }
   #toad-nav .toad:focus { outline: none; }
-  #toad-nav .toad:focus-visible .dest { text-shadow: 0 0 10px rgba(255,200,130,.85), 0 1px 4px rgba(0,0,0,.8); letter-spacing: .16em; }
-  #toad-nav .dest { position: absolute; left: 2px; right: 2px; top: calc(100% + 2px);
-    font-family: 'Special Elite', monospace; font-size: 10px; letter-spacing: .08em; text-transform: lowercase;
-    color: rgba(243,226,176,.95); text-shadow: 0 1px 8px rgba(0,0,0,.9); line-height: 1.15; text-align: center;
-    opacity: 0; max-height: 0; overflow: hidden; transform: translateY(-2px); transition: opacity .25s ease, transform .25s ease, max-height .2s ease; pointer-events: none; }
-  #toad-nav .toad.open .dest, #toad-nav .toad.here .dest { max-height: 4.2em; transform: none; overflow: visible; }
-  #toad-nav .toad.open .dest { opacity: .95; }
-  #toad-nav .toad.here .dest { opacity: .6; } /* dest stays faintly visible, so "here" reads without a badge */
-  #toad-nav .toad.here.open .dest { opacity: .95; }
-  #toad-nav .quote { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(100% + 1.55em); width: min(340px, 70vw);
+  #toad-nav .quote { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(100% + 4px); width: min(340px, 70vw);
     font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.25; color: #f0d8c0; text-align: right;
     text-shadow: 0 1px 8px rgba(8,2,6,.9), 0 0 16px rgba(80,20,40,.5); pointer-events: none; opacity: 0; transition: opacity .35s ease;
     max-height: none; overflow: visible; }
@@ -672,11 +663,10 @@ export const TOAD_CSS = `
   #toad-nav .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
   @media (max-width: 500px) {
     #toad-nav { height: 112px; }
-    #toad-nav .dest { font-size: 9px; }
-    #toad-nav .quote { top: calc(100% + 1.55em); font-size: 17px; width: min(280px, 78vw); }
+    #toad-nav .quote { top: calc(100% + 2px); font-size: 17px; width: min(280px, 78vw); }
   }
   @media (prefers-reduced-motion: reduce) {
-    #toad-nav, #toad-nav .dest, #toad-nav .quote { transition: none; }
+    #toad-nav, #toad-nav .quote { transition: none; }
   }
 `;
 
@@ -730,7 +720,6 @@ export class ToadNav {
       btn.type = 'button';
       btn.className = 'toad';
       btn.dataset.id = spec.id;
-      btn.innerHTML = `<span class="dest">${spec.dest}</span>`;
       btn.setAttribute('aria-label', this._label(spec, false));
       btn.setAttribute('aria-expanded', 'false');
       btn.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') this.open(spec.id); });
@@ -917,9 +906,11 @@ export class ToadNav {
         moving = true;
       }
       if (c.wash) {
-        const here = c.here ? 0.28 : 0;
-        const lamp = c.flame ? 0.2 : 0;
-        c.wash.material.opacity = here + lamp + k * 0.08;
+        // Warm well on the backing marks "here" (no label). Stronger than the lamp's own
+        // idle glow so the current place still reads once dest text is gone.
+        const here = c.here ? 0.48 : 0;
+        const lamp = c.flame ? 0.12 : 0;
+        c.wash.material.opacity = here + lamp + k * 0.06;
         if (c.here || c.flame || k > 0.01) moving = true;
       }
     }

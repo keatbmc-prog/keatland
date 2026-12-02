@@ -27,7 +27,7 @@ await ev(() => {
 const out = { errors: [] };
 out.boot = await ev(() => {
   const nav = document.getElementById('toad-nav');
-  const btns = [...nav.querySelectorAll('button.toad')].map((b) => ({ id: b.dataset.id, nameEl: !!b.querySelector('.name'), dest: b.querySelector('.dest')?.textContent, label: b.getAttribute('aria-label'), expanded: b.getAttribute('aria-expanded') }));
+  const btns = [...nav.querySelectorAll('button.toad')].map((b) => ({ id: b.dataset.id, nameEl: !!b.querySelector('.name'), destEl: !!b.querySelector('.dest'), destText: b.querySelector('.dest')?.textContent || '', label: b.getAttribute('aria-label'), expanded: b.getAttribute('aria-expanded'), text: (b.innerText || '').trim() }));
   return { on: nav.classList.contains('on'), hidden: nav.hasAttribute('hidden'), count: btns.length, btns, q: window.__keatland.quality.name };
 });
 // first activate opens, does not travel
@@ -104,10 +104,11 @@ out.errors = errors;
 const fail = [];
 if (out.boot.count !== 6) fail.push('expected 6 frames, got ' + out.boot.count);
 if (out.boot.btns.some((b) => b.nameEl)) fail.push('character names still rendered under frames');
-const dests = out.boot.btns.map((b) => b.dest);
-if (dests.join('|') !== 'Hub|Keatland Motors|Gallery|Jungle|Encounters|Letters') fail.push('dest labels: ' + dests.join('|'));
+if (out.boot.btns.some((b) => b.destEl || b.destText || b.text)) fail.push('visible dest/caption still on a frame: ' + JSON.stringify(out.boot.btns.map((b) => ({ id: b.id, destEl: b.destEl, text: b.text }))));
+const labels = out.boot.btns.map((b) => b.label);
+if (!labels[0]?.startsWith('Hub') || !labels[5]?.includes('Letters')) fail.push('aria-label lost dest: ' + labels.join(' | '));
 const names = /Gloria|Mortimer|\bDot\b|Big Rhonda|Myrtle|Wendell/i;
-if (out.boot.btns.some((b) => names.test(b.label || '') || names.test(b.dest || ''))) fail.push('character name leaked into dest or aria-label');
+if (out.boot.btns.some((b) => names.test(b.label || '') || names.test(b.text || ''))) fail.push('character name leaked into visible text or aria-label');
 
 if (!out.boot.on) fail.push('nav not shown after enter');
 if (!out.firstTap.open || out.firstTap.realm !== 'gallery' && out.firstTap.transition) {
