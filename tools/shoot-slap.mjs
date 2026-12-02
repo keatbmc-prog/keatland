@@ -31,10 +31,17 @@ const setup = await ev((scene) => {
   const aimGnome = () => {
     const c = K.flock.creatures[1]; c.target = null;
     const head = c.headPos(new V());
-    const base = new V(c.pos.x + Math.sin(c.root.rotation.y) * 1.2, c.pos.y, c.pos.z + Math.cos(c.root.rotation.y) * 1.2);
-    const dx = head.x - base.x, dz = head.z - base.z, yaw = Math.atan2(-dx, -dz);
-    K.teleport(base.x, base.y, base.z, yaw, 0);
-    const eye = K.player.position.y + K.player.eye; K.look(yaw, Math.atan2(head.y - eye, Math.hypot(dx, dz)));
+    const fy = c.root.rotation.y;
+    // farther back and a little to the side (less steep) — fall back to a closer stance if the pick misses
+    let hit = null;
+    for (const [dist, side] of [[1.65, 0.28], [1.5, 0.22], [1.45, 0.1], [1.3, 0.15], [1.25, 0]]) {
+      const base = new V(c.pos.x + Math.sin(fy) * dist + Math.cos(fy) * side, c.pos.y, c.pos.z + Math.cos(fy) * dist - Math.sin(fy) * side);
+      const dx = head.x - base.x, dz = head.z - base.z, yaw = Math.atan2(-dx, -dz);
+      K.teleport(base.x, base.y, base.z, yaw, 0);
+      const eye = K.player.position.y + K.player.eye; K.look(yaw, Math.atan2(head.y - eye, Math.hypot(dx, dz)));
+      if (K.reactionAt() === 'gnome') { hit = { dist, side }; break; }
+    }
+    return hit;
   };
   if (scene === 'cube') {
     const c = K.cubeStand; K.teleport(c.x, c.y, c.z, 0, 0); const cc = K.cubeCenter(); const p = K.camera.position;
@@ -46,15 +53,15 @@ const setup = await ev((scene) => {
     return { scene, kind: K.reactionAt(), action: K.action };
   }
   K.setRealm('hub'); K.setPhase('chant'); K.flock.creatures.forEach((c) => { c.target = null; c.mode = 'chant'; });
-  K.advance(0.4, 1 / 30); aimGnome(); K.advance(0.2, 1 / 30); aimGnome();
+  K.advance(0.4, 1 / 30); aimGnome(); K.advance(0.2, 1 / 30); const aim = aimGnome();
   // hold still: no new walk targets during the take
   K.flock.creatures.forEach((c) => { c.target = null; c.walkTo = () => {}; });
-  return { scene, kind: K.reactionAt(), action: K.action, name: K.flock.creatures[1].name };
+  return { scene, kind: K.reactionAt(), action: K.action, name: K.flock.creatures[1].name, aim };
 }, SCENE);
 console.log('setup', JSON.stringify(setup));
 
 let n = 0; const log = [];
-const plan = [['idle', 0.2], ['slap', 0.75], ['slap', 0.75], ['idle', 0.15]];
+const plan = SCENE === 'gnome' ? [['idle', 0.25], ['slap', 1.35], ['idle', 0.2]] : [['idle', 0.2], ['slap', 0.75], ['slap', 0.75], ['idle', 0.15]];
 for (const [what, dur] of plan) {
   if (what === 'slap') {
     const fired = await ev((scene) => {

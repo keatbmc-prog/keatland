@@ -147,8 +147,14 @@ export class AudioEngine {
   /** the hand's contact: a soft, quiet skin slap (filtered noise + a low thump) or a tiny finger tap */
   touch(style = 'poke', gain = 1) {
     if (!this.ctx) return;
-    const ctx = this.ctx, t = ctx.currentTime, pat = style === 'pat', slap = style === 'slap' || pat;
-    if (pat) { gain *= 0.45; } // a gentle pat: the slap's body without its crack
+    const ctx = this.ctx, t = ctx.currentTime, pat = style === 'pat', slap = style === 'slap';
+    if (pat) { // a tiny, almost-silent muffled tap (no crack, no thump)
+      const n = ctx.createBufferSource(); n.buffer = this.noiseBuf;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035 * gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.055);
+      n.connect(lp).connect(g).connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.07);
+      return;
+    }
     if (style === 'slap') { // the hard slap's crack: a short bright burst right on the impact
       const c = ctx.createBufferSource(); c.buffer = this.noiseBuf;
       const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2800;

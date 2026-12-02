@@ -131,10 +131,10 @@ class Creature {
     const bow = this.mode === 'bow' ? 0.6 : 0;
     this.body.rotation.z = sway + (this.spec.crooked ? 0.08 : 0) + (moving ? Math.sin(this.gait) * 0.06 : 0);
     this.body.rotation.x = bow + (this.startle > 0 ? -0.18 : 0) + (this.mode === 'tend' ? 0.35 : 0);
-    // a pat: the hood squashes a touch and dips under the hand (~0.5 s), then springs back; pure visuals layered on the idle pose
-    let pe = 0; if (this.patT >= 0) { this.patT += dt; const u = this.patT / 0.5; if (u >= 1) this.patT = -1; else pe = Math.sin(Math.PI * Math.min(1, u * 1.5)) * Math.exp(-u * 1.6) * (1 + 0.25 * Math.sin(u * 14)); }
-    this.body.rotation.x += pe * 0.16;
-    const breath = 1 + Math.sin(t * 1.3 + this.i) * 0.015; this.body.scale.set(1 + pe * 0.05, breath - pe * 0.1, 1 + pe * 0.05);
+    // a pat: a tiny dip of the hood (~0.28 s), then it springs back; pure visuals layered on the idle pose
+    let pe = 0; if (this.patT >= 0) { this.patT += dt; const u = this.patT / 0.28; if (u >= 1) this.patT = -1; else pe = Math.sin(Math.PI * Math.min(1, u * 1.2)) * Math.exp(-u * 2.2) * 0.45; }
+    this.body.rotation.x += pe * 0.1;
+    const breath = 1 + Math.sin(t * 1.3 + this.i) * 0.015; this.body.scale.set(1 + pe * 0.015, breath - pe * 0.055, 1 + pe * 0.015);
     // hands: lifted and trembling in the chant, cupped low when tending or bowing
     const want = this.mode === 'chant' ? 1 : this.mode === 'procession' ? 0.45 : 0;
     this.raise += (want - this.raise) * Math.min(1, dt * 3);

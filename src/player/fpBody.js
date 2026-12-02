@@ -29,7 +29,22 @@ function keyed(k, keys) {
 // The slap is timed in seconds: wind-up, the whip (accelerating into the target), a held beat, recovery.
 export const SLAP = { windup: 0.1, whip: 0.07, hold: 0.045, recover: 0.145 };
 SLAP.hit = SLAP.windup + SLAP.whip; SLAP.dur = SLAP.hit + SLAP.hold + SLAP.recover;
-export const GESTURES = { poke: { dur: 0.32, hit: 0.42 }, slap: { dur: SLAP.dur, hit: SLAP.hit / SLAP.dur }, pat: { dur: 0.52, hit: 0.46 } }; // pat: the slap's stand-in on a hooded congregant
+// a hesitant, tiny pat on a hooded congregant's head: slow approach, a brief unsure hover, one soft tap, a gentle withdraw
+export const PAT = { approach: 0.32, hover: 0.18, tap: 0.1, recover: 0.28 };
+PAT.hit = PAT.approach + PAT.hover + PAT.tap * 0.55; PAT.dur = PAT.approach + PAT.hover + PAT.tap + PAT.recover;
+export const GESTURES = { poke: { dur: 0.32, hit: 0.42 }, slap: { dur: SLAP.dur, hit: SLAP.hit / SLAP.dur }, pat: { dur: PAT.dur, hit: PAT.hit / PAT.dur } };
+/** the pat at `t` seconds: j = how far the hand is toward the hood (0..1), dip = the tiny tap (0..1), wobble = a shy side-to-side during the hover */
+function patPose(t) {
+  const { approach, hover, tap, recover } = PAT;
+  if (t < approach) { const u = t / approach; return { j: 1 - Math.pow(1 - u, 3), dip: 0, wobble: 0 }; } // eases in, slows as it nears
+  if (t < approach + hover) {
+    const u = (t - approach) / hover;
+    return { j: 1 - 0.07 * Math.sin(u * Math.PI), dip: 0, wobble: Math.sin(u * Math.PI) * Math.sin(u * Math.PI * 1.3) * 0.16 }; // almost a tiny retreat, a little side-to-side
+  }
+  if (t < approach + hover + tap) { const u = (t - approach - hover) / tap; return { j: 1, dip: Math.sin(Math.PI * u), wobble: 0 }; } // one soft tap
+  const u = Math.min(1, (t - approach - hover - tap) / recover);
+  return { j: 1 - (u * u * (3 - 2 * u)), dip: 0, wobble: 0 }; // eases away
+}
 // pose targets [cocked, impact] (rest = 0): hand offsets in metres (rx, ry as fractions of the anchor), pivot / wrist / finger angles in rad
 export const SLAP_POSE = {
   land: { rx: [0.05, 0.85, 0.0], ry: [0.25, 0.4, 0.10, 0.02], rz: [0.07, -0.11], pRx: [0.95, 0.55], pRy: [-0.25, 0.45], pRz: [-0.5, -0.22] },
@@ -352,11 +367,14 @@ export class FirstPersonBody {
       if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); } } // thin air: no bump, no sound
       if (k >= 1) this.reachT = -1;
       else if (this.pat) {
-        // one gentle pat on the head: the hand floats in palm-down, presses once, lifts away
-        const j = keyed(k, [[0, 0], [0.4, 1], [0.46, 1.04], [0.58, 0.84], [0.64, 0.84], [1, 0]]), dip = keyed(k, [[0, 0], [0.38, 0], [0.46, 1], [0.58, 0], [1, 0]]);
-        flat = keyed(k, [[0, 0], [0.2, 1], [0.85, 1], [1, 0]]);
-        rx = -ax * 0.5 * j; ry = (-ay * 0.28 + 0.03) * j - 0.014 * dip; rz = -0.07 * j;
-        pRx = -0.18 * j; pRz = 0.12 * j; wR = -0.1 * j - 0.1 * dip;
+        // a hesitant, tiny pat: the hand eases in palm-down (a little farther out, so it sits nearer the small hood and does not loom),
+        // hovers a beat, taps once with the fingertips, and withdraws gently
+        const s = patPose(k * G.dur);
+        flat = s.j * 0.9;
+        // the view centre is the hood: ease the hand up onto it and stop a little short, so the fingertips hover then tap, small, not buried in the robe
+        rx = -ax * 0.8 * s.j + 0.01 * s.wobble; ry = -ay * 1.1 * s.j - 0.01 * s.dip;
+        rz = -0.62 * s.j - 0.01 * s.dip;
+        pRx = -0.55 * s.j - 0.1 * s.dip; pRy = 0.06 * s.j; pRz = 0.04 * s.j; wR = -0.16 * s.j - 0.1 * s.dip; // palm down over the hood; fingertips tip a little on the tap
       } else if (this.style === 'poke') {
         // a hair back, a fast jab out to the centre, a beat, back
         const jab = keyed(k, [[0, 0], [0.14, -0.12], [0.42, 1], [0.56, 0.96], [1, 0]]);

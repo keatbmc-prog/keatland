@@ -365,7 +365,7 @@ async function boot() {
         const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), X = new THREE.Vector3(1, 0, 0).transformDirection(moss.group.matrixWorld);
         moss.flinch(Math.sign(-R.dot(X)) || 1); } };
     }
-    if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.2)) return { kind: 'gnome', pat: true, onSlap: () => c.pat() }; // a forgiving cone: the hoods are small and low
+    if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.5)) return { kind: 'gnome', pat: true, onSlap: () => c.pat() }; // a forgiving cone: the hoods are small and low
     return null;
   };
   player.onInteract = () => {
