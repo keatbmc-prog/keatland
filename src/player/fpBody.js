@@ -26,7 +26,30 @@ function keyed(k, keys) {
   return keys[keys.length - 1][1];
 }
 // the two interact gestures: duration (s) and the moment of contact (fraction of the gesture)
-export const GESTURES = { poke: { dur: 0.32, hit: 0.42 }, slap: { dur: 0.38, hit: 0.48 } };
+// The slap is timed in seconds: wind-up, the whip (accelerating into the target), a held beat, recovery.
+export const SLAP = { windup: 0.1, whip: 0.07, hold: 0.045, recover: 0.145 };
+SLAP.hit = SLAP.windup + SLAP.whip; SLAP.dur = SLAP.hit + SLAP.hold + SLAP.recover;
+export const GESTURES = { poke: { dur: 0.32, hit: 0.42 }, slap: { dur: SLAP.dur, hit: SLAP.hit / SLAP.dur }, pat: { dur: 0.52, hit: 0.46 } }; // pat: the slap's stand-in on a hooded congregant
+// pose targets [cocked, impact] (rest = 0): hand offsets in metres (rx, ry as fractions of the anchor), pivot / wrist / finger angles in rad
+export const SLAP_POSE = {
+  land: { rx: [0.05, 0.85, 0.0], ry: [0.25, 0.4, 0.10, 0.02], rz: [0.07, -0.11], pRx: [0.95, 0.55], pRy: [-0.25, 0.45], pRz: [-0.5, -0.22] },
+  portrait: { rx: [0.04, 0.9, 0.0], ry: [0.25, 0.4, 0.10, 0.02], rz: [0.05, -0.11], pRx: [0.95, 0.55], pRy: [-0.25, 0.45], pRz: [-0.55, -0.25] },
+  wR: [0.45, -0.3], wY: [-0.14, 0.12], fl: [-0.12, 0.04],
+};
+const ease = (u) => u * u * (3 - 2 * u);
+/** the slap's timeline at `t` seconds: w = how far the hand is out of its rest pose (0..1), h = how far the swing has
+ *  gone from the cocked pose to the impact pose (0..1, a little over 1 on the follow-through), flick = a short wrist kick */
+function slapPose(t) {
+  const { windup, whip, hold, recover, hit } = SLAP;
+  if (t < windup) return { w: 1 - Math.pow(1 - t / windup, 2.2), h: 0, flick: 0 };          // fast out of the blocks, settles into the cock
+  if (t < hit) { const u = (t - windup) / whip; return { w: 1, h: Math.pow(u, 2.2), flick: 0 }; } // accelerates all the way into the target
+  const a = t - hit;
+  const over = a < 0.03 ? 0.18 * (1 - Math.pow(1 - a / 0.03, 2)) : 0.18 * (1 - ease(Math.min(1, (a - 0.03) / 0.04))); // follow-through, then it lands
+  const flick = a < 0.05 ? Math.sin(Math.PI * a / 0.05) : 0;
+  if (a < hold) return { w: 1, h: 1 + over, flick };
+  const r = Math.min(1, (a - hold) / recover);
+  return { w: 1 - (1 - Math.pow(1 - r, 2)), h: 1, flick: 0 }; // quick off the target, easing into rest
+}
 const SKIN = new THREE.Color(0xe8a070), SHIRT = new THREE.Color(0x8fb83a), SLEEVE = new THREE.Color(0x7aa830), PANTS = new THREE.Color(0x3a5590), SHOE = new THREE.Color(0xc43c5c), SHOE_TONGUE = new THREE.Color(0xf0d8c8), SHOE_COLLAR = new THREE.Color(0x2c0c24), SOLE = new THREE.Color(0xefe4cc), BELT = new THREE.Color(0x2a1e14), NAIL = new THREE.Color(0xf2c2a0);
 
 /** a part: geometry (already in bind-pose model space), the bone it rides, a colour (or a colour fn of position) */
@@ -215,6 +238,7 @@ function buildBody() {
 }
 
 export class FirstPersonBody {
+  static SLAP_POSE = SLAP_POSE;
   constructor({ scene, camera, player, quality }) {
     this.camera = camera; this.player = player; this.quality = quality;
     // ---- the hand (camera space)
@@ -232,7 +256,7 @@ export class FirstPersonBody {
     scene.add(this.bodyRoot);
     this.bones = Object.fromEntries(B.bones.map((b) => [b.name, b]));
     // state
-    this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = ''; this.style = 'poke';
+    this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = ''; this.style = 'poke'; this.pat = false; this.onSlap = null;
     this.onImpact = null; // (style) => void: the moment the finger / palm lands (sound)
     this.nudge = 0; this._camQ = new THREE.Quaternion(); this._nudged = null;
     this.lag = new THREE.Vector2(); this.prevYaw = null; this.prevPitch = 0; this.step = 0;
@@ -247,11 +271,13 @@ export class FirstPersonBody {
    * surface that does nothing, null for thin air: then there is no impact nudge and no sound).
    * Returns false when the press was ignored.
    */
-  reach(kind = '', style = null, { contact = 'action' } = {}) {
+  reach(kind = '', style = null, { contact = 'action', target = null } = {}) {
     if (this.busyReaching) return false;
     this.style = style === 'poke' || style === 'slap' ? style : Math.random() < 0.5 ? 'poke' : 'slap';
+    // target: something that reacts to a slap { pat?: true (the hand pats it instead), onSlap?: () => void (called on the impact frame) }
+    this.pat = this.style === 'slap' && !!target?.pat; this.onSlap = this.style === 'slap' ? target?.onSlap ?? null : null;
     this.reachT = 0; this.reachKind = kind; this._hitDone = false; this.contact = contact;
-    this.lastGesture = { kind, style: this.style, contact, n: (this.lastGesture?.n ?? 0) + 1 };
+    this.lastGesture = { kind, style: this.style, contact, pat: this.pat, n: (this.lastGesture?.n ?? 0) + 1 };
     return true;
   }
   /** the hand is still on its way out: a second press now is ignored */
@@ -302,7 +328,7 @@ export class FirstPersonBody {
     this.nudge = Math.max(0, this.nudge - dt * 7);
     if (this.nudge <= 0.001) return;
     const n = this.nudge * this.nudge, slap = this.style === 'slap';
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-n * (slap ? 0.004 : 0.006), n * (slap ? -0.006 : 0), n * (slap ? -0.009 : 0.002)));
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-n * (slap ? 0.012 : 0.006), n * (slap ? -0.011 : 0), n * (slap ? -0.018 : 0.002))); // the slap's kick is about a degree, gone in ~150 ms
     cam.quaternion.multiply(q); cam.updateMatrixWorld();
     this._nudged = q; this._camQ.copy(cam.quaternion);
   }
@@ -319,27 +345,40 @@ export class FirstPersonBody {
     const bx = Math.cos(b) * amp + sway, by = -Math.abs(Math.sin(b)) * amp * 1.3 + breathe;
     // the interact gesture (poke or slap), towards the middle of the view where the target is
     let rz = 0, ry = 0, rx = 0, wristP = 0, pRx = 0, pRy = 0, pRz = 0, wR = 0, wY = 0;
-    let poke = 0, flat = 0; // hand shapes: index out + fist, or an open flat palm
+    let poke = 0, flat = 0, fl = 0, splay = 0; // hand shapes: index out + fist, or an open flat palm
     const ax = nx * d * tv * a, ay = ny * d * tv; // the anchor (the view centre is at 0, 0)
     if (this.reachT >= 0) {
-      const G = GESTURES[this.style]; this.reachT += dt / G.dur; const k = this.reachT;
-      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = 1; this.onImpact?.(this.style, this.contact); } } // thin air: no bump, no sound
+      const G = GESTURES[this.pat ? 'pat' : this.style]; this.reachT += dt / G.dur; const k = this.reachT;
+      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); } } // thin air: no bump, no sound
       if (k >= 1) this.reachT = -1;
-      else if (this.style === 'poke') {
+      else if (this.pat) {
+        // one gentle pat on the head: the hand floats in palm-down, presses once, lifts away
+        const j = keyed(k, [[0, 0], [0.4, 1], [0.46, 1.04], [0.58, 0.84], [0.64, 0.84], [1, 0]]), dip = keyed(k, [[0, 0], [0.38, 0], [0.46, 1], [0.58, 0], [1, 0]]);
+        flat = keyed(k, [[0, 0], [0.2, 1], [0.85, 1], [1, 0]]);
+        rx = -ax * 0.5 * j; ry = (-ay * 0.28 + 0.03) * j - 0.014 * dip; rz = -0.07 * j;
+        pRx = -0.18 * j; pRz = 0.12 * j; wR = -0.1 * j - 0.1 * dip;
+      } else if (this.style === 'poke') {
         // a hair back, a fast jab out to the centre, a beat, back
         const jab = keyed(k, [[0, 0], [0.14, -0.12], [0.42, 1], [0.56, 0.96], [1, 0]]);
         poke = keyed(k, [[0, 0], [0.16, 1], [0.78, 1], [1, 0]]);
         rx = -ax * 0.3 * jab; ry = -ay * 0.22 * jab + 0.012 * jab; rz = -0.1 * jab;
         wristP = 0.1 * Math.max(0, jab); pRz = (portrait ? -0.55 : -0.22) * poke; wR = -0.06 * poke; // portrait: turned to show the finger in profile
       } else {
-        // wind up out to the side, swat across and in, follow through, come home
-        const sw = keyed(k, [[0, 0], [0.3, -1], [0.48, 0.55], [0.64, 1], [1, 0]]); // -1 cocked out .. +1 across
-        const fwd = keyed(k, [[0, 0], [0.3, 0.25], [0.48, -1], [0.64, -0.8], [1, 0]]);
-        flat = keyed(k, [[0, 0], [0.12, 1], [0.8, 1], [1, 0]]);
-        const lift = keyed(k, [[0, 0], [0.3, 1], [0.48, 0.75], [0.64, 0.55], [1, 0]]);
-        rx = -sw * (Math.abs(ax) * 0.45 + (portrait ? 0.025 : 0.05)) * (portrait && sw < 0 ? 0.5 : 1); // portrait: a short wind-up, clear of the ring ry = lift * (0.05 - ay * 0.25); rz = -0.12 * fwd;
-        pRx = 0.75 * lift; pRy = 0.35 * sw; pRz = -0.25 * flat + 0.2 * sw; // fingers up, palm out; swings across
-        wY = 0.12 * sw; wR = 0.14 * Math.max(0, -sw) - 0.1 * Math.max(0, sw); // small: the wrist joint stays smooth // the wrist cocks back, then snaps through
+        // a hard forward palm slap: a quick cocked wind-up (hand drawn back and up, palm turned to the target),
+        // a whip down and across with the palm leading (the wrist cocks first, the hand flicks through), a hard
+        // stop on the target with a hair of overshoot, a held beat, then a fast recovery
+        const s = slapPose(k * G.dur);
+        const cock = s.w * (1 - s.h), hit = s.w * s.h; // blend of the cocked pose and the impact pose over the rest pose
+        const lerpPose = (c, i) => c * cock + i * hit;
+        flat = keyed(k, [[0, 0], [0.1, 1], [0.8, 1], [1, 0]]);
+        const Q = SLAP_POSE, o = portrait ? Q.portrait : Q.land;
+        rx = lerpPose(Math.abs(ax) * o.rx[0] + o.rx[2], -ax * o.rx[1]); // out to the side on the cock, in to the target on the hit
+        ry = lerpPose(o.ry[2] - ay * o.ry[0], o.ry[3] - ay * o.ry[1]); // up and back, then down across the view
+        rz = lerpPose(o.rz[0], o.rz[1]); // drawn back towards the eye, then driven forward
+        pRx = lerpPose(...o.pRx); pRy = lerpPose(...o.pRy); pRz = lerpPose(...o.pRz); // fingers up and the palm faced forward; sweeps across, rolled in so the palm leads
+        wR = lerpPose(...Q.wR); wY = lerpPose(...Q.wY); // the wrist cocks back, then flicks through the target
+        fl = lerpPose(...Q.fl) + s.flick * 0.25; // the fingers trail on the whip, then snap flat at the impact
+        splay = hit * 0.6;
       }
     }
     const tuck = 1 - this.vis; // slides down and out of the frame
@@ -355,9 +394,9 @@ export class FirstPersonBody {
     H.fb.forEach(([k, m, d2], i) => {
       const base = relax + i * 0.06;
       const pokeC = i === 0 ? -0.04 : 1.25 + i * 0.05; // the index straight, the others in a soft fist
-      let c = THREE.MathUtils.lerp(base, pokeC, poke); c = THREE.MathUtils.lerp(c, -0.06, flat);
+      let c = THREE.MathUtils.lerp(base, pokeC, poke); c = THREE.MathUtils.lerp(c, -0.06, flat) + fl;
       const mid = i === 0 ? 1.15 : THREE.MathUtils.lerp(1.15, 1.5, poke), dist = i === 0 ? 0.9 : THREE.MathUtils.lerp(0.9, 1.1, poke);
-      H.bones[k].rotation.set(-c, 0, (i - 1.5) * 0.04 * (1 + flat * 1.5) - (i === 0 ? 0.05 * poke : 0)); H.bones[m].rotation.x = -c * mid; H.bones[d2].rotation.x = -c * dist;
+      H.bones[k].rotation.set(-c, 0, (i - 1.5) * 0.04 * (1 + flat * 1.5 + splay) - (i === 0 ? 0.05 * poke : 0)); H.bones[m].rotation.x = -c * mid; H.bones[d2].rotation.x = -c * dist;
     });
     const tc = 0.25 + poke * 0.35 - flat * 0.15; H.bones[H.ti].rotation.set(-0.4 * poke, tc * 0.6 * (1 - poke) - 0.5 * poke, -tc * 0.3); // poke: folded across the curled fingers H.bones[H.ti + 1].rotation.x = -tc * 0.5; H.bones[H.ti + 2].rotation.x = -tc * 0.6;
   }

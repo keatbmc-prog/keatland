@@ -246,8 +246,18 @@ export class Figure {
       return { sh, el, hand, s };
     });
 
+    this.flinchT = -1; this.flinchDir = 1; this.onFlinch = null;
     this.t = Math.random() * 10; this.pose = 'stand'; this.speed = 0; this.lookAt = null; this.cur = new Map();
     this.k = k;
+  }
+
+  /** a slap landed on the face: a hard blink, a grimace (brows knit, mouth pulled tight, eyes squeezed) and a
+   *  quick head snap away from the hand (`dir` -1 / 1), then back to normal. Cosmetic only. */
+  flinch(dir = 1) {
+    if (this.flinchT >= 0 && this.flinchT < 0.25) return; // already mid-flinch
+    this.flinchT = 0; this.flinchDir = dir < 0 ? -1 : 1; this.squash += 0.06;
+    for (const e of this.eyes) e.blink = 0.34; // a hard blink: lids shut, held a beat
+    this.onFlinch?.();
   }
 
   /** Attach an object to a hand ('L' or 'R'). */
@@ -326,6 +336,15 @@ export class Figure {
       }
     }
     this._set(this.head, 'y', hy, Math.min(1, dt * 3)); this._set(this.head, 'x', hx, Math.min(1, dt * 3));
+    // ---- flinch (after a slap): snap = a fast head kick that settles in ~0.45 s, grim = the grimace, held ~0.35 s then released
+    let snap = 0, grim = 0;
+    if (this.flinchT >= 0) {
+      this.flinchT += dt; const u = this.flinchT;
+      snap = u < 0.05 ? u / 0.05 : Math.exp(-(u - 0.05) * 7) * (1 + 0.15 * Math.cos((u - 0.05) * 22));
+      grim = u < 0.04 ? u / 0.04 : u < 0.4 ? 1 : Math.max(0, 1 - (u - 0.4) / 0.45);
+      if (u > 0.9) this.flinchT = -1;
+    }
+    if (snap) { this.head.rotation.y += this.flinchDir * 0.5 * snap; this.head.rotation.x += 0.2 * snap; }
     // ---- face: blinking eyes that follow you, a mouth that flaps while talking, eyebrows that pop
     this.talkT = Math.max(0, this.talkT - dt);
     const talking = this.talkT > 0;
@@ -334,8 +353,11 @@ export class Figure {
     this._mo = (this._mo ?? 0) + (open - (this._mo ?? 0)) * Math.min(1, dt * 22);
     if (this.mouthInner) { this.mouthInner.scale.y = 0.22 + this._mo * 1.1; this.mouthInner.scale.x = 1.25 - this._mo * 0.25; this.lip.scale.y = 0.3 + this._mo * 0.9; }
     const tgt = this.lookAt || cameraPos;
-    for (const e of this.eyes) { e.open = this.pose === 'floor' ? 0.55 : this.talkLoud && talking ? 1.15 : 1; e.update(dt, t, tgt); }
-    this.brows.forEach((b, i) => { b.position.y = 0.168 + (talking ? syl * 0.008 + (this.talkLoud ? 0.01 : 0) : 0); b.rotation.z = Math.PI / 2 - (i ? 1 : -1) * (this.talkLoud && talking ? -0.25 : 0.14); });
+    const shut = this.flinchT >= 0 && this.flinchT < 0.22; // a hard blink: lids shut and the iris hidden for a clear close
+    for (const e of this.eyes) { e.open = shut ? 0 : this.pose === 'floor' ? 0.55 : this.talkLoud && talking ? 1.15 : 1; e.update(dt, t, tgt); if (e.look) e.look.visible = !shut; }
+    this.brows.forEach((b, i) => { const sg = i ? 1 : -1; b.position.y = 0.168 + (talking ? syl * 0.008 + (this.talkLoud ? 0.01 : 0) : 0) - 0.014 * grim; b.rotation.z = Math.PI / 2 - sg * (this.talkLoud && talking ? -0.25 : 0.14) * (1 - grim) + sg * 0.4 * grim; }); // grimace: brows low, inner ends down
+    if (grim && this.mouthInner) { this.mouthInner.scale.set(1.25 + 0.45 * grim, 0.2, 0.45); this.lip.scale.set(1.25 + 0.5 * grim, 0.3 + 0.1 * grim, 1); } // the mouth pulled thin and wide
+
     // ---- squash and stretch: breathing in idle, a bounce on every syllable, a squish on walking steps
     let sq = Math.sin(t * 2.2) * 0.018 + syl * 0.03;
     if (this.pose === 'walk' || this.pose === 'powerwalk') sq += Math.abs(Math.sin(t * (this.pose === 'powerwalk' ? 2.3 : 1.7) * Math.PI)) * 0.04 - 0.02;

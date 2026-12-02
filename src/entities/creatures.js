@@ -94,7 +94,12 @@ class Creature {
     this.pos = V(0, 0, 0); this.heading = 0; this.target = null; this.gait = this.rng() * 10;
     this.look = null; this.mode = 'idle'; this.pause = 0; this.startle = 0; this.raise = 0;
     this.radius = 0.3;
+    this.patT = -1; // a pat on the head (cosmetic: a soft squash and a nod of the hood); the walk / ceremony state is untouched
   }
+  /** where the hood is (world), for aiming a hand at it */
+  headPos(out = V(0, 0, 0)) { return out.set(this.root.position.x, this.root.position.y + 0.8 * this.spec.h, this.root.position.z); }
+  /** one gentle pat on the head from the player's hand */
+  pat() { this.patT = 0; }
 
   setPosition(x, z) { this.pos.set(x, hubFloor(x, z) ?? L.ritual.y, z); }
   walkTo(p, speed = 0.6) { this.target = p.clone(); this.walkSpeed = speed; }
@@ -126,7 +131,10 @@ class Creature {
     const bow = this.mode === 'bow' ? 0.6 : 0;
     this.body.rotation.z = sway + (this.spec.crooked ? 0.08 : 0) + (moving ? Math.sin(this.gait) * 0.06 : 0);
     this.body.rotation.x = bow + (this.startle > 0 ? -0.18 : 0) + (this.mode === 'tend' ? 0.35 : 0);
-    const breath = 1 + Math.sin(t * 1.3 + this.i) * 0.015; this.body.scale.set(1, breath, 1);
+    // a pat: the hood squashes a touch and dips under the hand (~0.5 s), then springs back; pure visuals layered on the idle pose
+    let pe = 0; if (this.patT >= 0) { this.patT += dt; const u = this.patT / 0.5; if (u >= 1) this.patT = -1; else pe = Math.sin(Math.PI * Math.min(1, u * 1.5)) * Math.exp(-u * 1.6) * (1 + 0.25 * Math.sin(u * 14)); }
+    this.body.rotation.x += pe * 0.16;
+    const breath = 1 + Math.sin(t * 1.3 + this.i) * 0.015; this.body.scale.set(1 + pe * 0.05, breath - pe * 0.1, 1 + pe * 0.05);
     // hands: lifted and trembling in the chant, cupped low when tending or bowing
     const want = this.mode === 'chant' ? 1 : this.mode === 'procession' ? 0.45 : 0;
     this.raise += (want - this.raise) * Math.min(1, dt * 3);
