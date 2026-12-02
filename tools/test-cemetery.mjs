@@ -135,7 +135,7 @@ if (PART === 'desktop' || PART === 'all') {
   ok('landing: underground in the hub, standing at the spawn', land.realm === 'hub' && !land.tr && Math.hypot(land.pos[0] - land.spawn[0], land.pos[2] - land.spawn[2]) < 0.3 && land.enabled, land);
   ok('landing: the cave is built', land.built, land.stats);
   ok('landing: the cemetery is unloaded', land.cemGone);
-  ok('landing: toads appear underground (Gloria = here)', land.navOn && land.here === 'hub', { navOn: land.navOn, here: land.here });
+  ok('landing: directory appears underground (hub = here)', land.navOn && land.here === 'hub', { navOn: land.navOn, here: land.here });
   ok('landing: no console errors so far', P.errors.length === 0, P.errors.slice(0, 5));
   await shot(P, 'cave-01-standing-up');
   const hooded = await P.ev(() => { const K = window.__keatland; return K.flock.creatures.map((c) => { const b = new (c.root.position.constructor)(); const box = { min: Infinity, max: -Infinity }; c.root.updateMatrixWorld(true); c.root.traverse((o) => { if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); box.min = Math.min(box.min, bb.min.y); box.max = Math.max(box.max, bb.max.y); } }); return { name: c.name, h: +(box.max - box.min).toFixed(2), x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), phase: K.flock.phase }; }); });

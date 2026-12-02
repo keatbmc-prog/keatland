@@ -27,7 +27,7 @@ await ev(() => {
 const out = { errors: [] };
 out.boot = await ev(() => {
   const nav = document.getElementById('toad-nav');
-  const btns = [...nav.querySelectorAll('button.toad')].map((b) => ({ id: b.dataset.id, name: b.querySelector('.name')?.textContent, dest: b.querySelector('.dest')?.textContent, expanded: b.getAttribute('aria-expanded') }));
+  const btns = [...nav.querySelectorAll('button.toad')].map((b) => ({ id: b.dataset.id, nameEl: !!b.querySelector('.name'), dest: b.querySelector('.dest')?.textContent, label: b.getAttribute('aria-label'), expanded: b.getAttribute('aria-expanded') }));
   return { on: nav.classList.contains('on'), hidden: nav.hasAttribute('hidden'), count: btns.length, btns, q: window.__keatland.quality.name };
 });
 // first activate opens, does not travel
@@ -103,6 +103,12 @@ out.overlay = await ev(() => { const K = window.__keatland; K.renderOnce(); cons
 out.errors = errors;
 const fail = [];
 if (out.boot.count !== 6) fail.push('expected 6 frames, got ' + out.boot.count);
+if (out.boot.btns.some((b) => b.nameEl)) fail.push('character names still rendered under frames');
+const dests = out.boot.btns.map((b) => b.dest);
+if (dests.join('|') !== 'Hub|Keatland Motors|Gallery|Jungle|Encounters|Letters') fail.push('dest labels: ' + dests.join('|'));
+const names = /Gloria|Mortimer|\bDot\b|Big Rhonda|Myrtle|Wendell/i;
+if (out.boot.btns.some((b) => names.test(b.label || '') || names.test(b.dest || ''))) fail.push('character name leaked into dest or aria-label');
+
 if (!out.boot.on) fail.push('nav not shown after enter');
 if (!out.firstTap.open || out.firstTap.realm !== 'gallery' && out.firstTap.transition) {
   // first tap should open and not have started a fade (realm may still be whatever it was before firstTap — we were in hub after quote tests? wait, firstTap happens first)

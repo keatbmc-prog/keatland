@@ -36,11 +36,12 @@ Once you have entered and are underground, a **directory of framed objects** sit
 of the screen (`src/ui/toadNav.js`): six small sculptures in weathered wooden frames, one per
 place — a warm oil lamp for the cavern hub, the maroon sedan for Keatland Motors, a photo cube
 for the gallery, a broad leaf for the jungle, a hollow mossy log for Encounters, and a folded letter for Letters. Hover, focus or
-a first tap presents the object; a second tap travels there. The names under the frames are
-still Gloria, Mortimer, Dot, Big Rhonda and Wendell, plus Myrtle (a placeholder name) for Encounters. Wendell's letter shows a random Section I
-quote (on the letter itself, and also as a line of text) and does not travel; a second tap
-draws a new one. In the Catecholamine Works, Mortimer stays marked as "here" (same arrival as
-the lot). In the Encounters woods, Myrtle's log is marked as "here".
+a first tap presents the object; a second tap travels there. The destination name (hub, letters,
+and so on) appears under a frame when it is open or marked as "here"; there are no character names
+on the directory. The letter shows a random Section I quote (on the letter itself, and also as a
+line of text) and does not travel; a second tap draws a new one. In the Catecholamine Works, the
+Motors frame stays marked as "here" (same arrival as the lot). In the Encounters woods, the log
+is marked as "here".
 The directory is hidden in the cemetery and appears once you get up underground.
 
 ## Arrival: the cemetery, the fall, and the cavern hub

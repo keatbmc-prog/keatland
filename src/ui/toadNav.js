@@ -647,37 +647,33 @@ function makeItem(spec, mats, quote, images) {
 
 export const TOAD_CSS = `
   #toad-nav { position: fixed; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
-    height: 168px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
+    height: 130px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .8s ease; overflow: visible; }
   #toad-nav.on { opacity: 1; }
-  #toad-nav .row { position: relative; display: flex; justify-content: center; align-items: stretch; height: 100%; max-width: 720px; margin: 0 auto; padding: 0 6px; box-sizing: border-box; }
-  #toad-nav canvas { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(100% - 38px); display: block; pointer-events: none; }
-  #toad-nav .toad { flex: 1 1 0; min-width: 0; max-width: 120px; margin: 0; padding: 0 2px 6px; border: 0; background: none; color: inherit;
-    pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-    -webkit-tap-highlight-color: transparent; font: inherit; }
+  #toad-nav .row { position: relative; display: flex; justify-content: center; align-items: stretch; height: 100%; max-width: 720px; margin: 0 auto; padding: 0 6px; box-sizing: border-box; overflow: visible; }
+  #toad-nav canvas { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  #toad-nav .toad { position: relative; flex: 1 1 0; min-width: 0; max-width: 120px; margin: 0; padding: 0 2px; border: 0; background: none; color: inherit;
+    pointer-events: auto; cursor: pointer; display: block;
+    -webkit-tap-highlight-color: transparent; font: inherit; overflow: visible; }
   #toad-nav .toad:focus { outline: none; }
-  #toad-nav .toad:focus-visible .name { text-shadow: 0 0 10px rgba(255,200,130,.85), 0 1px 4px rgba(0,0,0,.8); letter-spacing: .16em; }
-  #toad-nav .name { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: .12em; text-transform: lowercase;
-    color: rgba(235,225,205,.88); text-shadow: 0 1px 6px rgba(0,0,0,.85); line-height: 1.2; text-align: center; pointer-events: none; }
-  #toad-nav .dest { font-family: 'Special Elite', monospace; font-size: 10px; letter-spacing: .08em; text-transform: lowercase;
-    color: rgba(243,226,176,.95); text-shadow: 0 1px 8px rgba(0,0,0,.9); line-height: 1.15; text-align: center; min-height: 1.15em;
+  #toad-nav .toad:focus-visible .dest { text-shadow: 0 0 10px rgba(255,200,130,.85), 0 1px 4px rgba(0,0,0,.8); letter-spacing: .16em; }
+  #toad-nav .dest { position: absolute; left: 2px; right: 2px; top: calc(100% + 2px);
+    font-family: 'Special Elite', monospace; font-size: 10px; letter-spacing: .08em; text-transform: lowercase;
+    color: rgba(243,226,176,.95); text-shadow: 0 1px 8px rgba(0,0,0,.9); line-height: 1.15; text-align: center;
     opacity: 0; max-height: 0; overflow: hidden; transform: translateY(-2px); transition: opacity .25s ease, transform .25s ease, max-height .2s ease; pointer-events: none; }
-  #toad-nav .toad.open .dest, #toad-nav .toad.here .dest { max-height: 4.2em; transform: none; }
+  #toad-nav .toad.open .dest, #toad-nav .toad.here .dest { max-height: 4.2em; transform: none; overflow: visible; }
   #toad-nav .toad.open .dest { opacity: .95; }
-  #toad-nav .toad.here .name { color: rgba(255,236,200,.98); }
   #toad-nav .toad.here .dest { opacity: .6; } /* dest stays faintly visible, so "here" reads without a badge */
   #toad-nav .toad.here.open .dest { opacity: .95; }
-  #toad-nav .quote { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(100% + 4px); width: min(340px, 70vw);
+  #toad-nav .quote { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(100% + 1.55em); width: min(340px, 70vw);
     font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.25; color: #f0d8c0; text-align: right;
     text-shadow: 0 1px 8px rgba(8,2,6,.9), 0 0 16px rgba(80,20,40,.5); pointer-events: none; opacity: 0; transition: opacity .35s ease;
     max-height: none; overflow: visible; }
   #toad-nav .quote.on { opacity: 1; }
   #toad-nav .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
   @media (max-width: 500px) {
-    #toad-nav { height: 148px; }
-    #toad-nav canvas { height: calc(100% - 36px); }
-    #toad-nav .name { font-size: 10px; letter-spacing: .08em; }
+    #toad-nav { height: 112px; }
     #toad-nav .dest { font-size: 9px; }
-    #toad-nav .quote { top: calc(100% + 2px); font-size: 17px; width: min(280px, 78vw); }
+    #toad-nav .quote { top: calc(100% + 1.55em); font-size: 17px; width: min(280px, 78vw); }
   }
   @media (prefers-reduced-motion: reduce) {
     #toad-nav, #toad-nav .dest, #toad-nav .quote { transition: none; }
@@ -734,7 +730,7 @@ export class ToadNav {
       btn.type = 'button';
       btn.className = 'toad';
       btn.dataset.id = spec.id;
-      btn.innerHTML = `<span class="name">${spec.name}</span><span class="dest">${spec.dest}</span>`;
+      btn.innerHTML = `<span class="dest">${spec.dest}</span>`;
       btn.setAttribute('aria-label', this._label(spec, false));
       btn.setAttribute('aria-expanded', 'false');
       btn.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') this.open(spec.id); });
@@ -747,7 +743,7 @@ export class ToadNav {
       btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
       this.row.appendChild(btn);
       const li = document.createElement('li');
-      li.textContent = spec.travel === false ? `${spec.name}: ${spec.destFull || spec.dest} (opens a quote)` : `${spec.name}: ${spec.dest}`;
+      li.textContent = spec.travel === false ? `${spec.destFull || spec.dest} (opens a quote)` : `${spec.dest}`;
       this.listEl.appendChild(li);
       it.btn = btn;
       return it;
@@ -780,8 +776,8 @@ export class ToadNav {
 
   _label(spec, open) {
     const dest = spec.destFull || spec.dest;
-    if (spec.id === 'quotes') return open ? `${spec.name}. ${dest}. ${this.quote}` : `${spec.name}. ${dest}. Opens a quote.`;
-    return open ? `${spec.name}. ${dest}. Travel there.` : `${spec.name}. ${dest}.`;
+    if (spec.id === 'quotes') return open ? `${dest}. ${this.quote}` : `${dest}. Opens a quote.`;
+    return open ? `${dest}. Travel there.` : `${dest}.`;
   }
 
   _setQuote(text, reveal) {
@@ -800,14 +796,13 @@ export class ToadNav {
 
   resize() {
     const r = this.row.getBoundingClientRect();
-    const band = this.mobile ? 36 : 38;
     const w = Math.max(2, Math.floor(r.width) || innerWidth);
-    const h = Math.max(2, Math.floor((r.height || 168) - band));
+    const h = Math.max(2, Math.floor(r.height || (this.mobile ? 112 : 130)));
     const pr = this.mobile ? 1.15 : 2;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // fit the six frames to the button row's width, so each name sits under its frame
+    // fit the six frames to the button row's width, so each dest sits under its frame
     const needW = SPACING * (TOADS.length - 1) + 1.05;
     const visH = (needW / this.camera.aspect) * 1.04;
     const dist = this.camera.position.distanceTo(new THREE.Vector3(0, 0.02, 0));
