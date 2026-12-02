@@ -131,10 +131,18 @@ class Creature {
     const bow = this.mode === 'bow' ? 0.6 : 0;
     this.body.rotation.z = sway + (this.spec.crooked ? 0.08 : 0) + (moving ? Math.sin(this.gait) * 0.06 : 0);
     this.body.rotation.x = bow + (this.startle > 0 ? -0.18 : 0) + (this.mode === 'tend' ? 0.35 : 0);
-    // a pat: a tiny dip of the hood (~0.28 s), then it springs back; pure visuals layered on the idle pose
-    let pe = 0; if (this.patT >= 0) { this.patT += dt; const u = this.patT / 0.28; if (u >= 1) this.patT = -1; else pe = Math.sin(Math.PI * Math.min(1, u * 1.2)) * Math.exp(-u * 2.2) * 0.45; }
-    this.body.rotation.x += pe * 0.1;
-    const breath = 1 + Math.sin(t * 1.3 + this.i) * 0.015; this.body.scale.set(1 + pe * 0.015, breath - pe * 0.055, 1 + pe * 0.015);
+    // a pat: a barely-there settle of the hood while the palm rests (~1.5 s), then it eases back; pure visuals, ceremony untouched
+    let pe = 0; if (this.patT >= 0) {
+      this.patT += dt;
+      if (this.patT >= 1.5) this.patT = -1;
+      else {
+        const tP = this.patT;
+        const w = tP < 0.18 ? tP / 0.18 : tP < 1.05 ? 1 : Math.max(0, 1 - (tP - 1.05) / 0.45);
+        pe = w * w * (3 - 2 * w) * 0.18; // peak ~0.18 → about 1% shorter, minSy around 0.99
+      }
+    }
+    this.body.rotation.x += pe * 0.04;
+    const breath = 1 + Math.sin(t * 1.3 + this.i) * 0.015; this.body.scale.set(1 + pe * 0.008, breath - pe * 0.055, 1 + pe * 0.008);
     // hands: lifted and trembling in the chant, cupped low when tending or bowing
     const want = this.mode === 'chant' ? 1 : this.mode === 'procession' ? 0.45 : 0;
     this.raise += (want - this.raise) * Math.min(1, dt * 3);

@@ -61,12 +61,22 @@ const setup = await ev((scene) => {
 console.log('setup', JSON.stringify(setup));
 
 let n = 0; const log = [];
-const plan = SCENE === 'gnome' ? [['idle', 0.25], ['slap', 1.35], ['idle', 0.2]] : [['idle', 0.2], ['slap', 0.75], ['slap', 0.75], ['idle', 0.15]];
+const plan = SCENE === 'gnome' ? [['idle', 0.2], ['slap', 2.2], ['idle', 0.3]] : [['idle', 0.2], ['slap', 0.75], ['slap', 0.75], ['idle', 0.15]];
 for (const [what, dur] of plan) {
   if (what === 'slap') {
     const fired = await ev((scene) => {
       const K = window.__keatland;
       if (scene === 'cube') { K.fp.reach('', 'slap', { contact: 'wall' }); return { via: 'reach' }; }
+      if (scene === 'gnome') { // re-aim: the player can settle after the idle hold, and the hood pick is tight
+        const c = K.flock.creatures[1], V = K.camera.position.constructor, head = c.headPos(new V()), fy = c.root.rotation.y;
+        for (const [dist, side] of [[1.65, 0.28], [1.5, 0.22], [1.45, 0.1], [1.3, 0.15], [1.25, 0]]) {
+          const base = new V(c.pos.x + Math.sin(fy) * dist + Math.cos(fy) * side, c.pos.y, c.pos.z + Math.cos(fy) * dist - Math.sin(fy) * side);
+          const dx = head.x - base.x, dz = head.z - base.z, yaw = Math.atan2(-dx, -dz);
+          K.teleport(base.x, base.y, base.z, yaw, 0);
+          const eye = K.player.position.y + K.player.eye; K.look(yaw, Math.atan2(head.y - eye, Math.hypot(dx, dz)));
+          if (K.reactionAt() === 'gnome') break;
+        }
+      }
       const n0 = K.actionsFired, kind = K.reactionAt();
       K.interact();
       return { via: 'interact', kind, fired: K.actionsFired - n0, g: K.fp.lastGesture };

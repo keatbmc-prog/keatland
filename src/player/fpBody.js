@@ -29,21 +29,22 @@ function keyed(k, keys) {
 // The slap is timed in seconds: wind-up, the whip (accelerating into the target), a held beat, recovery.
 export const SLAP = { windup: 0.1, whip: 0.07, hold: 0.045, recover: 0.145 };
 SLAP.hit = SLAP.windup + SLAP.whip; SLAP.dur = SLAP.hit + SLAP.hold + SLAP.recover;
-// a hesitant, tiny pat on a hooded congregant's head: slow approach, a brief unsure hover, one soft tap, a gentle withdraw
-export const PAT = { approach: 0.32, hover: 0.18, tap: 0.1, recover: 0.28 };
-PAT.hit = PAT.approach + PAT.hover + PAT.tap * 0.55; PAT.dur = PAT.approach + PAT.hover + PAT.tap + PAT.recover;
+// a slow, tender rest on a hooded congregant's head: ease in, settle on the crown, stay, then lift away
+export const PAT = { approach: 0.5, rest: 1.05, recover: 0.45 };
+PAT.hit = PAT.approach; PAT.dur = PAT.approach + PAT.rest + PAT.recover; // 2.00 s; the hit is the moment the palm settles
 export const GESTURES = { poke: { dur: 0.32, hit: 0.42 }, slap: { dur: SLAP.dur, hit: SLAP.hit / SLAP.dur }, pat: { dur: PAT.dur, hit: PAT.hit / PAT.dur } };
-/** the pat at `t` seconds: j = how far the hand is toward the hood (0..1), dip = the tiny tap (0..1), wobble = a shy side-to-side during the hover */
+/** the pat at `t` seconds: j = how far the hand is toward the hood (0..1), press = the barely-there settle (0..1), stroke = a slow tiny pass during the rest */
 function patPose(t) {
-  const { approach, hover, tap, recover } = PAT;
-  if (t < approach) { const u = t / approach; return { j: 1 - Math.pow(1 - u, 3), dip: 0, wobble: 0 }; } // eases in, slows as it nears
-  if (t < approach + hover) {
-    const u = (t - approach) / hover;
-    return { j: 1 - 0.07 * Math.sin(u * Math.PI), dip: 0, wobble: Math.sin(u * Math.PI) * Math.sin(u * Math.PI * 1.3) * 0.16 }; // almost a tiny retreat, a little side-to-side
+  const { approach, rest, recover } = PAT;
+  if (t < approach) { const u = t / approach; return { j: 1 - Math.pow(1 - u, 3), press: 0, stroke: 0 }; } // eases in, slows as it nears
+  if (t < approach + rest) {
+    const u = (t - approach) / rest;
+    const press = 1 - Math.pow(1 - Math.min(1, u / 0.18), 2); // settles in, then holds
+    return { j: 1, press, stroke: Math.sin(u * Math.PI) * 0.35 }; // one slow, small stroke over the rest
   }
-  if (t < approach + hover + tap) { const u = (t - approach - hover) / tap; return { j: 1, dip: Math.sin(Math.PI * u), wobble: 0 }; } // one soft tap
-  const u = Math.min(1, (t - approach - hover - tap) / recover);
-  return { j: 1 - (u * u * (3 - 2 * u)), dip: 0, wobble: 0 }; // eases away
+  const u = Math.min(1, (t - approach - rest) / recover);
+  const e = u * u * (3 - 2 * u);
+  return { j: 1 - e, press: 1 - e, stroke: 0 }; // lifts and drifts away
 }
 // pose targets [cocked, impact] (rest = 0): hand offsets in metres (rx, ry as fractions of the anchor), pivot / wrist / finger angles in rad
 export const SLAP_POSE = {
@@ -271,7 +272,7 @@ export class FirstPersonBody {
     scene.add(this.bodyRoot);
     this.bones = Object.fromEntries(B.bones.map((b) => [b.name, b]));
     // state
-    this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = ''; this.style = 'poke'; this.pat = false; this.onSlap = null;
+    this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = ''; this.style = 'poke'; this.pat = false; this.onSlap = null; this.patAim = null; this._patAt = new THREE.Vector3(); this._patJ = 0; this._qPat = new THREE.Quaternion(); this._qRest = new THREE.Quaternion(); this._qCam = new THREE.Quaternion(); this._vF = new THREE.Vector3(); this._vX = new THREE.Vector3(); this._vY = new THREE.Vector3(); this._vZ = new THREE.Vector3(); this._mPat = new THREE.Matrix4();
     this.onImpact = null; // (style) => void: the moment the finger / palm lands (sound)
     this.nudge = 0; this._camQ = new THREE.Quaternion(); this._nudged = null;
     this.lag = new THREE.Vector2(); this.prevYaw = null; this.prevPitch = 0; this.step = 0;
@@ -290,7 +291,7 @@ export class FirstPersonBody {
     if (this.busyReaching) return false;
     this.style = style === 'poke' || style === 'slap' ? style : Math.random() < 0.5 ? 'poke' : 'slap';
     // target: something that reacts to a slap { pat?: true (the hand pats it instead), onSlap?: () => void (called on the impact frame) }
-    this.pat = this.style === 'slap' && !!target?.pat; this.onSlap = this.style === 'slap' ? target?.onSlap ?? null : null;
+    this.pat = this.style === 'slap' && !!target?.pat; this.onSlap = this.style === 'slap' ? target?.onSlap ?? null : null; this.patAim = this.pat ? target?.at ?? null : null;
     this.reachT = 0; this.reachKind = kind; this._hitDone = false; this.contact = contact;
     this.lastGesture = { kind, style: this.style, contact, pat: this.pat, n: (this.lastGesture?.n ?? 0) + 1 };
     return true;
@@ -365,16 +366,35 @@ export class FirstPersonBody {
     if (this.reachT >= 0) {
       const G = GESTURES[this.pat ? 'pat' : this.style]; this.reachT += dt / G.dur; const k = this.reachT;
       if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); } } // thin air: no bump, no sound
-      if (k >= 1) this.reachT = -1;
+      if (k >= 1) { this.reachT = -1; this._patJ = 0; }
       else if (this.pat) {
-        // a hesitant, tiny pat: the hand eases in palm-down (a little farther out, so it sits nearer the small hood and does not loom),
-        // hovers a beat, taps once with the fingertips, and withdraws gently
+        // a slow, tender rest: the hand drifts in from below and the side, palm down, fingers relaxed
+        // and slightly spread, settles on the crown and stays, then lifts away. Depth follows the look
+        // so the palm sits on the hood instead of looming in front of a half-metre figure; the forearm
+        // tucks toward the lower right so the sleeve is mostly out of the way.
         const s = patPose(k * G.dur);
-        flat = s.j * 0.9;
-        // the view centre is the hood: ease the hand up onto it and stop a little short, so the fingertips hover then tap, small, not buried in the robe
-        rx = -ax * 0.8 * s.j + 0.01 * s.wobble; ry = -ay * 1.1 * s.j - 0.01 * s.dip;
-        rz = -0.62 * s.j - 0.01 * s.dip;
-        pRx = -0.55 * s.j - 0.1 * s.dip; pRy = 0.06 * s.j; pRz = 0.04 * s.j; wR = -0.16 * s.j - 0.1 * s.dip; // palm down over the hood; fingertips tip a little on the tap
+        flat = 0.72 * s.j; splay = 0.45 * s.j; // loosely straight, a little spread, not stiff
+        // prefer the real crown (camera space) so the palm sits on the hood, not at the view centre
+        let tx = 0, ty = 0, tz = -1.6;
+        if (this.patAim) {
+          const at = typeof this.patAim === 'function' ? this.patAim(this._patAt) : this._patAt.copy(this.patAim);
+          // pull the wrist back toward you and a little down so the palm and fingers reach the crown
+          // and the sleeve sits off the figure, not on it
+          cam.getWorldDirection(this._vF);
+          this._vX.copy(this._vF).multiplyScalar(-1); this._vX.y -= 0.4; this._vX.normalize();
+          at.addScaledVector(this._vX, 0.08);
+          cam.worldToLocal(at);
+          tx = at.x; ty = at.y; tz = at.z;
+        } else {
+          const along = P.pitch < -0.12 ? (P.eye - 0.45) / Math.sin(Math.max(0.12, -P.pitch)) : 1.5;
+          tz = -Math.max(0.75, Math.min(2.5, along - 0.05));
+        }
+        const sideIn = Math.pow(s.j, 1.35), upIn = Math.pow(s.j, 1.2);
+        rx = (tx - ax) * sideIn + 0.01 * s.stroke;
+        ry = (ty - ay) * upIn - 0.002 * s.press;
+        rz = (tz + d) * s.j - 0.008 * s.press;
+        // rotation is applied after the rest euler: a world-space palm-down (see below)
+        wR = -0.08 * s.j; this._patJ = s.j;
       } else if (this.style === 'poke') {
         // a hair back, a fast jab out to the centre, a beat, back
         const jab = keyed(k, [[0, 0], [0.14, -0.12], [0.42, 1], [0.56, 0.96], [1, 0]]);
@@ -405,6 +425,17 @@ export class FirstPersonBody {
     this.handRoot.rotation.set(0, 0, 0);
     this.handPivot.rotation.order = 'YXZ';
     this.handPivot.rotation.set((portrait ? 0.88 : 0.55) - wristP + pRx + this.lag.y * 0.5 + Math.sin(b) * amp * 2, (portrait ? 0.12 : touch ? 0.08 : 0.3) + pRy + this.lag.x * 0.6, (portrait ? 0.38 : 0.3) + pRz + Math.cos(b) * amp * 3);
+    // the pat: lay the palm flat on the hood (palm faces world down, fingers toward the far side, sleeve back toward you)
+    if (this.pat && this.reachT >= 0 && this._patJ > 0) {
+      cam.getWorldDirection(this._vF); this._vF.y = 0; if (this._vF.lengthSq() < 1e-6) this._vF.set(0, 0, -1); else this._vF.normalize();
+      this._vF.applyAxisAngle(this._vY.set(0, 1, 0), 0.12); // a little to the left, a natural right-hand rest
+      this._vZ.copy(this._vF).negate(); this._vZ.y -= 0.12; this._vZ.normalize(); // sleeve slightly down, back toward you
+      this._vY.set(0, 1, 0); this._vX.crossVectors(this._vY, this._vZ).normalize(); this._vZ.crossVectors(this._vX, this._vY).normalize();
+      this._qPat.setFromRotationMatrix(this._mPat.makeBasis(this._vX, this._vY, this._vZ));
+      cam.getWorldQuaternion(this._qCam); this._qPat.premultiply(this._qCam.invert());
+      this._qRest.setFromEuler(this.handPivot.rotation);
+      this.handPivot.quaternion.copy(this._qRest).slerp(this._qPat, this._patJ);
+    }
     // the wrist and the fingers: relaxed curl and a slow idle flex; the poke (index out, the rest curled
     // into the palm, thumb over them) and the slap (straight, slightly spread, thumb alongside)
     const wrist = H.bones[1]; wrist.rotation.set(-0.12 + Math.sin(t * 1.1) * 0.03 - wristP * 0.6 + wR, 0.06 + wY, 0);

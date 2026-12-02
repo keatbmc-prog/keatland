@@ -144,15 +144,15 @@ export class AudioEngine {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
     o.connect(g).connect(this.bus); o.start(t); o.stop(t + 1.3);
   }
-  /** the hand's contact: a soft, quiet skin slap (filtered noise + a low thump) or a tiny finger tap */
+  /** the hand's contact: a soft, quiet skin slap (filtered noise + a low thump), a tiny finger tap, or a nearly silent cloth touch for a pat */
   touch(style = 'poke', gain = 1) {
     if (!this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime, pat = style === 'pat', slap = style === 'slap';
-    if (pat) { // a tiny, almost-silent muffled tap (no crack, no thump)
+    if (pat) { // essentially silent: a very faint soft cloth touch, no crack, no thump
       const n = ctx.createBufferSource(); n.buffer = this.noiseBuf;
-      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035 * gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.055);
-      n.connect(lp).connect(g).connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.07);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.008 * gain, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0004, t + 0.1);
+      n.connect(lp).connect(g).connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.12);
       return;
     }
     if (style === 'slap') { // the hard slap's crack: a short bright burst right on the impact

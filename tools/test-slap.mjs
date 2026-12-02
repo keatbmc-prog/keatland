@@ -1,7 +1,7 @@
 // The hard forward slap and its cosmetic reactions: node tools/test-slap.mjs [url]   (against a preview, e.g. port 4187)
 //  - the slap lands on a fast impact beat (about 170 ms after the press) and is over inside 0.4 s; the camera gets a tiny kick
 //  - a slap at Moss's face: a grunt, a hard blink / grimace / head snap, then back to normal; no action, no state change
-//  - a slap at a hooded congregant is one hesitant, tiny pat instead; the ceremony cycle is untouched
+//  - a slap at a hooded congregant is one slow, tender rest on the hood instead; the ceremony cycle is untouched
 //  - aimed elsewhere, nothing reacts
 import { createRequire } from 'module';
 const require = createRequire('/workspace/keatland/tests/');
@@ -38,18 +38,19 @@ await aimGnome(); await ev(() => window.__keatland.advance(0.15, 1 / 30)); await
 const gn = await ev(() => { const K = window.__keatland, c = K.flock.creatures[1];
   const before = { phase: K.flock.phase, mode: c.mode, fired: K.actionsFired, action: K.action };
   window.__imp = []; K.fp.onImpact = (s) => window.__imp.push(s);
-  const kind = K.reactionAt(); K.fp.reach('', 'slap', { contact: 'obstacle', target: { pat: true, onSlap: () => c.pat() } }); // what onInteract does with a reaction target
-  let peak = 0, minSy = 9, hitT = -1, endT = 0; const dt = 1 / 60;
-  for (let i = 0; i < 120; i++) { K.advance(dt, dt); endT += dt; peak = Math.max(peak, c.patT >= 0 ? 1 : 0); minSy = Math.min(minSy, c.body.scale.y); if (hitT < 0 && window.__imp.length) hitT = endT; }
-  return { kind, before, after: { phase: K.flock.phase, mode: c.mode, fired: K.actionsFired }, imp: window.__imp, peak, minSy, patT: c.patT, sy: c.body.scale.y, g: K.fp.lastGesture, hitT, endT, reachEnd: endT }; });
+  const kind = K.reactionAt(); const V = K.camera.position.constructor; K.fp.reach('', 'slap', { contact: 'obstacle', target: { pat: true, onSlap: () => c.pat(), at: (out) => { const o = out || new V(); c.headPos(o); o.y += 0.16 * c.spec.h; return o; } } }); // what onInteract does with a reaction target
+  let peak = 0, minSy = 9, hitT = -1, endT = 0, reachEnd = 0; const dt = 1 / 60;
+  for (let i = 0; i < 200; i++) { K.advance(dt, dt); endT += dt; peak = Math.max(peak, c.patT >= 0 ? 1 : 0); minSy = Math.min(minSy, c.body.scale.y); if (hitT < 0 && window.__imp.length) hitT = endT; if (!reachEnd && K.fp.reachT < 0) reachEnd = endT; }
+  return { kind, before, after: { phase: K.flock.phase, mode: c.mode, fired: K.actionsFired }, imp: window.__imp, peak, minSy, patT: c.patT, sy: c.body.scale.y, g: K.fp.lastGesture, hitT, endT, reachEnd }; });
 ok('gnomeAimed', gn.kind === 'gnome', gn.kind);
 ok('gnomePatNotSlap', gn.imp.length === 1 && gn.imp[0] === 'pat' && gn.g.style === 'slap' && gn.g.pat === true, [gn.imp, gn.g]);
-ok('gnomePatTiming', gn.hitT > 0.50 && gn.hitT < 0.62, gn.hitT); // ~0.555 s: after the hover, at the tap
-ok('gnomeSquashes', gn.peak === 1 && gn.minSy < 0.995 && gn.minSy > 0.97 && gn.patT === -1 && Math.abs(gn.sy - 1) < 0.025, [gn.minSy, gn.patT, gn.sy]); // a tiny dip, then it recovers
+ok('gnomePatTiming', gn.hitT > 0.45 && gn.hitT < 0.58, gn.hitT); // ~0.50 s: when the palm settles on the hood
+ok('gnomePatLength', gn.reachEnd > 1.9 && gn.reachEnd < 2.15, gn.reachEnd); // approach 0.50 + rest 1.05 + recover 0.45
+ok('gnomeSquashes', gn.peak === 1 && gn.minSy < 0.997 && gn.minSy > 0.975 && gn.patT === -1 && Math.abs(gn.sy - 1) < 0.025, [gn.minSy, gn.patT, gn.sy]); // a barely-there settle (~0.99), then it recovers
 ok('ceremonyUntouched', gn.before.phase === gn.after.phase && gn.before.fired === gn.after.fired, [gn.before, gn.after]); // phase is the ceremony cycle; a creature may idle/tend on its own during the longer pat
 // through the real press path
 await aimGnome();
-const gn2 = await ev(() => { const K = window.__keatland, c = K.flock.creatures[1]; window.__imp = []; const f0 = K.actionsFired; const kind = K.reactionAt(); K.interact(); const g = K.fp.lastGesture; K.advance(0.6, 1 / 60);
+const gn2 = await ev(() => { const K = window.__keatland, c = K.flock.creatures[1]; window.__imp = []; const f0 = K.actionsFired; const kind = K.reactionAt(); K.interact(); const g = K.fp.lastGesture; K.advance(0.7, 1 / 60);
   return { g, fired: K.actionsFired - f0, imp: window.__imp, kind, patT: c.patT }; });
 ok('gnomeViaInteract', gn2.fired === 0 && gn2.kind === 'gnome' && gn2.g.pat === true && gn2.imp[0] === 'pat', gn2);
 

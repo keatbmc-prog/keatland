@@ -353,7 +353,7 @@ async function boot() {
     return { style: hit.kind === 'obstacle' && hit.r < 0.45 ? 'poke' : 'slap', contact: hit.kind };
   };
   // cosmetic reactions to a slap: what is in front of the hand? Moss (outside the curb, in the story) grunts, hard-blinks and
-  // grimaces; a hooded congregant in the cavern gets one gentle pat on the head instead of the slap. Nothing else changes.
+  // grimaces; a hooded congregant in the cavern gets one slow, tender rest on the hood instead of the slap. Nothing else changes.
   const _rv = new THREE.Vector3(), _rd = new THREE.Vector3(), _rh = new THREE.Vector3();
   const rayNear = (p, r, reach) => { const o = camera.position; _rv.copy(p).sub(o); const t = _rv.dot(_rd); if (t < 0.15 || t > reach) return false; return _rv.addScaledVector(_rd, -t).length() < r; };
   const reactionAt = () => {
@@ -365,7 +365,7 @@ async function boot() {
         const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), X = new THREE.Vector3(1, 0, 0).transformDirection(moss.group.matrixWorld);
         moss.flinch(Math.sign(-R.dot(X)) || 1); } };
     }
-    if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.5)) return { kind: 'gnome', pat: true, onSlap: () => c.pat() }; // a forgiving cone: the hoods are small and low
+    if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.5)) return { kind: 'gnome', pat: true, onSlap: () => c.pat(), at: (out) => { c.headPos(out); out.y += 0.16 * c.spec.h; return out; } }; // a forgiving cone: the hoods are small and low; at = the crown, so the palm can sit on it
     return null;
   };
   player.onInteract = () => {
