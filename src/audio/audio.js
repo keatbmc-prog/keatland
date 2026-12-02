@@ -147,7 +147,15 @@ export class AudioEngine {
   /** the hand's contact: a soft, quiet skin slap (filtered noise + a low thump) or a tiny finger tap */
   touch(style = 'poke', gain = 1) {
     if (!this.ctx) return;
-    const ctx = this.ctx, t = ctx.currentTime, slap = style === 'slap';
+    const ctx = this.ctx, t = ctx.currentTime, pat = style === 'pat', slap = style === 'slap' || pat;
+    if (pat) { gain *= 0.45; } // a gentle pat: the slap's body without its crack
+    if (style === 'slap') { // the hard slap's crack: a short bright burst right on the impact
+      const c = ctx.createBufferSource(); c.buffer = this.noiseBuf;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2800;
+      const cg = ctx.createGain(); cg.gain.setValueAtTime(0, t); cg.gain.linearRampToValueAtTime(0.1 * gain, t + 0.002); cg.gain.exponentialRampToValueAtTime(0.0005, t + 0.028);
+      c.connect(hp).connect(cg).connect(this.master); c.start(t, Math.random() * 3); c.stop(t + 0.05);
+      gain *= 1.25;
+    }
     const s = ctx.createBufferSource(); s.buffer = this.noiseBuf;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = slap ? 1500 : 2600; bp.Q.value = slap ? 0.9 : 2.2;
     const g = ctx.createGain(); const dur = slap ? 0.09 : 0.035;
@@ -156,6 +164,23 @@ export class AudioEngine {
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(slap ? 150 : 420, t); o.frequency.exponentialRampToValueAtTime(slap ? 70 : 260, t + 0.06);
     const og = ctx.createGain(); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime((slap ? 0.14 : 0.04) * gain, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0005, t + (slap ? 0.12 : 0.05));
     o.connect(og).connect(this.master); o.start(t); o.stop(t + 0.14);
+  }
+  /** a short, low, breathy grunt ("hnh"): a throaty saw through two formants with a puff of breath; never cartoony */
+  grunt(gain = 1, pitch = 1) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime, d = 0.2;
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(118 * pitch, t); o.frequency.exponentialRampToValueAtTime(74 * pitch, t + d);
+    const vib = ctx.createOscillator(); vib.frequency.value = 38; const vg = ctx.createGain(); vg.gain.value = 5 * pitch; vib.connect(vg).connect(o.frequency); // a rough, creaky edge
+    const mix = ctx.createGain(); mix.gain.setValueAtTime(0, t); mix.gain.linearRampToValueAtTime(0.5 * gain, t + 0.025); mix.gain.setValueAtTime(0.5 * gain, t + 0.07); mix.gain.exponentialRampToValueAtTime(0.0008, t + d);
+    for (const [f, q, a] of [[520, 4, 1], [1050, 5, 0.55]]) {
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f * 1.15, t); bp.frequency.exponentialRampToValueAtTime(f * 0.8, t + d); bp.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = a; o.connect(bp).connect(g).connect(mix);
+    }
+    const n = ctx.createBufferSource(); n.buffer = this.noiseBuf; const nb = ctx.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 900; nb.Q.value = 0.8;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(0.12 * gain, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.0008, t + d * 0.9);
+    n.connect(nb).connect(ng).connect(this.master);
+    mix.connect(this.master);
+    o.start(t); vib.start(t); o.stop(t + d + 0.03); vib.stop(t + d + 0.03); n.start(t, Math.random() * 3); n.stop(t + d + 0.03);
   }
   whoosh(dur = 4, down = true) {
     if (!this.ctx) return;

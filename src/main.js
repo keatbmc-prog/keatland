@@ -271,6 +271,7 @@ async function boot() {
     story = buildStory({ scene, renderer, post, mats, quality, collision, audio, voice, lights: { moon, hemi, rimLight } });
     story.setActive(false); story.root.visible = false;
     registerSlot('character:moss', story.exterior.moss.group, [story.exterior.moss.body]);
+    story.exterior.moss.onFlinch = () => ctx.audio?.grunt(0.9, 1);
     registerSlot('character:keatenHR', story.reception.keaten.group, [story.reception.keaten.body]);
     registerSlot('character:keatenBackrooms', story.back.keaten.group, [story.back.keaten.body]);
     registerSlot('character:dale', story.dale.fig.group, [story.dale.fig.body]);
@@ -351,6 +352,22 @@ async function boot() {
     if (!hit) return { style: null, contact: null };
     return { style: hit.kind === 'obstacle' && hit.r < 0.45 ? 'poke' : 'slap', contact: hit.kind };
   };
+  // cosmetic reactions to a slap: what is in front of the hand? Moss (outside the curb, in the story) grunts, hard-blinks and
+  // grimaces; a hooded congregant in the cavern gets one gentle pat on the head instead of the slap. Nothing else changes.
+  const _rv = new THREE.Vector3(), _rd = new THREE.Vector3(), _rh = new THREE.Vector3();
+  const rayNear = (p, r, reach) => { const o = camera.position; _rv.copy(p).sub(o); const t = _rv.dot(_rd); if (t < 0.15 || t > reach) return false; return _rv.addScaledVector(_rd, -t).length() < r; };
+  const reactionAt = () => {
+    if (!player.enabled) return null;
+    camera.getWorldDirection(_rd);
+    const moss = realm === 'story' ? story?.exterior?.moss : null;
+    if (moss && rayNear(moss.head.getWorldPosition(_rh), 0.3, 2.4)) {
+      return { kind: 'moss', pat: false, onSlap: () => { // he turns his face away from the hand: the head snaps to the side the hand came from
+        const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), X = new THREE.Vector3(1, 0, 0).transformDirection(moss.group.matrixWorld);
+        moss.flinch(Math.sign(-R.dot(X)) || 1); } };
+    }
+    if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.2)) return { kind: 'gnome', pat: true, onSlap: () => c.pat() }; // a forgiving cone: the hoods are small and low
+    return null;
+  };
   player.onInteract = () => {
     if (transitions.busy || !player.enabled) return;
     if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
@@ -358,7 +375,9 @@ async function boot() {
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
     if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
-    const g = gestureAt(); fp.reach('', g.style, { contact: g.contact }); // a gesture, no action
+    const g = gestureAt(), rt = reactionAt();
+    // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
+    fp.reach('', rt ? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
   };
   canvas.addEventListener('mousedown', () => {
     if (!player.locked || transitions.busy) return;
@@ -596,7 +615,7 @@ async function boot() {
     get cavern() { return cavern.done ? cavern.result : null; }, get cavernDone() { return cavern.done; },
     /** viewpoints for tools/perf-hub.mjs: [x, z, yaw] */
     perfViews() { return [[0, 24, 0], [0, 10, 0], [-6, 0, 2.2], [-10, -7, 2.4], [12, 12, -2.4], [-13, 18, 0.9], [11, -6, -2.5], [0, -20, 0]]; },
-    get flock() { return flock; }, player, caveAudio, LSPAWN: L.spawn,
+    get flock() { return flock; }, reactionAt() { return reactionAt()?.kind ?? null; }, player, caveAudio, LSPAWN: L.spawn,
     // (a teleport also forgets the last action, so the interact grace can't fire a portal you just left)
     teleport(x, y, z, yaw = player.yaw, pitch = 0) { lastAction = null; player.teleport(new THREE.Vector3(x, y, z), yaw, pitch); },
     hubNow() { if (realm !== 'hub' && !transitions.active) setRealm('hub'); return realm; },
