@@ -15,7 +15,7 @@ const V = [
   ['01-entrance', `K.teleport(0,0,25,0,0.12); K.advance(6);`],
   ['02-architecture-wide', `K.advance(4); K.free(44,30,86, 0,26,-14);`],
   ['03-architecture-below', `K.advance(2); K.free(-70,-55,70, 0,10,0);`],
-  ['04-pencil-tentacle', `K.pencilState('draw', 60); K.advance(14); K.teleport(-10,0,16, 0,0); K.lookAtPoint(K.pencilTip(), -0.1);`],
+  ['04-abyss', `K.advance(4); K.teleport(-19.2,0,1, Math.PI/2,-0.42);`],
   ['05-ritual-chant', `K.setPhase('gather'); K.advance(16); K.setPhase('chant'); K.advance(5); K.teleport(7.5,0,7.5, 0,0); K.lookAtPoint([0,1.6,-3]);`],
   ['06-ritual-procession', `K.setPhase('procession'); K.advance(6); K.free(-9,4.5,9, 0,1,-3);`],
   ['07-sword-before', `K.teleport(12.3,0,14.8,0,0); K.advance(2); K.lookAtPoint([16.5,1.4,9.5]);`],
@@ -52,14 +52,13 @@ await page.evaluate(() => {
   const THREE_V = K.camera.position.constructor;
   K.free = (x, y, z, tx, ty, tz) => { K.freeCam = true; K.camera.position.set(x, y, z); K.camera.lookAt(tx, ty, tz); };
   K.lookAtPoint = (p, dp = 0) => { const c = K.camera.position; const d = { x: p[0] - c.x, y: p[1] - c.y, z: p[2] - c.z }; const yaw = Math.atan2(-d.x, -d.z); const pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)) + dp; K.look(yaw, pitch); };
-  K.pencilTip = () => K.tip();
 });
 const results = [];
 for (const [name, code] of V) {
   if (filter && !name.includes(filter) && !filter.split(',').some((f) => name.startsWith(f))) { await page.evaluate(async (code) => { const K = window.__keatland; K.freeCam = false; await eval('(async()=>{' + code + '})()'); }, code); continue; }
   const st = await page.evaluate(async (code) => { const K = window.__keatland; K.freeCam = false; await eval('(async()=>{' + code + '})()'); K.renderOnce(); return K.state; }, code);
   await page.screenshot({ path: `${OUT}/${name}.png` });
-  results.push([name, st.transition, st.phase, st.pencil, st.pos.map((v) => v.toFixed(1)).join(',')]);
+  results.push([name, st.transition, st.phase, st.pos.map((v) => v.toFixed(1)).join(',')]);
   console.log(name, JSON.stringify(st));
 }
 console.log(JSON.stringify({ loadS, fps, info, errors }, null, 1));

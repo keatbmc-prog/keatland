@@ -17,7 +17,6 @@ import { buildWhispers } from './world/whispers.js';
 import { createSky } from './world/sky.js';
 import { L } from './world/layout.js';
 import { Heart } from './entities/heart.js';
-import { PencilTentacle } from './entities/pencilTentacle.js';
 import { Congregation } from './entities/creatures.js';
 import { Sword } from './entities/sword.js';
 import { SkyEye } from './entities/skyEye.js';
@@ -128,7 +127,6 @@ async function boot() {
   await new Promise((r) => setTimeout(r, 0));
   const below = buildBelow({ scene, mats, quality, collision });
   const heart = new Heart(scene, quality);
-  const pencil = new PencilTentacle(scene, { quality, mats, ctx });
   const flock = new Congregation(scene, quality);
   const sword = new Sword(scene, { mats, ctx, collision });
   const eye = new SkyEye(scene, sky);
@@ -494,7 +492,6 @@ async function boot() {
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
     if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery') voice.update(t, realm, camera);
     flock.update(dt, t, ctx);
-    pencil.update(dt, t, camera);
     sword.update(dt, t, player.position);
     eye.update(dt, t, camera);
     whispers.update(dt, transitions.busy ? null : player.position);
@@ -528,7 +525,7 @@ async function boot() {
     const inWoods = realm === 'encounters', inCem = realm === 'cemetery';
     const arriving = transitions.active?.name === 'arrival';
     music.update({ busy: transitions.busy && !arriving, soft: inCem });
-    audio.update(camera, { ritual: inStory || inWoods || inCem ? 0 : U.ritual.value, pencilTip: pencil.tip, pencilDraw: inStory || inWoods || inCem ? 0 : pencil.drawingIntensity, below: inBelow() || realm === 'gallery', quiet: inStory || inWoods || inCem });
+    audio.update(camera, { ritual: inStory || inWoods || inCem ? 0 : U.ritual.value, below: inBelow() || realm === 'gallery', quiet: inStory || inWoods || inCem });
     caveAudio.update(camera, inCem ? 'cemetery' : realm === 'hub' && hubAir === 'cave' ? 'cave' : null);
     if (realm !== 'story') story?.sAudio.update(dt, { on: false });
     if (realm !== 'works') works?.wAudio.update(dt, { on: false });
@@ -605,7 +602,7 @@ async function boot() {
     get storyStyle() { return storyStyle; },
     ready: true, quality, slots: listSlots(),
     get fps() { return fpsS.fps; },
-    get state() { return { pos: player.position.toArray(), yaw: player.yaw, pitch: player.pitch, phase: flock.phase, pencil: pencil.state, eye: eye.state, swordAttempts: sword.attempts, transition: transitions.active?.name ?? null, t: simTime, realm }; },
+    get state() { return { pos: player.position.toArray(), yaw: player.yaw, pitch: player.pitch, phase: flock.phase, eye: eye.state, swordAttempts: sword.attempts, transition: transitions.active?.name ?? null, t: simTime, realm }; },
     enter() { if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; if (realm !== 'cemetery') toadNav.show(); } },
     /** the arrival: { steps, threshold, later, state, tripAt } */
     get cemetery() { return arrival ? { ...arrival.S, built: cavern.done, present: !!cemetery } : null; },
@@ -623,7 +620,6 @@ async function boot() {
     look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; player.applyCamera(0); },
     advance(seconds, step = 1 / 30) { for (let s = 0; s < seconds; s += step) simulate(step); },
     setPhase(p) { flock.setPhase(p); },
-    pencilState(s, dur = 20) { pencil.state = s; pencil.stateT = 0; pencil.stateDur = dur; },
     swordPull() { return sword.interact(); },
     swallow() { transitions.swallow(); }, fold() { transitions.fold(); },
     eyeWake() { eye.wake(1); },
@@ -650,7 +646,6 @@ async function boot() {
     setQuality(q) { if (PRESETS[q]) { const u = new URL(location.href); u.searchParams.set('q', q); location.href = u.toString(); } },
     info() { return renderer.info.render; },
     revealWhispers() { whispers.revealAll(); },
-    tip() { return pencil.tip.toArray(); },
     swordBase() { return sword.base.toArray(); },
     get fp() { return fp; },
     toadNav, toadGo,

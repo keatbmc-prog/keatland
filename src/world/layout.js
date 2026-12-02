@@ -16,7 +16,7 @@ export const L = {
   crown: V3(0, 82, -3),
   bridge: { x0: -2.4, x1: 2.4, z0: -50, z1: -27 },
   maw: V3(0, 5.5, -58), mawTrigger: -53.5,
-  pencilBase: V3(...SPOTS.pencilBase), abyss: V3(...SPOTS.abyss), balconyEdgeX: SPOTS.balconyEdgeX,
+  abyss: V3(...SPOTS.abyss), balconyEdgeX: SPOTS.balconyEdgeX,
   pillarR: 60,
   // the lower place, reached through the gullet
   below: {

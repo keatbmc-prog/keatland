@@ -1,6 +1,6 @@
 // Procedural SVG artwork. Every function returns an SVG string that is rasterised to a texture
 // (see textures.js). These are the "embedded artwork" of Keatland: honeycomb skin, sun-irises,
-// ritual sigils, relief panels, pencil livery, serpent silhouettes. Replace any of them with a
+// ritual sigils, relief panels, serpent silhouettes. Replace any of them with a
 // hand-made SVG of the same aspect ratio and the world picks it up unchanged.
 import { mulberry32 } from '../core/noise.js';
 
@@ -192,28 +192,6 @@ export function reliefPanelSVG({ w = 1024, h = 2048, seed = 31, color = '#ffffff
   return svg(w, h, `<rect width="100%" height="100%" fill="#000"/><g filter="url(#wob)">${g}</g>
     <rect x="${w * 0.02}" y="${h * 0.01}" width="${w * 0.96}" height="${h * 0.98}" fill="none" stroke="${color}" stroke-width="${w * 0.012}" rx="${w * 0.08}"/>`,
     wobbleFilter('wob', 12, 0.012));
-}
-
-/** Pencil livery: lacquer yellow with dark stamped band, foil lettering, scuffs. Wraps around a hexagonal shaft. */
-export function pencilLiverySVG({ w = 512, h = 2048 } = {}) {
-  const rnd = mulberry32(77);
-  let scuffs = '';
-  for (let i = 0; i < 260; i++) {
-    const x = rnd() * w, y = rnd() * h, l = 4 + rnd() * 40;
-    scuffs += `<line x1="${x}" y1="${y}" x2="${x + (rnd() - 0.5) * 6}" y2="${y + l}" stroke="${rnd() < 0.6 ? '#7a4b17' : '#fff5c0'}" stroke-width="${0.6 + rnd() * 1.6}" opacity="${0.2 + rnd() * 0.5}"/>`;
-  }
-  let text = '';
-  for (let k = 0; k < 3; k++) {
-    const y = h * (0.15 + k * 0.33);
-    text += `<g transform="translate(${w * 0.5},${y}) rotate(90)"><text x="0" y="0" font-family="Georgia, serif" font-size="${w * 0.11}" font-weight="bold" letter-spacing="${w * 0.02}" text-anchor="middle" fill="#1c1408" opacity="0.9">KEATLAND · HB · No.2</text></g>`;
-  }
-  return svg(w, h, `
-    <rect width="100%" height="100%" fill="url(#lac)"/>
-    ${scuffs}
-    ${text}
-    <rect y="${h * 0.48}" width="${w}" height="${h * 0.012}" fill="#1c1408" opacity="0.7"/>
-    <rect y="${h * 0.505}" width="${w}" height="${h * 0.004}" fill="#c99b2e" opacity="0.8"/>`,
-    `<linearGradient id="lac" x1="0" x2="1"><stop offset="0" stop-color="#d9a21b"/><stop offset="0.5" stop-color="#f2c230"/><stop offset="1" stop-color="#c88d12"/></linearGradient>`);
 }
 
 /** Silhouette of a vast swirl-serpent, used on far-away cards drifting through the haze. */

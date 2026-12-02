@@ -12,7 +12,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 await page.goto('http://localhost:4180/?q=high');
 await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 240000 });
-await page.evaluate(() => { const K = window.__keatland; K.enter(); document.getElementById('enter')?.remove(); K.pause(true); K.setPhase('chant'); K.pencilState('draw', 60); K.advance(10); });
+await page.evaluate(() => { const K = window.__keatland; K.enter(); document.getElementById('enter')?.remove(); K.pause(true); K.setPhase('chant'); K.advance(10); });
 // shots: [seconds, setup, per-frame(u in 0..1)]
 const lerp = (a, b, u) => a + (b - a) * u, ease = (u) => u * u * (3 - 2 * u);
 const shots = [

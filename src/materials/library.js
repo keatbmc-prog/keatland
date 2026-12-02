@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { GLSL_NOISE } from '../core/noise.js';
 import { svgTexture, svgNormalTexture, tileableHeight, heightToNormalTexture, heightToGreyTexture } from './textures.js';
-import { honeycombSVG, runeBandSVG, reliefPanelSVG, sigilSVG, pencilLiverySVG, irisSVG, scleraSVG, checkerSVG } from './svgArt.js';
+import { honeycombSVG, runeBandSVG, reliefPanelSVG, sigilSVG, irisSVG, scleraSVG, checkerSVG } from './svgArt.js';
 
 export const U = {
   time: { value: 0 },
@@ -34,7 +34,6 @@ export function getTextures() {
     relief: svgTexture(reliefPanelSVG({}), { width: 512, height: 1024 }),
     relief2: svgTexture(reliefPanelSVG({ seed: 57 }), { width: 512, height: 1024 }),
     sigil: svgTexture(sigilSVG({}), { width: 2048, height: 2048, wrap: false }),
-    pencil: svgTexture(pencilLiverySVG({}), { width: 512, height: 2048 }),
     iris: svgTexture(irisSVG({}), { width: 512, height: 512, wrap: false }),
     irisGreen: svgTexture(irisSVG({ c1: '#b6e33a', c2: '#3f7d1a', c3: '#e05aa0', seed: 9, rays: 16 }), { width: 256, height: 256, wrap: false }),
     irisPink: svgTexture(irisSVG({ c1: '#e05aa0', c2: '#5a1a50', c3: '#b6e33a', seed: 12, rays: 14 }), { width: 256, height: 256, wrap: false }),

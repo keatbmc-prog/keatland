@@ -1,8 +1,8 @@
 # Keatland 3D: the Hub (vertical slice)
 
 A first-person, browser-based Three.js/WebGL slice of Keatland's central hub: a vast, ominous structure
-hanging in the dark that is also alive. It breathes, has a heartbeat, a congregation, a giant pencil
-that writes in the air, a sword that does not want to come out of its stone, and a mouth that eats you.
+hanging in the dark that is also alive. It breathes, has a heartbeat, a congregation, a sword
+that does not want to come out of its stone, and a mouth that eats you.
 
 ```
 npm install
@@ -80,7 +80,7 @@ god-ray shafts fall through cracks in the roof. It is grown in small slices whil
 | Leaf portal (jungle) | (21, -10) | leaf pocket (15.4, -13.1) |
 | Mossy log (encounters) | (12, 19.5) | log pocket (-9.6, 22.3) |
 | Bridge, throat / maw, gullet, below, door | z -27 to -55 | unchanged, reached by the north passage |
-| The pencil | over the platform edge | in the abyss beyond the balcony (west, -44, 6) |
+| The abyss (west balcony) | over the platform edge | open drop beyond the balcony (west, -44, 6) |
 
 Every portal returns you to its own entrance underground. **The congregation** (`src/entities/creatures.js`) are
 now five small hooded figures, 0.42-0.6 m tall (to the hood's point about 0.5-0.75 m): deep cowls with nothing
@@ -110,7 +110,7 @@ src/
     effects.js            instanced cilia field shader, spore particles, distant blinking eyes
   materials/
     svgArt.js             SVG artwork generators (honeycomb, iris, sclera, sigils, rune bands, relief panels,
-                          pencil livery, serpent silhouettes, checker)
+                          serpent silhouettes, checker)
     textures.js           SVG -> canvas -> texture, SVG -> normal map, tileable height/normal maps, text textures
     library.js            organicMaterial (MeshStandardMaterial + onBeforeCompile: breathing, sway,
                           pulsing world-space veins, fresnel rim, colour noise) and the shared material set
@@ -135,13 +135,12 @@ src/
     gallery.js            the gallery chamber inside the cube (frames, per-piece lighting, exit cube)
   entities/
     heart.js              the heart: lub-dub drives U.heartbeat (veins, light, audio)
-    pencilTentacle.js     the pencil-tentacle: own state machine (coil / draw / watch / notice), air trails
     creatures.js          the congregation: wander / gather / chant / procession / bow, startle, shyness
     sword.js              sword in stone: proximity tremble, resisting pull, light burst, sparks
     skyEye.js             the eye in the sky: sleep / opening / wander / stare
     photoCube.js          self-twisting 3x3x3 photo cube (layer turns, unwind-to-solved, photo wipes)
   player/                 pointer-lock FPS controller, collision world (ground providers + cylinders)
-  audio/audio.js          procedural WebAudio: drone, wind, spatial formant chant, pencil scratch, heartbeat,
+  audio/audio.js          procedural WebAudio: drone, wind, spatial formant chant, heartbeat,
                           groans, sword strain/burst, whoosh, gulp. Starts on the first click.
   transitions/            swallow(): mouth -> gullet ride -> spat out above the stairs.
                           fold(): through the door, carried up around the hub, back to the start.
@@ -676,7 +675,7 @@ Presets live in `src/core/quality.js`.
 
 `window.__keatland` offers `teleport(x,y,z,yaw,pitch)`, `look`, `advance(seconds)` (deterministic
 fast-forward), `pause`, `renderOnce`, `setPhase('gather'|'chant'|'procession'|'bow'|'wander')`,
-`pencilState`, `swordPull`, `swallow`, `fold`, `eyeWake`, `portal()`, `portalBack()`, `realm`, `photoCube`,
+`swordPull`, `swallow`, `fold`, `eyeWake`, `portal()`, `portalBack()`, `realm`, `photoCube`,
 `gallery`, `aimed()`, `freeCam`, `state`, `fps`, `info()`.
 
 To take verification screenshots, run a static server on `dist/` (port 4180), then

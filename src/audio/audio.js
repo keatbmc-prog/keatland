@@ -1,6 +1,6 @@
 // Procedural ambient audio (WebAudio, no samples): a breathing drone, the heart's thump, wind in
-// the void, the congregation's chant (spatialised at the altar), the pencil's scratching (follows
-// its tip), distant groans, and one-shots for the sword and the transitions.
+// the void, the congregation's chant (spatialised at the altar), an optional scratch (silent unless
+// a tip/draw intensity is passed), distant groans, and one-shots for the sword and the transitions.
 import { L } from '../world/layout.js';
 
 export class AudioEngine {
@@ -207,7 +207,7 @@ export class AudioEngine {
     o.connect(g).connect(this.bus); o.start(t); o.stop(t + 0.8);
   }
 
-  /** per-frame: listener follows the camera, chant follows the ritual, scratch follows the pencil */
+  /** per-frame: listener follows the camera, chant follows the ritual, scratch follows pencilTip when provided */
   update(camera, { ritual = 0, pencilTip, pencilDraw = 0, below = false, quiet = false } = {}) {
     if (!this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime, Lr = ctx.listener;

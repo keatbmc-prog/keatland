@@ -34,7 +34,7 @@ export const PASSAGES = [
 // air only (no floor): the abyss beyond the balcony, the chasm under the bridge, the throat's chamber,
 // the shaft you fell down, the chimney over the ceremony
 const AIR = [
-  { kind: 'ell', c: [-44, 6, 1], r: [20, 32, 17] },                       // the abyss (the pencil lives here)
+  { kind: 'ell', c: [-44, 6, 1], r: [20, 32, 17] },                       // the abyss beyond the balcony
   { kind: 'cap', a: [-19, 1, 1], b: [-27, 1, 1], r: 4.2 },                  // the balcony window opening
   { kind: 'ell', c: [0, -6, -38.5], r: [8, 22, 13.5] },                    // the chasm under the bridge
   { kind: 'ell', c: [0, 4, -55], r: [7.5, 7.5, 6.5] },                     // the throat chamber
@@ -179,6 +179,6 @@ export const SPOTS = {
   leaf: { x: 15.4, z: -13.1, toward: [9.5, -6.5] },
   log: { x: -9.6, z: 22.3, toward: [-4, 23.4] },       // the log's mouth; it runs back into the pocket
   heart: [-14, 10.6, -11.2],
-  pencilBase: [-46, -22, 3], abyss: [-44, 6, 1], balconyEdgeX: -21,
+  abyss: [-44, 6, 1], balconyEdgeX: -21,
   bounds: { x0: -66, x1: 26, y0: -30, y1: 40, z0: -64, z1: 32 },
 };

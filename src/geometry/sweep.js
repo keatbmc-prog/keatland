@@ -1,5 +1,5 @@
 // Core procedural primitive: sweep a (noisy, variable-radius) ring along any curve.
-// Used for ribs, tendrils, pillars, sinew strands, tunnels and the pencil's body.
+// Used for ribs, tendrils, pillars, sinew strands and tunnels.
 import * as THREE from 'three';
 import { fbm3, noise3 } from '../core/noise.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';

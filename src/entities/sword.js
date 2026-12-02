@@ -1,7 +1,7 @@
 // The sword in the stone. It notices you (runes and the pommel-eye wake as you approach), and when
 // you try to pull it (E) it resists: it trembles, rises a hand's breadth, then slams back with a
 // burst of light and sparks. The whole hub reacts: the heart races, the congregation startles, the
-// sky-eye opens, the pencil flinches. On the third attempt the stone answers in writing.
+// sky-eye opens. On the third attempt the stone answers in writing.
 import * as THREE from 'three';
 import { blobGeometry, sweepGeometry } from '../geometry/sweep.js';
 import { merge } from '../geometry/generators.js';
