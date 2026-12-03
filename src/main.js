@@ -49,6 +49,7 @@ import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
+import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 
 const status = document.getElementById('enter-status');
 const enterEl = document.getElementById('enter');
@@ -78,6 +79,7 @@ async function boot() {
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   setMaxAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  diag.setContext({ renderer, quality });
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x06070b, 0.015, 0); // near = density, far = time (see render/fog.js)
@@ -189,6 +191,7 @@ async function boot() {
     else if (!on && expHeld !== null) { renderer.toneMappingExposure = expHeld; expHeld = null; }
   };
   const setRealm = (r, { build = true } = {}) => {
+    diag.noteTransition(realm, r); // (two numbers per realm change, for the leak check)
     holdExp(false); // (before any realm saves the renderer's settings)
     if (r === 'hub' && build && !cavern.done) cavern.finish(); // (normally long since grown, during the cemetery)
     realm = r; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery';
@@ -569,8 +572,9 @@ async function boot() {
   // adaptive resolution (phones): step the render scale down while frames stay slower than ~33 ms,
   // and back up when there is headroom
   const ad = { acc: 0, n: 0, good: 0 };
+  let prLock = false; // the diagnostics resolution slider holds the render scale while it is in use
   function adapt(rawDt) {
-    if (!quality.adaptive || document.hidden || rawDt > 0.25) return;
+    if (!quality.adaptive || prLock || document.hidden || rawDt > 0.25) return;
     ad.acc += rawDt; ad.n++;
     if (ad.acc < 1.5) return;
     const avg = ad.acc / ad.n; ad.acc = 0; ad.n = 0;
@@ -587,12 +591,79 @@ async function boot() {
     requestAnimationFrame(frame);
     clock.update(); const raw = clock.getDelta(), dt = Math.min(0.05, raw);
     if (paused) return;
+    if (diag.on) diag.impl.frameStart(raw);
     simulate(dt);
+    if (diag.on) diag.impl.preRender();
     renderer.info.reset();
     post.render(simTime);
     toadNav.render();
+    if (diag.on) diag.impl.postRender();
     adapt(raw);
     fpsS.frames++; const now = performance.now(); if (!fpsS.t0) fpsS.t0 = now; if (now - fpsS.t0 > 1000) { fpsS.fps = fpsS.frames * 1000 / (now - fpsS.t0); fpsS.frames = 0; fpsS.t0 = now; }
+  }
+  // --- performance diagnostics (src/diagnostics/): what each environment holds, what ticks every frame,
+  // and the systems its test toggles can pause. Nothing here runs per frame until the overlay is opened.
+  {
+    const rootOf = (o) => o?.root ?? o?.group ?? o?.mesh ?? null;
+    diag.setContext({
+      scene, camera, post, collision, realm: () => realm, navRenderer: toadNav.renderer,
+      resolution: { get: () => pr, max: () => prMax, set: (v) => { pr = v; renderer.setPixelRatio(pr); post.setSize(innerWidth, innerHeight, pr); }, lock: (b) => { prLock = b; }, adaptive: !!quality.adaptive },
+    });
+    const env = (id, roots, loaded, label) => diag.registerEnvironment({ id, label: label ?? id, roots, loaded, active: () => realm === id });
+    env('cemetery', () => [cemetery?.root], () => !!cemetery);
+    env('hub', () => hubRealm, () => true, 'hub (the cave + the place below)');
+    env('gallery', () => [gallery?.root], () => !!gallery);
+    env('jungle', () => [jungle?.root, swarm?.mesh], () => !!jungle);
+    env('story', () => [story?.root], () => !!story);
+    env('works', () => [works?.root], () => !!works);
+    env('encounters', () => [enc?.root], () => !!enc);
+    const sys = (id, envId, category, target, root = () => rootOf(target())) => diag.registerSystem({ id, env: envId, category, target, root });
+    // the world's own animation (pausing these freezes the scenery, not you)
+    sys('heart', 'hub', 'environment', () => heart, () => heart.group);
+    sys('cavern', 'hub', 'environment', () => (cavern.done ? cavern.result : null), () => cavernHolder);
+    sys('below', 'hub', 'environment', () => below);
+    sys('photoCube', 'hub', 'environment', () => photoCube);
+    sys('cubeShrine', 'hub', 'environment', () => shrine);
+    sys('leafPortal', 'hub', 'environment', () => hubPortal);
+    sys('motorsEntrance', 'hub', 'environment', () => entrance);
+    sys('mossLog', 'hub', 'environment', () => hubLog);
+    sys('pencilTentacle', 'hub', 'environment', () => pencil, () => pencil.mesh);
+    sys('sword', 'hub', 'environment', () => sword, () => sword.group);
+    sys('skyEye', 'hub', 'environment', () => eye, () => eye.group);
+    sys('whispers', 'hub', 'environment', () => whispers);
+    sys('cemetery', 'cemetery', 'environment', () => cemetery);
+    sys('gallery', 'gallery', 'environment', () => gallery);
+    sys('jungle', 'jungle', 'environment', () => jungle);
+    sys('story', 'story', 'environment', () => story);
+    sys('storyStyle', 'story', 'environment', () => storyStyle, () => story?.root);
+    sys('works', 'works', 'environment', () => works);
+    sys('encounters', 'encounters', 'environment', () => enc);
+    // characters (procedural rigs: Keatland has no AnimationMixers)
+    sys('congregation', 'hub', 'character', () => flock, () => flock.creatures[0]?.root.parent ?? null);
+    sys('stalker', 'jungle', 'character', () => stalker, () => stalker?.group);
+    sys('moss', 'story', 'character', () => story?.exterior.moss, () => story?.exterior.moss.group);
+    sys('keatenReception', 'story', 'character', () => story?.reception.keaten, () => story?.reception.keaten.group);
+    sys('keatenBackrooms', 'story', 'character', () => story?.back.keaten, () => story?.back.keaten.group);
+    sys('dale', 'story', 'character', () => story?.dale.fig, () => story?.dale.fig.group);
+    for (const who of ['keaten', 'dale', 'worker']) sys('works:' + who, 'works', 'character', () => works?.cast?.[who]?.fig ?? null, () => works?.cast?.[who]?.fig?.group ?? null);
+    // you, the sound and the nav row (never paused by the test toggles; timed only)
+    sys('player', null, 'core', () => player, () => null); sys('fpBody', null, 'core', () => fp, () => null); sys('transitions', null, 'core', () => transitions, () => null);
+    sys('audio', null, 'audio', () => audio, () => null); sys('music', null, 'audio', () => music, () => null); sys('caveAudio', null, 'audio', () => caveAudio, () => null);
+    sys('jungleAudio', null, 'audio', () => jAudio, () => null); sys('voice', null, 'audio', () => voice, () => null); sys('toadNav', null, 'ui', () => toadNav, () => null);
+    const figs = (list) => list.filter((c) => c && c.obj);
+    diag.registerCharacters('hub', () => flock.creatures.map((c) => ({ name: c.name, obj: c.root })));
+    diag.registerCharacters('jungle', () => figs([{ name: 'stalker', obj: stalker?.group }]));
+    diag.registerCharacters('story', () => (story ? figs([{ name: 'moss', obj: story.exterior.moss.group }, { name: 'keaten (reception)', obj: story.reception.keaten.group }, { name: 'keaten (backrooms)', obj: story.back.keaten.group }, { name: 'dale', obj: story.dale.fig.group }]) : []));
+    diag.registerCharacters('works', () => (works?.cast ? figs(['keaten', 'dale', 'worker'].map((w) => ({ name: w, obj: works.cast[w]?.fig?.group }))) : []));
+    diag.registerCharacters('encounters', () => (enc?.crits ?? []).map((c, i) => ({ name: c.e?.name ?? c.e?.id ?? 'critter ' + i, obj: c.mesh })));
+    diag.registerParticles(() => [swarm?.mesh]);
+    diag.registerAtmosphere(() => [sky, story?.sky, cemetery?.sky]);
+    diag.registerTimeUniform(U.time);
+    diag.registerToggle({ id: 'physics', label: 'physics / collision updates', available: () => true,
+      note: 'moving colliders (the congregation) stop being collided with; static floors and walls stay, or you would fall out of the world',
+      snapshot: () => collision.dynamic, apply: () => { collision.dynamic = []; }, restore: (s) => { collision.dynamic = s; } });
+    diag.registerCounter('collision', () => ({ grounds: collision.grounds.length, obstacles: collision.obstacles.length, walls: collision.walls.length, dynamicProviders: collision.dynamic.length, dynamicBodies: collision.dynamic.reduce((n, d) => n + (d()?.length ?? 0), 0) }));
+    diag.install({ touch: touchMode });
   }
   frame();
 
@@ -651,7 +722,7 @@ async function boot() {
     toadNav, toadGo,
     get collision() { return collision; },
     post,
-    scene, camera, renderer,
+    scene, camera, renderer, diag,
   };
 }
 
