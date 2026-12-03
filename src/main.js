@@ -627,7 +627,6 @@ async function boot() {
     sys('leafPortal', 'hub', 'environment', () => hubPortal);
     sys('motorsEntrance', 'hub', 'environment', () => entrance);
     sys('mossLog', 'hub', 'environment', () => hubLog);
-    sys('pencilTentacle', 'hub', 'environment', () => pencil, () => pencil.mesh);
     sys('sword', 'hub', 'environment', () => sword, () => sword.group);
     sys('skyEye', 'hub', 'environment', () => eye, () => eye.group);
     sys('whispers', 'hub', 'environment', () => whispers);
