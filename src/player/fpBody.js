@@ -277,6 +277,7 @@ export class FirstPersonBody {
     this.nudge = 0; this._camQ = new THREE.Quaternion(); this._nudged = null;
     this.lag = new THREE.Vector2(); this.prevYaw = null; this.prevPitch = 0; this.step = 0;
     this.hidden = false; this.realmStyle = '';
+    this.grip = 0; this._grip = 0; // 0..1: holding something (src/physics/): the fingers close round it
   }
 
   /**
@@ -439,11 +440,12 @@ export class FirstPersonBody {
     // the wrist and the fingers: relaxed curl and a slow idle flex; the poke (index out, the rest curled
     // into the palm, thumb over them) and the slap (straight, slightly spread, thumb alongside)
     const wrist = H.bones[1]; wrist.rotation.set(-0.12 + Math.sin(t * 1.1) * 0.03 - wristP * 0.6 + wR, 0.06 + wY, 0);
+    this._grip += (this.grip - this._grip) * Math.min(1, dt * 10); const gr = this._grip;
     const relax = (this.camera.aspect < 1 ? 0.24 : 0.42) + Math.sin(t * 0.9) * 0.04; // portrait: a looser, more open hand reads better end-on
     H.fb.forEach(([k, m, d2], i) => {
       const base = relax + i * 0.06;
       const pokeC = i === 0 ? -0.04 : 1.25 + i * 0.05; // the index straight, the others in a soft fist
-      let c = THREE.MathUtils.lerp(base, pokeC, poke); c = THREE.MathUtils.lerp(c, -0.06, flat) + fl;
+      let c = THREE.MathUtils.lerp(base, pokeC, poke); c = THREE.MathUtils.lerp(c, -0.06, flat) + fl; c = THREE.MathUtils.lerp(c, 0.95 + i * 0.06, gr * (1 - flat));
       const mid = i === 0 ? 1.15 : THREE.MathUtils.lerp(1.15, 1.5, poke), dist = i === 0 ? 0.9 : THREE.MathUtils.lerp(0.9, 1.1, poke);
       H.bones[k].rotation.set(-c, 0, (i - 1.5) * 0.04 * (1 + flat * 1.5 + splay) - (i === 0 ? 0.05 * poke : 0)); H.bones[m].rotation.x = -c * mid; H.bones[d2].rotation.x = -c * dist;
     });

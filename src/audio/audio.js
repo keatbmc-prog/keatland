@@ -171,6 +171,17 @@ export class AudioEngine {
     const og = ctx.createGain(); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime((slap ? 0.14 : 0.04) * gain, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0005, t + (slap ? 0.12 : 0.05));
     o.connect(og).connect(this.master); o.start(t); o.stop(t + 0.14);
   }
+  /** something set down, dropped or knocked over (src/physics/): a dull knock, lower for heavier things */
+  thud(gain = 1, mass = 1) {
+    if (!this.ctx || gain < 0.02) return;
+    const ctx = this.ctx, t = ctx.currentTime, f = 140 / Math.sqrt(Math.max(0.3, mass));
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.12);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.16 * gain, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0005, t + 0.16);
+    o.connect(og).connect(this.master); o.start(t); o.stop(t + 0.18);
+    const n = ctx.createBufferSource(); n.buffer = this.noiseBuf; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(0.07 * gain, t + 0.003); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
+    n.connect(lp).connect(ng).connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.09);
+  }
   /** a short, low, breathy grunt ("hnh"): a throaty saw through two formants with a puff of breath; never cartoony */
   grunt(gain = 1, pitch = 1) {
     if (!this.ctx) return;
