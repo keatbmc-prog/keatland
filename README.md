@@ -23,9 +23,12 @@ manifest are fetched.
 | Mouse | look |
 | W A S D / arrows | move |
 | Shift | run |
+| Space | jump (hold: jump again on landing) |
+| C (hold) | crouch (low rock crouches you, and lower rock drops you to a crawl, by itself) |
+| push into it | climb onto anything whose top you can reach (mantle); squeeze through a gap a little too narrow |
 | E | pull the sword; enter the photo cube; in the gallery, open the photo you are looking at (also left click) or return through the small cube; get into the stolen car; in the story realm: the valet lectern or the EXIT door (back to the hub), try the FREEDOMLAND door, knock on the Catecholamine Works |
 | Esc | release the pointer |
-| Touch (basic) | drag on the left half of the screen to move, on the right half to look |
+| Touch (basic) | drag on the left half of the screen to move, on the right half to look; on the look side a quick flick up jumps (or stands you up), a flick down toggles crouch |
 
 Things to try: walk a dozen steps across the cemetery; once underground, walk into the little
 amphitheater while they chant; pull the sword on its ledge; walk over the bridge into the throat; at the
@@ -576,6 +579,18 @@ story realm uses, with a realm-tinted rim.
 - Phones: in portrait the forearm rises from below centre and in landscape it sits left of the interact
   ring, so the ring is never covered.
 - Test: `node tools/test-fp-body.mjs [desktop|mobile|land] [outDir] [url]` (fp01 to fp06 screenshots).
+
+## Physical freedom (FUN:move)
+
+`src/fun/move/controller.js` (delegated to by `src/player/player.js`): jump, crouch, automatic crouch and
+crawl under low rock (`caveCeiling` in `src/world/cavern/plan.js`), mantle (push within 45 degrees of the
+view into a top 0.3-1.3 m above your feet, 1.9 m mid-air), squeeze (keep pushing into a gap: radius 0.45 ->
+0.28). The cave's ground for a moving body (`caveGround`) adds the floor tucked under the walls wherever the
+body fits, and flat tops of the rock itself. Anything in the CollisionWorld with `top` (and optional `bottom`,
+`standR`, `id`) can be stood on: stalagmites, rubble, the landing bench, the altar, the standing stones, the
+car, the mossy log, and any dynamic body. `Player.state` / `onStateChange` / `onLand` / `onTeleport` and
+`collision.clearanceAbove / getSurfaceUnder / canStandAt` are the shared hooks. Test:
+`node tools/test-fun-move.mjs` (headless, ~1 s). Screenshots: `node tools/shoot-movement.mjs desktop|mobile <dir> <url>`.
 
 ## Phones and tablets
 

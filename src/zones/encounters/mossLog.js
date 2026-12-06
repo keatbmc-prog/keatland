@@ -70,7 +70,7 @@ export function buildMossLog({ parent, base, facing = 0, ground = () => base.y, 
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(radius * 1.9, radius * 1.9), new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   glow.position.copy(axis.getPointAt(0.55)); g.add(shell, innerM, mossM, funM, glow);
   // collision: the shell is solid except the mouth you crawl into
-  if (collision) for (let z = -1.6; z > -length; z -= 1.1) { const w = base.clone().addScaledVector(front, z); collision.addObstacle({ x: w.x, z: w.z, r: radius * 1.05 }); }
+  if (collision) for (let z = -1.6; z > -length; z -= 1.1) { const w = base.clone().addScaledVector(front, z); collision.addObstacle({ x: w.x, z: w.z, r: radius * 1.05, top: base.y + radius * 1.82, kind: 'log' }); } // FUN:move: walk along its back
   const center = base.clone();
   return {
     group: g, center, front, axis, glow, length, radius,

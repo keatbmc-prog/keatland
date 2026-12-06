@@ -21,8 +21,8 @@ export function createFun(ctx) {
   return {
     move, physics, discover, escape,
     inCavern: () => !!ctx.inCavern?.(),
-    // escape.triggersOK, once implemented, returns false while glitched so portal XZ triggers stay inert
-    triggersOK() { return escape.triggersOK ? !!escape.triggersOK() : true; },
+    // every lane can veto: move (airborne / perched / mantle / oob), escape (glitched)
+    triggersOK() { for (const l of lanes) if (l.triggersOK && !l.triggersOK()) return false; return true; },
     pre(dt) { for (const l of lanes) l.pre?.(dt); },
     post(dt) { for (const l of lanes) l.post?.(dt); },
     onRealm(r) { for (const l of lanes) l.onRealm?.(r); for (const cb of realmCbs) cb(r); },

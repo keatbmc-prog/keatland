@@ -67,7 +67,7 @@ export class Sword {
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       g.translate(x, (hubFloor(base.x + x, base.z + z) ?? 0) - base.y + 0.8, z);
       men.push(g);
-      collision.addObstacle({ x: base.x + x, z: base.z + z, r: 0.55 });
+      collision.addObstacle({ x: base.x + x, z: base.z + z, r: 0.55, standR: 0.4, top: (hubFloor(base.x + x, base.z + z) ?? base.y) + 0.8 + (2.2 + (i % 3) * 0.6) / 2, kind: 'standing-stone' }); // FUN:move: climbable
     }
     this.menMat = organicMaterial({ color: 0x3a3836, color2: 0x141312, veinColor: 0x7fe6ff, veinAmount: 0.25, veinScale: 2.5, breath: 0, roughness: 0.9, emissive: 0xffffff, emissiveMap: T.runes, emissiveIntensity: 0.0, colorScale: 0.4 });
     const menMesh = new THREE.Mesh(merge(men), this.menMat); menMesh.castShadow = true; menMesh.receiveShadow = true; this.group.add(menMesh);

@@ -166,6 +166,60 @@ export function caveFloor(x, z) {
   if (caveSDF(x, h + 1.1, z) > -0.55) return null;
   return h;
 }
+// ---------------------------------------------------------------- FUN:move: physical freedom (mission 01)
+// The walkable floor above is the "intended" one. caveGround() adds, for a body that asks for it, the rest
+// of the rock: the floor tucked under the walls where a slimmer or lower body still fits (squeezing,
+// crouching, crawling), and the top of any lump, shelf or bulge of the shell itself that is flat enough to
+// stand on. caveCeiling() finds the rock overhead (auto-crouch, crawl, head bonks, room over a ledge).
+// Both stay inside the cave's footprint and its height band, so the other realms are never touched.
+const SHELL_SLOPE = 0.62;                  // the surface normal's y must be at least this (about 52 degrees)
+const inCave = (x, z, y) => y > -6 && y < 24 && floorRaw(x, z, 1.6) !== null;
+/** does a body (r = radius, h = the lowest height it may take) fit standing at (x, h0, z)? */
+export function bodyFits(x, h0, z, body) {
+  const r = body.r, H = body.h;
+  if (caveSDF(x, h0 + H * 0.5, z) > -(r + 0.05)) return false;   // the body's middle
+  if (caveSDF(x, h0 + 0.22, z) > -r * 0.6) return false;         // the feet
+  return caveSDF(x, h0 + H - 0.05, z) < -0.06;                    // the head
+}
+/** the highest air-over-rock surface at (x, z) between minY and maxY, or null */
+export function shellTop(x, z, maxY, minY) {
+  const dy = 0.15;
+  let air = caveSDF(x, maxY, z) < 0;
+  for (let y = maxY - dy; y >= minY; y -= dy) {
+    const a = caveSDF(x, y, z) < 0;
+    if (air && !a) { let lo = y, hi = y + dy; for (let k = 0; k < 4; k++) { const m = (lo + hi) / 2; if (caveSDF(x, m, z) < 0) hi = m; else lo = m; } return hi; }
+    air = a;
+  }
+  return null;
+}
+function shellFlat(x, y, z) {
+  const e = 0.12, gx = caveSDF(x + e, y, z) - caveSDF(x - e, y, z), gy = caveSDF(x, y + e, z) - caveSDF(x, y - e, z), gz = caveSDF(x, y, z + e) - caveSDF(x, y, z - e);
+  return -gy / (Math.hypot(gx, gy, gz) || 1) > SHELL_SLOPE; // (the field grows into the rock: up is -grad)
+}
+/**
+ * The cave's ground for a moving body: the intended floor wherever it exists, else (when the caller passes
+ * maxY and a body) the tucked floor or the shell's own surfaces, if the body fits there. Called as a
+ * CollisionWorld ground provider g(x, z, maxY, body); with only (x, z) it is exactly caveFloor().
+ */
+export function caveGround(x, z, maxY, body) {
+  const h0 = caveFloor(x, z);
+  if (h0 !== null || maxY === undefined || !body || !inCave(x, z, maxY)) return h0;
+  let best = null;
+  const hr = floorRaw(x, z, 0.9);
+  if (hr !== null && hr <= maxY && bodyFits(x, hr, z, body)) best = hr;
+  const lo = Math.max(maxY - 2.6, (hr ?? floorRaw(x, z, 1.6)) + 0.12);
+  if (maxY > lo) {
+    const ys = shellTop(x, z, maxY, lo);
+    if (ys !== null && (best === null || ys > best) && shellFlat(x, ys, z) && bodyFits(x, ys, z, body)) best = ys;
+  }
+  return best;
+}
+/** the rock overhead: absolute y of the first rock above (x, yFrom, z) within maxH, Infinity if none, null outside the cave */
+export function caveCeiling(x, z, yFrom, maxH = 3) {
+  if (!inCave(x, z, yFrom)) return null;
+  for (let s = 0.3; s < maxH; s += 0.12) if (caveSDF(x, yFrom + s, z) > -0.08) return yFrom + s;
+  return Infinity;
+}
 export function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
 // ---------------------------------------------------------------- where things are
