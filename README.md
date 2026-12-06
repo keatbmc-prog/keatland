@@ -747,3 +747,24 @@ down, kick the pebble; stack crates and step up onto them. Moved things stay put
 The toy physics is `src/fun/physics/grabbable.js` (boxes, gravity, stacking, toppling, sleeping, an active-body
 cap); the API is documented in `/workspace/keatland-missions/grabbable-api.md`. Headless test:
 `node tools/test-grabbable.mjs`; in the page: `node tools/test-props.mjs [url] [shotDir]`.
+
+## Incidental oddities (`src/oddities/`)
+
+A few peculiar things are tucked into the cave's walls. They react to the hand (poke, slap, pat) and
+explain nothing, give nothing, open nothing. Each is a small factory registered in `src/oddities/index.js`
+and placed by config in `src/oddities/config.js` (a floor point, a direction to the wall, a height; the
+piece snaps to the rock with the cave's own distance field, `anchor.js`).
+
+| Oddity | Where | Poke | Slap | Pat |
+| --- | --- | --- | --- | --- |
+| eye | stair passage landing -> hall, west wall | squeezes shut, withdraws, sulks; poke the closed socket and it opens on you | slams shut, shudders, comes straight back with a tiny pupil | - |
+| hole | a rock against the landing grotto's back wall | usually holds the finger a moment (the hand tugs), then a pop | - | breathes out, slowly |
+| knocker | north passage toward the bridge, east wall | one tiny tick back | knocks back as many times (give or take one; sometimes much later) | - |
+| stool button | landing grotto, east wall | a stool drops out of the slot above | barely moves | - |
+
+Wiring: `src/fun/discover/index.js` (the fun skeleton's discover slot; no main.js edits). Dispensed stools go through
+`grabbable.js`, a thin adapter to `fun.physics` (`defineKind('stool')` + `spawn(kind, pos, impulse)`; physics owns the
+awake/total caps, the button adds a hard total of its own); without it a small fallback lets them fall, land, stack, stay
+for the session and be stood on, capped at 8 (4 on phones). Held pokes are a small, backward-compatible
+addition to `fpBody.reach()` targets (`onPoke`, `hold`, `onRelease`). Test: `node tools/test-oddities.mjs [url] [mobile]`;
+stills: `node tools/shoot-oddities.mjs [url] [outDir]`.

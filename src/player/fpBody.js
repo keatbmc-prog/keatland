@@ -294,6 +294,8 @@ export class FirstPersonBody {
     this.style = style === 'poke' || style === 'slap' ? style : Math.random() < 0.5 ? 'poke' : 'slap';
     // target: something that reacts to a slap { pat?: true (the hand pats it instead), onSlap?: () => void (called on the impact frame) }
     this.pat = this.style === 'slap' && !!target?.pat; this.onSlap = this.style === 'slap' ? target?.onSlap ?? null : null; this.onHit = target?.onHit ?? null; this.patAim = this.pat ? target?.at ?? null : null;
+    // a poke target may react on contact (onPoke) and hold the finger out for `hold` seconds (a little tug), then onRelease
+    const pk = this.style === 'poke'; this.onPoke = pk ? target?.onPoke ?? null : null; this.onRelease = pk ? target?.onRelease ?? null : null; this.holdLeft = pk ? Math.max(0, target?.hold ?? 0) : 0; this.holding = false;
     this.reachT = 0; this.reachKind = kind; this._hitDone = false; this.contact = contact;
     this.lastGesture = { kind, style: this.style, contact, pat: this.pat, n: (this.lastGesture?.n ?? 0) + 1 };
     return true;
@@ -301,7 +303,7 @@ export class FirstPersonBody {
   /** holding something (src/fun/physics): { grip: 0..1 curl, spread: 0..1 } or null; anchor is ignored (the rig is being rebuilt) */
   setHold(spec) { this.grip = spec?.grip ?? 0; this.spread = spec?.spread ?? 0; }
   /** the hand is still on its way out: a second press now is ignored */
-  get busyReaching() { return this.reachT >= 0 && this.reachT < 0.5; }
+  get busyReaching() { return this.reachT >= 0 && (this.reachT < 0.5 || this.holding); }
   get reaching() { return this.reachT >= 0 && this.reachT < 0.8; }
 
   /** per-realm look: a touch of warm fill in the dark hub, toon rims in the bright story realm */
@@ -334,7 +336,7 @@ export class FirstPersonBody {
     this.lag.multiplyScalar(Math.exp(-dt * 7));
 
     if (this.handRoot.visible) this.updateHand(dt, t, walk, run);
-    else if (this.reachT >= 0) { this.reachT = -1; } // tucked away: no gesture
+    else if (this.reachT >= 0) { this.reachT = -1; this.holding = false; this.holdLeft = 0; this.onRelease?.(); this.onRelease = null; } // tucked away: no gesture (a held finger lets go)
     if (this.bodyRoot.visible) this.updateBody(dt, t, walk, run, sp);
     this.cameraNudge(dt);
   }
@@ -368,8 +370,13 @@ export class FirstPersonBody {
     let poke = 0, flat = 0, fl = 0, splay = 0; // hand shapes: index out + fist, or an open flat palm
     const ax = nx * d * tv * a, ay = ny * d * tv; // the anchor (the view centre is at 0, 0)
     if (this.reachT >= 0) {
-      const G = GESTURES[this.pat ? 'pat' : this.style]; this.reachT += dt / G.dur; const k = this.reachT;
-      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); this.onHit?.(this.style); } } // thin air: no bump, no sound
+      const G = GESTURES[this.pat ? 'pat' : this.style];
+      // a held poke (something has the finger): the jab stays out at its peak until the hold runs out
+      this.holding = this.holdLeft > 0 && this._hitDone && this.reachT >= 0.5;
+      if (this.holding) { this.holdLeft -= dt; if (this.holdLeft <= 0) { this.holding = false; this.onRelease?.(); this.onRelease = null; } }
+      else this.reachT += dt / G.dur;
+      const k = this.reachT;
+      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); this.onPoke?.(); this.onHit?.(this.style); } } // thin air: no bump, no sound
       if (k >= 1) { this.reachT = -1; this._patJ = 0; }
       else if (this.pat) {
         // a slow, tender rest: the hand drifts in from below and the side, palm down, fingers relaxed
@@ -404,6 +411,7 @@ export class FirstPersonBody {
         const jab = keyed(k, [[0, 0], [0.14, -0.12], [0.42, 1], [0.56, 0.96], [1, 0]]);
         poke = keyed(k, [[0, 0], [0.16, 1], [0.78, 1], [1, 0]]);
         rx = -ax * 0.3 * jab; ry = -ay * 0.22 * jab + 0.012 * jab; rz = -0.1 * jab;
+        if (this.holding) { const tug = Math.sin(t * 23) * Math.sin(t * 7.3); rz += 0.012 + 0.01 * tug; rx += 0.004 * Math.sin(t * 17); } // pulling against it
         wristP = 0.1 * Math.max(0, jab); pRz = (portrait ? -0.55 : -0.22) * poke; wR = -0.06 * poke; // portrait: turned to show the finger in profile
       } else {
         // a hard forward palm slap: a quick cocked wind-up (hand drawn back and up, palm turned to the target),
