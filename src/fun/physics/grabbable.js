@@ -33,7 +33,8 @@ export class Body {
     this.ext = new THREE.Vector3(); // world AABB half extents
     this.center = new THREE.Vector3(); this.syncFromObject();
     this.home = { p: object.position.clone(), q: object.quaternion.clone() };
-    this.moved = false; this.tipS = null; this.holdQ = new THREE.Quaternion(); this.holdYaw = 0;
+    this.moved = false; this.removed = false; this.tipS = null; this.holdQ = new THREE.Quaternion(); this.holdYaw = 0;
+    this.mesh = this.obj = object; // aliases for Yardhand's adapter (src/oddities/grabbable.js)
   }
   syncFromObject() { this.center.copy(this.offset).applyQuaternion(this.object.quaternion).add(this.object.position); this.updateExt(); }
   syncToObject() { this.object.position.copy(this.offset).applyQuaternion(this.object.quaternion).negate().add(this.center); }
@@ -45,6 +46,7 @@ export class Body {
   get top() { return this.center.y + this.ext.y; }
   get held() { return this.state === 'held'; }
   get sleeping() { return this.state === 'sleep'; }
+  get rest() { return this.state === 'sleep'; } // Yardhand/test-oddities name
   /** footprint test (x, z) with a margin (negative = shrink) */
   covers(x, z, m = 0) { return Math.abs(x - this.center.x) <= this.ext.x + m && Math.abs(z - this.center.z) <= this.ext.z + m; }
 }
@@ -77,7 +79,7 @@ export class GrabbableWorld {
     object.userData.body = b;
     return b;
   }
-  remove(b) { if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; }
+  remove(b) { if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; b.object.parent?.remove(b.object); b.removed = true; }
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
   off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
   emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
@@ -149,21 +151,23 @@ export class GrabbableWorld {
   defineKind(name, k) { (this.kinds ||= {})[name] = k; }
   /** register an existing mesh (shape is taken from its bounding box; `grabbable` maps to `grab`) */
   registerBody({ mesh, mass = 1, grabbable = true, standable = true, id, tip, shape } = {}) {
-    const size = shape?.hx ? [shape.hx * 2, shape.hy * 2, shape.hz * 2] : shape?.r ? [shape.r * 2, shape.r * 2, shape.r * 2] : undefined;
-    return this.add(mesh, { mass, grab: grabbable, standable, id, tip, size });
+    const size = shape?.hx ? [shape.hx * 2, shape.hy * 2, shape.hz * 2] : shape?.h && shape?.r ? [shape.r * 2, shape.h, shape.r * 2] : shape?.r ? [shape.r * 2, shape.r * 2, shape.r * 2] : undefined;
+    // stools (and anything with feet at the mesh origin) pass shape.h; default box centre is mid-height
+    const center = shape?.center ?? (shape?.h ? [0, shape.hy ?? shape.h / 2, 0] : undefined);
+    return this.add(mesh, { mass, grab: grabbable, standable, id, tip, size, center });
   }
   /** create a body of a defined kind at `position` (a Vector3-like), optionally popped with `impulse` (m/s); the mesh is added to `parent` */
   spawn(kind, position, impulse = null, parent = null) {
     const k = this.kinds?.[kind]; if (!k) throw new Error('unknown kind ' + kind);
     const mesh = k.make(); mesh.position.copy(position); (parent ?? this.spawnParent)?.add(mesh); mesh.updateMatrixWorld(true);
     const b = this.registerBody({ mesh, mass: k.mass, grabbable: k.grabbable, standable: k.standable, tip: k.tip, shape: k.shape, id: k.persistId ? `${kind}:${++this._n}` : undefined });
-    this.wake(b); if (impulse) b.vel.copy(impulse);
+    this.wake(b); if (impulse) this.impulse(b, impulse); // impulse is Δp (kg·m/s); Yardhand passes velocity * mass
     // over the total cap: the oldest sleeping body of the same kind that nobody holds goes
     b.opts.kind = kind;
     if (this.bodies.length > this.maxTotal) { const old = this.bodies.find((o) => o !== b && o.sleeping && o.opts.kind); if (old) { old.object.parent?.remove(old.object); this.remove(old); } }
     return b;
   }
-  impulse(b, v) { if (!b || b.held) return; this.wake(b); this.wakeAbove(b); b.vel.add(v).clampLength(0, MAX_V); }
+  impulse(b, v) { if (!b || b.held) return; this.wake(b); this.wakeAbove(b); b.vel.addScaledVector(v, 1 / Math.max(0.2, b.mass)).clampLength(0, MAX_V); }
   counts() { const a = this.active; return { total: this.bodies.length, awake: a, sleeping: this.bodies.length - a }; }
   update(dt) { this.step(dt); }
   /** `{x, z, r, top, bottom, id}` per standable body, for collision.addDynamic(() => physics.colliders) (movement lane's y-aware resolve) */
