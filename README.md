@@ -695,3 +695,24 @@ Jungle: `K.jungleIn()`, `K.jungleOut()`, `K.jungle`, `K.stalker`, `K.stalkerStat
   public profile so they can be served locally, because Instagram blocks hotlinking.
 - Fonts: Permanent Marker, Special Elite (Apache 2.0), Rubik Wet Paint, Rye, Oswald, VT323, Caveat (OFL). See
   `public/fonts/FONTS-LICENSE.txt`. The four story fonts ship as Latin-subset .ttf.
+
+## Incidental oddities (`src/oddities/`)
+
+A few peculiar things are tucked into the cave's walls. They react to the hand (poke, slap, pat) and
+explain nothing, give nothing, open nothing. Each is a small factory registered in `src/oddities/index.js`
+and placed by config in `src/oddities/config.js` (a floor point, a direction to the wall, a height; the
+piece snaps to the rock with the cave's own distance field, `anchor.js`).
+
+| Oddity | Where | Poke | Slap | Pat |
+| --- | --- | --- | --- | --- |
+| eye | stair passage landing -> hall, west wall | squeezes shut, withdraws, sulks; poke the closed socket and it opens on you | slams shut, shudders, comes straight back with a tiny pupil | - |
+| hole | a rock against the landing grotto's back wall | usually holds the finger a moment (the hand tugs), then a pop | - | breathes out, slowly |
+| knocker | north passage toward the bridge, east wall | one tiny tick back | knocks back as many times (give or take one; sometimes much later) | - |
+| stool button | landing grotto, east wall | a stool drops out of the slot above | barely moves | - |
+
+Dispensed stools go through `grabbable.js`, a thin
+adapter to the grabbable physics (mission section 02): with a physics world it calls `spawn()` /
+`canSpawn()` and the physics owns the cap; without one a small fallback lets them fall, land, stack, stay
+for the session and be stood on, capped at 8 (4 on phones). Held pokes are a small, backward-compatible
+addition to `fpBody.reach()` targets (`onPoke`, `hold`, `onRelease`). Test: `node tools/test-oddities.mjs [url] [mobile]`;
+stills: `node tools/shoot-oddities.mjs [url] [outDir]`.

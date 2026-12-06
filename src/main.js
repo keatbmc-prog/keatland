@@ -49,6 +49,7 @@ import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
+import { buildOddities } from './oddities/index.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 
 const status = document.getElementById('enter-status');
@@ -155,6 +156,8 @@ async function boot() {
   const hubLog = buildMossLog({ parent: scene, base: ENC_LOG, facing: LOG_FACING, ground: hubFloor, collision, seed: 5, detail: quality.detail });
   const hubLogStand = hubLog.center.clone().addScaledVector(hubLog.front, 2.2); hubLogStand.y = hubFloor(hubLogStand.x, hubLogStand.z) ?? 0;
   let encManifest = null; const encManifestP = fetch('./encounters/manifest.json').then((r) => r.json()).then((m) => (encManifest = m)).catch((e) => { console.warn('encounters manifest', e); return null; });
+  // --- incidental oddities tucked into the cave's walls (src/oddities/): an eye, a hole, a knocker, a stool button
+  const oddities = buildOddities({ scene, quality, collision, getAudio: () => ctx.audio, physics: ctx.physics ?? null });
   const hubRealm = scene.children.filter((o) => !o.isLight && o !== sky);
   // --- the cemetery, where you arrive (dropped once you are underground)
   let cemetery = intro ? buildCemetery({ scene, quality, collision }) : null;
@@ -376,6 +379,8 @@ async function boot() {
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
     if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
+    const od = realm === 'hub' ? oddities.aim(camera) : null; // an oddity in reach: it decides how it is touched, and reacts
+    if (od) { fp.reach('', od.style, { contact: 'obstacle', target: od.target }); return; }
     const g = gestureAt(), rt = reactionAt();
     // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
     fp.reach('', rt ? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
@@ -479,6 +484,7 @@ async function boot() {
     if (!transitions.update(dt) && !window.__keatland?.freeCam) player.update(dt);
     heart.update(dt, t);
     if (cavern.done && realm === 'hub') cavern.result.update(dt, t);
+    if (realm === 'hub') oddities.update(dt, t, camera);
     below.update(dt, t);
     photoCube.update(dt, t); shrine.update(dt, t); gallery?.update(dt, t);
     hubPortal.update(dt, t);
@@ -718,7 +724,7 @@ async function boot() {
     revealWhispers() { whispers.revealAll(); },
     swordBase() { return sword.base.toArray(); },
     get fp() { return fp; },
-    toadNav, toadGo,
+    toadNav, toadGo, oddities,
     get collision() { return collision; },
     post,
     scene, camera, renderer, diag,
