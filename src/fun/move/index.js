@@ -5,7 +5,7 @@ import { caveCeiling } from '../../world/cavern/plan.js';
 import { diag } from '../../diagnostics/index.js';
 export { CAPSULE, MOVE } from './controller.js';
 
-export function initMove({ collision, player, spots }) {
+export function initMove({ collision, player, spots, realm }) {
   collision.addCeiling(caveCeiling); // low rock: auto-crouch, crawl, head bonks, room over a ledge (caveSDF)
   diag.registerCounter?.('funMove', () => {
     const P = player.position;
@@ -16,6 +16,10 @@ export function initMove({ collision, player, spots }) {
     onRealm() { player.ctl.reset(); },
     // portals stay inert while jumping, pulling up, perched on a prop, or outside the cave bounds
     triggersOK() {
+      // only the hub realm's cave-side portals need guarding: every other realm (gallery, jungle, story, works, woods, the
+      // place below the gullet, y < -60) lives far outside the cave bounds and must keep its own triggers and E actions
+      if (realm && realm() !== 'hub') return true;
+      if (player.position.y < -60) return true;
       const s = player.state;
       if (s === 'airborne' || s === 'mantle' || !player.grounded) return false;
       const P = player.position;

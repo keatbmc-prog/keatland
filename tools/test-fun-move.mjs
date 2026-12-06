@@ -84,7 +84,7 @@ const hold = (P, code, on) => (on ? P.keys.add(code) : P.keys.delete(code));
   const logY = (hubFloor(SPOTS.log.x, SPOTS.log.z) ?? 0) + 1.2 * 1.82;
   C.addSolid({ x: SPOTS.car.x, z: SPOTS.car.z, r: 1.05, top: carY, kind: 'car' });
   C.addSolid({ x: SPOTS.log.x, z: SPOTS.log.z, r: 1.2 * 1.05, top: logY, kind: 'log' });
-  const move = initMove({ collision: C, player: P, spots: SPOTS });
+  let realmNow = 'hub'; const move = initMove({ collision: C, player: P, spots: SPOTS, realm: () => realmNow });
   P.teleport(new THREE.Vector3(0, 4, 0), 0);
   ok(P.grounded && P.state === 'walk' && move.triggersOK(), 'triggersOK on the cave floor', P.state);
   P.jump(); run(P, 0.15);
@@ -99,7 +99,10 @@ const hold = (P, code, on) => (on ? P.keys.add(code) : P.keys.delete(code));
     "standing on the log's back does not fire a portal", `y=${P.position.y.toFixed(2)} state=${P.state} ok=${move.triggersOK()}`);
   P.teleport(new THREE.Vector3(0, 4, 0), 0);
   P.position.set(SPOTS.bounds.x1 + 2, 0, 0); P.grounded = true; P.ctl.setState('walk');
-  ok(!move.triggersOK(), 'triggersOK false out of bounds'); }
+  ok(!move.triggersOK(), 'triggersOK false out of bounds');
+  // other realms (gallery/story/woods at x,z in the hundreds) and the place below must keep their own triggers + E actions
+  realmNow = 'encounters'; ok(move.triggersOK(), 'triggersOK true in another realm (outside the cave bounds)'); realmNow = 'hub';
+  P.position.set(70, -128, -168); ok(move.triggersOK(), 'triggersOK true in the place below the gullet'); }
 
 // 11. crawl / mantle room in the cave comes from caveSDF (not a 2.5D floor test)
 { const { C, P } = mk((C) => { C.addGround(hubFloor); C.addCeiling(caveCeiling); });
