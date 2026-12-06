@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonify } from '../story/style/toon.js';
+import { buildHandSurface, handBoneSpec, fingerBones, THUMB_BONES, SKIN as HAND_SKIN } from './handMesh.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** piecewise ease between keys [[k, v], ...] (k ascending): smoothstep within each span */
@@ -66,7 +67,7 @@ function slapPose(t) {
   const r = Math.min(1, (a - hold) / recover);
   return { w: 1 - (1 - Math.pow(1 - r, 2)), h: 1, flick: 0 }; // quick off the target, easing into rest
 }
-const SKIN = new THREE.Color(0xe8a070), SHIRT = new THREE.Color(0x8fb83a), SLEEVE = new THREE.Color(0x7aa830), PANTS = new THREE.Color(0x3a5590), SHOE = new THREE.Color(0xc43c5c), SHOE_TONGUE = new THREE.Color(0xf0d8c8), SHOE_COLLAR = new THREE.Color(0x2c0c24), SOLE = new THREE.Color(0xefe4cc), BELT = new THREE.Color(0x2a1e14), NAIL = new THREE.Color(0xf2c2a0);
+const SKIN = HAND_SKIN.clone(), SHIRT = new THREE.Color(0x8fb83a), SLEEVE = new THREE.Color(0x7aa830), PANTS = new THREE.Color(0x3a5590), SHOE = new THREE.Color(0xc43c5c), SHOE_TONGUE = new THREE.Color(0xf0d8c8), SHOE_COLLAR = new THREE.Color(0x2c0c24), SOLE = new THREE.Color(0xefe4cc), BELT = new THREE.Color(0x2a1e14), NAIL = new THREE.Color(0xf2c2a0);
 
 /** a part: geometry (already in bind-pose model space), the bone it rides, a colour (or a colour fn of position) */
 function rigidSkinned(parts, bones, material) {
@@ -115,11 +116,6 @@ function limb(a, b, r0, r1, { seg = 12, rings = 8, bulge = 0.08, flat = 1 } = {}
   g.applyQuaternion(q); g.translate(a.x, a.y, a.z); return g;
 }
 const ball = (p, r, sx = 1, sy = 1, sz = 1, seg = 12) => { const g = new THREE.SphereGeometry(r, seg, Math.max(6, seg * 0.7 | 0)); g.scale(sx, sy, sz); g.translate(p.x, p.y, p.z); return g; };
-function capsuleAlong(a, b, r, seg = 8) {
-  const L = a.distanceTo(b), g = new THREE.CapsuleGeometry(r, Math.max(0.001, L), 3, seg);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
-  const m = a.clone().add(b).multiplyScalar(0.5); g.translate(m.x, m.y, m.z); return g;
-}
 
 const CEIL = { value: 0.5 }; // the rig's brightness ceiling (kept under the realm's bloom threshold, see setRealm)
 function toonSkin() {
@@ -133,7 +129,7 @@ function toonSkin() {
         float klC = uKlCeil, klS = klM > klC ? (klC + (1.0 - exp(-(klM - klC) * 2.5)) * 0.1) / klM : 1.0;
         gl_FragColor.rgb *= klS; }`);
   };
-  return toonify(m, { rim: 0xffb08a, rimK: 0.22, rimP: 2.6, bands: 3, soft: 1.0, sat: 1.12, shade: 0x5a3a7a, shadeK: 0.3 });
+  return toonify(m, { rim: 0xf2c2ae, rimK: 0.22, rimP: 2.6, bands: 3, soft: 1.0, sat: 1.12, shade: 0x5a3a7a, shadeK: 0.3 });
 }
 
 /** a sculpted sneaker round the ankle point A (toe towards -Z): a cream rubber sole with a bevelled edge, a
@@ -163,51 +159,32 @@ function sneaker(A, side) {
 }
 
 // ------------------------------------------------------------------------------------------ the hand
+// One continuous skinned surface (src/player/handMesh.js: a quad cage subdivided twice, weights blended across
+// every joint), plus the rolled shirt sleeve riding the forearm bone, merged into a single mesh / draw call.
 // Arm space: wrist at the origin, fingers towards -Z, the elbow at +Z, palm facing -Y.
-const FINGERS = [ // x at the knuckle, lengths of the three phalanges, radius
-  { x: -0.026, L: [0.040, 0.026, 0.021], r: 0.0102 }, // index
-  { x: -0.0085, L: [0.044, 0.029, 0.022], r: 0.0105 }, // middle
-  { x: 0.009, L: [0.041, 0.027, 0.021], r: 0.0100 }, // ring
-  { x: 0.025, L: [0.032, 0.021, 0.018], r: 0.0090 }, // pinky
-];
-function buildHand() {
-  const spec = [['elbow', -1, V(0, 0.004, 0.30)], ['wrist', 0, V(0, 0, 0)]];
-  const fb = []; // per finger: [knuckle, middle, distal] bone indices
-  for (const f of FINGERS) {
-    const k = V(f.x, -0.002, -0.084 - Math.abs(f.x + 0.008) * 0.25);
-    const m = k.clone().add(V(0, 0, -f.L[0])), d = m.clone().add(V(0, 0, -f.L[1]));
-    const i = spec.length; spec.push(['k', 1, k], ['m', i, m], ['d', i + 1, d]); fb.push([i, i + 1, i + 2]);
-  }
-  const tDir = V(-0.42, -0.34, -0.84).normalize();
-  const t0 = V(-0.03, -0.012, -0.022), t1 = t0.clone().addScaledVector(tDir, 0.038), t2 = t1.clone().addScaledVector(tDir, 0.03);
-  const ti = spec.length; spec.push(['t0', 1, t0], ['t1', ti, t1], ['t2', ti + 1, t2]);
-  const bones = makeBones(spec);
-  const parts = [];
-  // forearm: tapered, a little flattened, with the shirt sleeve rolled up past the elbow
-  parts.push({ geo: limb(V(0, 0, 0.012), V(0, 0.004, 0.33), 0.029, 0.041, { seg: 18, rings: 10, bulge: 0.14, flat: 0.82 }), bone: 0, color: (p, c) => c.copy(SKIN).multiplyScalar(0.96 + p.z * 0.25) });
-  const roll = new THREE.TorusGeometry(0.047, 0.016, 10, 22); roll.scale(1, 0.86, 1); roll.translate(0, 0.004, 0.25); parts.push({ geo: roll, bone: 0, color: SLEEVE });
-  parts.push({ geo: limb(V(0, 0.004, 0.25), V(0, 0.006, 0.42), 0.05, 0.058, { seg: 16, rings: 4, bulge: 0.05, flat: 0.86 }), bone: 0, color: SHIRT });
-  // wrist and the curved palm (domed back of the hand, a fleshy heel and thumb pad)
-  parts.push({ geo: limb(V(0, 0.001, 0.035), V(0, 0.002, -0.07), 0.03, 0.046, { seg: 18, rings: 8, bulge: -0.06, flat: 0.5 }), bone: 1, color: SKIN });
-  parts.push({ geo: ball(V(0, 0.001, 0.014), 0.0315, 1, 0.79, 1.5, 16), bone: 1, color: SKIN }); // the wrist joint: covers the forearm's end when the hand bends
-  parts.push({ geo: ball(V(0, 0.002, -0.045), 0.05, 0.96, 0.36, 0.98, 18), bone: 1, color: SKIN });
-  parts.push({ geo: ball(V(0.008, -0.01, -0.03), 0.04, 0.95, 0.38, 0.8, 14), bone: 1, color: (p, c) => c.copy(SKIN).multiplyScalar(0.94) });
-  parts.push({ geo: ball(V(-0.03, -0.013, -0.028), 0.022, 1.0, 0.75, 1.3, 12), bone: 1, color: SKIN });
-  // fingers: tapered phalanges with round knuckles and little nails
-  FINGERS.forEach((f, i) => {
-    const [kb, mb, db] = fb[i]; const k = bones[kb].userData.mp, m = bones[mb].userData.mp, d = bones[db].userData.mp, tip = d.clone().add(V(0, 0, -f.L[2]));
-    parts.push({ geo: ball(k, f.r * 1.22, 1, 0.9, 1, 10), bone: 1, color: (p, c) => c.copy(SKIN).multiplyScalar(1.03) });
-    parts.push({ geo: capsuleAlong(k, m, f.r), bone: kb, color: SKIN });
-    parts.push({ geo: capsuleAlong(m, d, f.r * 0.93), bone: mb, color: SKIN });
-    parts.push({ geo: capsuleAlong(d, tip, f.r * 0.85), bone: db, color: SKIN });
-    parts.push({ geo: ball(tip.clone().add(V(0, f.r * 0.55, f.r * 0.6)), f.r * 0.7, 1, 0.35, 1.2, 8), bone: db, color: NAIL });
-  });
-  parts.push({ geo: capsuleAlong(t0, t1, 0.0125), bone: ti, color: SKIN });
-  parts.push({ geo: capsuleAlong(t1, t2, 0.0115), bone: ti + 1, color: SKIN });
-  parts.push({ geo: capsuleAlong(t2, t2.clone().addScaledVector(tDir, 0.024), 0.0105), bone: ti + 2, color: SKIN });
+/** a rigid, indexed part on one bone (the clothing over the arm) */
+function rigidPart(geo, bone, color) {
+  for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
+  const n = geo.attributes.position.count, col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { col.set([color.r, color.g, color.b], i * 3); si[i * 4] = bone; sw[i * 4] = 1; }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  return geo;
+}
+export function buildHand() {
+  const bones = makeBones(handBoneSpec());
+  const fb = [0, 1, 2, 3].map(fingerBones), ti = THUMB_BONES[0]; // per finger: [knuckle, middle, distal]; the thumb's first bone
+  const skin = buildHandSurface();
+  // the shirt sleeve, rolled up past the elbow (as before)
+  const roll = new THREE.TorusGeometry(0.047, 0.016, 10, 22); roll.scale(1, 0.86, 1); roll.translate(0, 0.004, 0.25);
+  const shirt = limb(V(0, 0.004, 0.25), V(0, 0.006, 0.42), 0.05, 0.058, { seg: 16, rings: 4, bulge: 0.05, flat: 0.86 });
+  const geo = mergeGeometries([skin, rigidPart(roll, 0, SLEEVE), rigidPart(shirt, 0, SHIRT)], false);
+  geo.userData.handStats = skin.userData.handStats; [skin, roll, shirt].forEach((g) => g.dispose());
   const mat = toonSkin();
   mat.transparent = true; mat.opacity = 1; // drawn after everything else (see FirstPersonBody)
-  const mesh = rigidSkinned(parts, bones, mat);
+  const mesh = new THREE.SkinnedMesh(geo, mat);
+  mesh.add(bones[0]); mesh.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones));
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
   return { mesh, bones, fb, ti, mat };
 }
 
@@ -312,7 +289,7 @@ export class FirstPersonBody {
     CEIL.value = story ? 0.7 : 0.5; // bloom thresholds: story 0.82, works 0.85, everywhere else 0.62
     for (const m of [this.hand.mat, this.body.mat]) {
       const u = m.userData.toon; if (!u) continue;
-      u.uRimK.value = (story ? 0.42 : 0.18) * (m === this.body.mat ? 0.4 : 1); u.uRim.value.set(story ? (r === 'works' ? 0x30e8ff : 0xff7ad8) : 0xffa070);
+      u.uRimK.value = (story ? 0.42 : 0.18) * (m === this.body.mat ? 0.4 : 1); u.uRim.value.set(story ? (r === 'works' ? 0x30e8ff : 0xff7ad8) : 0xf0b8a2);
       u.uSat.value = story ? 1.25 : 1.05; u.uShadeK.value = (story ? 0.35 : 0.2) * (m === this.body.mat ? 0.45 : 1); // less violet in the trousers' shadows
       m.emissive.set(story ? 0x000000 : 0x160a04);
     }
