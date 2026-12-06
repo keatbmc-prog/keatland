@@ -1,25 +1,30 @@
-// A thin adapter between the oddities and the grabbable physics (3diddy's lane, mission section 02).
-// The dispenser only ever calls spawn() / canSpawn(); everything else is the physics' business.
+// A thin adapter between the oddities and the grabbable physics (3diddy's lane, mission section 02;
+// API: /workspace/keatland-missions/grabbable-api.md, branch fun/physics). The dispenser only ever calls
+// canSpawn() / spawn(); everything else is the physics' business.
 //
-// When a physics world is passed in it is used as is. The contract assumed here (until the shared
-// interfaces doc settles it) is:
-//   physics.canSpawn?() -> boolean           (the global active-object cap)
-//   physics.spawn(object3D, { position, velocity, yaw, shape: { kind: 'cylinder', r, h }, mass, tag }) -> handle | null
-// A null handle means "no room": the dispenser just rattles, empty.
-//
-// Without one (main has no physics yet) a tiny fallback keeps the dispensed things honest: they fall,
-// land on the floor or on top of each other (so they stack), stay where they land for the session, and
-// can be stood on (each resting one adds a floor to the collision world). It has its own cap, and it does
-// not do grabbing or carrying.
+// With the physics world (`props`, passed as `physics`): each stool is `props.add(mesh, { id, mass, grab,
+// standable })`, then `props.wake(body)` and a little `body.vel` pop out of the slot. The physics owns the
+// awake-body cap (props.maxActive, settles the oldest); on top of that the dispenser keeps a hard total of
+// its own (8 desktop, 5 phone): at that many, canSpawn() is false and the button only rattles.
+// Without it (main has no physics yet) a tiny fallback keeps the stools honest: they fall, land on the
+// floor or on each other (so they stack), stay for the session, and can be stood on. Own cap, no grabbing.
 import * as THREE from 'three';
 
 export function createGrabbables({ scene, collision, ground, quality, physics = null }) {
-  if (physics?.spawn) {
+  if (physics?.add) {
+    const cap = quality?.mobile ? 5 : 8, bodies = []; let n = 0;
     return {
-      backend: 'physics',
-      get count() { return physics.count ?? 0; },
-      canSpawn: () => (physics.canSpawn ? !!physics.canSpawn() : true),
-      spawn: (obj, opts) => physics.spawn(obj, opts) ?? null,
+      backend: 'physics', cap, bodies,
+      get count() { return bodies.length; },
+      canSpawn: () => bodies.length < cap,
+      spawn(obj, { position, velocity, mass = 1 } = {}) {
+        if (bodies.length >= cap) return null;
+        obj.position.copy(position); scene.add(obj); obj.updateMatrixWorld(true);
+        const body = physics.add(obj, { id: 'yard:stool-' + n++, mass, grab: true, standable: true });
+        if (!body) { scene.remove(obj); return null; }
+        physics.wake?.(body); if (velocity && body.vel) body.vel.copy(velocity);
+        bodies.push(body); return body;
+      },
       update() {},
     };
   }
