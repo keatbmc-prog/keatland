@@ -331,7 +331,7 @@ async function boot() {
   // it, so the word on screen always matches the action that runs.
   const STORY_TOUCH = { valet: 'poke', exit: 'poke', 'try door': 'poke', enter: 'poke' }; // the lectern bell and the doors
   const currentAction = () => {
-    if (transitions.busy || !player.enabled) return null;
+    if (transitions.busy || !player.enabled || (fun && !fun.triggersOK())) return null; // FUN:escape (no E-portals from outside the map)
     const p = player.position;
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
