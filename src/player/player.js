@@ -10,7 +10,7 @@ export class Player {
     this.yaw = 0; this.pitch = 0; this.eye = 1.7; this.radius = 0.45;
     this.keys = new Set(); this.enabled = false; this.locked = false;
     this.bob = 0; this.grounded = true; this.shake = 0; this.lookSmooth = new THREE.Vector2();
-    this.onInteract = null;
+    this.onInteract = null; this.onTeleport = null;
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'KeyE' && !e.repeat && this.enabled) this.onInteract?.(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
@@ -26,6 +26,7 @@ export class Player {
     if (g !== null) this.position.y = g;
     this.yaw = yaw; this.pitch = pitch; this.vel.set(0, 0, 0); this.vy = 0;
     this.applyCamera(0);
+    this.onTeleport?.();
   }
 
   update(dt) {

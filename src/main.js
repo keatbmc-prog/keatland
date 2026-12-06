@@ -52,6 +52,7 @@ import { buildEncounters } from './zones/encounters/encounters.js';
 import { GrabbableWorld } from './fun/physics/grabbable.js';
 import { buildCavernProps } from './fun/physics/cavernProps.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
+import { createFun } from './fun/index.js';
 
 const status = document.getElementById('enter-status');
 const enterEl = document.getElementById('enter');
@@ -197,6 +198,7 @@ async function boot() {
     if (on && expHeld === null) { expHeld = renderer.toneMappingExposure; renderer.toneMappingExposure = AREA_EXP; }
     else if (!on && expHeld !== null) { renderer.toneMappingExposure = expHeld; expHeld = null; }
   };
+  let fun = null; // FUN:core — assigned in the marked block after player/fp/transitions exist
   const setRealm = (r, { build = true } = {}) => {
     diag.noteTransition(realm, r); // (two numbers per realm change, for the leak check)
     holdExp(false); // (before any realm saves the renderer's settings)
@@ -223,6 +225,7 @@ async function boot() {
     if (r !== 'hub') props?.release(0); // (whatever you carry stays behind in the cave)
     collision.wallShift = storyStyle?.wallShift?.(r) ?? null; // walls that bulge push you back where they bulge
     holdExp(cm || (h && !inBelowOrOpen()));
+    fun?.onRealm?.(r);
   };
   // the hub's air: warm and close in the cave, the old cold dark in the place below the gullet
   let hubAir = null;
@@ -425,6 +428,15 @@ async function boot() {
 
   // --- enter
   let entered = false;
+
+  // --- FUN:core (We Have Fun Here). Lanes: src/fun/<move|physics|discover|escape>/index.js. Do not grow this block.
+  fun = createFun({
+    THREE, scene, camera, renderer, quality, player, collision, fp, transitions, post, audio, diag,
+    realm: () => realm, inCavern: () => realm === 'hub' && hubAir === 'cave', entered: () => entered,
+    spots: SPOTS,
+  });
+  player.onTeleport = () => fun.onTeleport();
+
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
@@ -499,6 +511,7 @@ async function boot() {
     if (growCave && !cavern.done) cavern.step(quality.mobile ? 4 : 6); // the cave grows a few ms a frame while you walk (and fall)
     playerUniform.value.copy(player.position);
     FOLIAGE.uPlayer.value.copy(player.position);
+    fun?.pre?.(dt);
     if (!transitions.update(dt) && !window.__keatland?.freeCam) player.update(dt);
     if (realm === 'hub') props.step(dt);
     fp.grip = props.holding ? 1 : 0;
@@ -515,6 +528,7 @@ async function boot() {
     hubLog.update(dt, t);
     storyStyle?.update(dt, t, camera, realm);
     { const free = !entered || !!window.__keatland?.freeCam; fp.update(dt, { show: !free && (!transitions.busy || fp.reaching) && !(realm === 'encounters' && enc?.journal.open), bodyShow: !free && !transitions.busy }); } // the reach plays out, then the rig tucks away for the ride
+    fun?.post?.(dt);
     cullStory(dt);
     let snap = null;
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
@@ -528,7 +542,7 @@ async function boot() {
     post.uniforms.uFlash.value = transitions.busy ? post.uniforms.uFlash.value : Math.max(0, post.uniforms.uFlash.value - dt * 0.3);
     sky.position.copy(camera.position);
     // triggers
-    if (!transitions.busy && player.enabled) {
+    if (!transitions.busy && player.enabled && fun.triggersOK()) {
       const p = player.position;
       if (realm === 'gallery') { if (gallery.touchingExit(p)) portalOut(); }
       else if (realm === 'jungle') { if (throughPortal(jungle.exitPortal)) jungleOut(); }
@@ -743,7 +757,7 @@ async function boot() {
     info() { return renderer.info.render; },
     revealWhispers() { whispers.revealAll(); },
     swordBase() { return sword.base.toArray(); },
-    get fp() { return fp; },
+    get fp() { return fp; }, get fun() { return fun; },
     toadNav, toadGo,
     get collision() { return collision; }, get props() { return props; },
     post,
