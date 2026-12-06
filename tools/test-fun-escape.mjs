@@ -9,7 +9,7 @@ const { Player } = await import('../src/player/player.js');
 const { Transitions } = await import('../src/transitions/transitions.js');
 const { caveFloor } = await import('../src/world/cavern/plan.js');
 const { hubFloor } = await import('../src/world/layout.js');
-const { T } = await import('../src/fun/escape/logic.js');
+const { T, inGapZone, SHAFT_LEDGE } = await import('../src/fun/escape/logic.js');
 const { initEscape } = await import('../src/fun/escape/index.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const setup = () => {
@@ -36,6 +36,40 @@ for (const e of ESCAPES) {
   ok(caveFloor(e.mouth[0] + e.dir[0] * 0.8, e.mouth[1] + e.dir[1] * 0.8) === null && caveFloor(...e.crack) === null, `${e.id}: the gap itself is not (you are blocked there)`);
 }
 { const W = setup(); ok(W.esc.safeSpots.length >= 3 && W.esc.safeSpots.every((p) => caveFloor(p.x, p.z) !== null), `safe spots validated (${W.esc.safeSpots.length})`); }
+
+// 1b. each squeeze gap's zone covers the approach-side mouth (last walkable + 0.5 m back, ±0.5 m off-axis)
+for (const e of ESCAPES.filter((g) => g.kind === 'squeeze')) {
+  let n = 0, miss = 0;
+  const px = -e.dir[1], pz = e.dir[0];
+  for (let a = -0.5; a <= 0.5 + 1e-9; a += 0.1) {
+    let last = null;
+    for (let s = -2; s <= 2; s += 0.05) {
+      const x = e.mouth[0] + px * a + e.dir[0] * s, z = e.mouth[1] + pz * a + e.dir[1] * s;
+      if (caveFloor(x, z) !== null) last = [x, z];
+      else if (last && s >= -0.2) break; // the blocked edge on this line
+    }
+    if (!last) continue;
+    n++;
+    if (!inGapZone(e, last[0], last[1])) miss++;
+    const bx = last[0] - e.dir[0] * 0.5, bz = last[1] - e.dir[1] * 0.5;
+    if (caveFloor(bx, bz) !== null) { n++; if (!inGapZone(e, bx, bz)) miss++; }
+  }
+  ok(n >= 6 && miss === 0, `${e.id}: approach-side mouth is in the gap zone (${n} samples, ${miss} missed)`);
+  const far = [e.mouth[0] - e.dir[0] * 3, e.mouth[1] - e.dir[1] * 3];
+  ok(caveFloor(...far) !== null && !inGapZone(e, ...far), `${e.id}: 3 m back on the approach is not in the zone`);
+}
+
+// 1c. the shaft shelf: standable at 1.4 m, not a walk-up from the floor; safe landing is off it
+{
+  const W = setup(), L = SHAFT_LEDGE;
+  const onTop = W.collision.groundAt(L.x, L.z, 10, 4);
+  ok(onTop !== null && Math.abs(onTop - L.top) < 0.02, `shaft shelf ground is ${onTop} (want ${L.top})`);
+  const fromFloor = W.collision.groundAt(L.x, L.z, 0.05, 0.8);
+  ok(fromFloor === null || fromFloor < 0.5, `shaft shelf is not a 0.8 m step from the floor (got ${fromFloor})`);
+  const safe = W.esc.safeSpots.find((s) => Math.hypot(s.x - 0.5, s.z - 27.4) < 0.2);
+  ok(safe && W.collision.groundAt(safe.x, safe.z, 2, 4) < 0.3, 'safe landing under the shaft is not on the shelf');
+}
+
 
 // 2. ordinary walking never gets out: a long random wander over the whole cavern, bumping into everything
 {
@@ -90,6 +124,21 @@ for (const e of ESCAPES) for (const how of cases) {
   const W = setup(), e = ESCAPES[0]; W.put(e.mouth[0], e.mouth[1], yawToward(...e.dir)); W.player.keys.add('KeyW'); W.player.state = 'squeeze';
   ok(W.run(T.SQUEEZE_TIME + 0.6, () => W.S.state !== 'idle'), `movement lane state 'squeeze' at the ${e.id} mouth opens it in ~${T.SQUEEZE_TIME} s`);
 }
+// 3c. shaft trigger is feet-height only (mantle, then walk, or airborne); walking the landing does not open it
+{
+  const W = setup(), e = ESCAPES.find((g) => g.kind === 'climb'), L = SHAFT_LEDGE;
+  W.put(0, 25.2, 0); W.player.keys.add('KeyW'); W.run(4); W.player.keys.clear();
+  ok(W.esc.state === 'in', `walking the landing (past the ${L.top} m shelf) does not open the shaft`);
+  for (const st of [undefined, 'walk', 'mantle', 'airborne']) {
+    const U = setup();
+    U.player.teleport(new THREE.Vector3(L.x, L.top, L.z), 0, 0); // snaps onto the shelf (y≈1.4), inside the shaft radius
+    U.player.state = st;
+    const got = U.run(1, () => U.S.state === 'out');
+    ok(got, `shaft opens on feet at ${L.top} m with state ${st ?? 'unset'} (y ${U.player.position.y.toFixed(2)})`);
+    U.esc.logic.finish();
+  }
+}
+
 // 4. the timer alone, standing still, is bounded; and a portal/transition mid-escape just lets go
 {
   const W = setup(); W.esc.force('crack'); W.run(0.6);
