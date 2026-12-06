@@ -1,0 +1,156 @@
+// FUN:move (mission 01, physical freedom): the movement controller the Player delegates to.
+// Permissive and mostly automatic, no new on-screen controls:
+//   - jump: Space / phone: flick up on the look side. Short buffer + coyote time; head bonks on rock.
+//   - crouch: hold C / phone: flick down on the look side toggles it (flick up stands you back up).
+//   - low rock crouches you by itself, lower rock drops you to a crawl; you stand when there is room.
+//   - mantle: push (within 45 degrees of where you look) into anything whose top you can reach and you pull
+//     yourself up onto it: a rock, a car roof, a ledge of the cave itself. Grounded reach 1.3 m, mid-air 1.9 m.
+//   - squeeze: keep pushing into a gap a little too narrow and you turn sideways (thinner) and slip through.
+// State, events and tunables live here; collision queries live in src/player/collision.js.
+import * as THREE from 'three';
+
+export const CAPSULE = {
+  walk: { h: 1.8, eye: 1.7, r: 0.45 }, crouch: { h: 1.2, eye: 1.1, r: 0.42 }, crawl: { h: 0.7, eye: 0.55, r: 0.38 },
+  squeeze: { h: 1.8, eye: 1.7, r: 0.28 }, airborne: { h: 1.8, eye: 1.7, r: 0.4 }, mantle: { h: 1.2, eye: 1.1, r: 0.3 },
+};
+export const MOVE = {
+  jumpV: 7.2, gravity: 22, airControl: 0.6, coyote: 0.1, buffer: 0.12,
+  crouchSpeed: 0.45, crawlSpeed: 0.3, squeezeSpeed: 1.3,
+  reachGround: 1.3, reachAir: 1.9, mantleMin: 0.3, mantleCone: Math.cos(Math.PI / 4),
+  pushMantle: 0.14, pushSqueeze: 0.25,
+};
+const FW = new THREE.Vector3(), DIR = new THREE.Vector3();
+const BODY = { r: CAPSULE.walk.r, h: CAPSULE.crawl.h }; // (the reused query body: current radius, lowest height)
+
+export class MoveController {
+  constructor(player) {
+    this.p = player; this.state = 'walk'; this.height = CAPSULE.walk.h; this.squeeze = 0; this.push = 0;
+    this.coyote = 0; this.jumpQ = 0; this.mantle = null; this.mantleWait = 0; this.crouchToggle = false;
+  }
+  body() { BODY.r = this.p.radius; BODY.h = CAPSULE.crawl.h; return BODY; }
+  get wantsCrouch() { return this.p.keys.has('KeyC') || this.crouchToggle; }
+  jump() { this.jumpQ = MOVE.buffer; }
+
+  /** read the phone's flicks (src/player/touch.js writes player.touch.jump / player.touch.crouchFlick) */
+  input(dt) {
+    const t = this.p.touch;
+    if (t.crouchFlick) { this.crouchToggle = !this.crouchToggle; t.crouchFlick = false; }
+    if (t.jump) { if (this.crouchToggle) this.crouchToggle = false; else this.jump(); t.jump = false; }
+    this.jumpQ = Math.max(0, this.jumpQ - dt);
+  }
+
+  /** speed multiplier for the current body */
+  speedScale() {
+    const k = THREE.MathUtils.clamp((this.height - CAPSULE.crawl.h) / (CAPSULE.walk.h - CAPSULE.crawl.h), 0, 1);
+    return MOVE.crawlSpeed + (1 - MOVE.crawlSpeed) * k * k; // walk 1, crouch ~0.45, crawl 0.3
+  }
+
+  /** start a jump if one is asked for and allowed */
+  tryJump(dt) {
+    const p = this.p, P = p.position;
+    this.coyote = p.grounded ? MOVE.coyote : Math.max(0, this.coyote - dt);
+    if (this.jumpQ > 0 && this.coyote > 0 && p.collision.clearanceAbove(P.x, P.y, P.z, this.height + 0.4) > this.height + 0.25) {
+      p.vy = MOVE.jumpV; p.grounded = false; this.coyote = 0; this.jumpQ = 0;
+    }
+  }
+
+  /** after the move: pushing into something -> mantle onto it, else squeeze; then height, radius, state */
+  afterMove(dt, wish, want, got) {
+    const p = this.p;
+    if (want > 1e-4 && got < want * 0.35) this.push += dt; else this.push = Math.max(0, this.push - dt * 2);
+    this.mantleWait = Math.max(0, this.mantleWait - dt);
+    if (this.push > MOVE.pushMantle && this.mantleWait === 0 && wish.lengthSq() > 0.25) {
+      FW.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); DIR.copy(wish).normalize();
+      if (DIR.dot(FW) >= MOVE.mantleCone && this.tryMantle(DIR)) { this.push = 0; this.setState('mantle'); return; }
+      this.mantleWait = 0.1; // (a wall stays a wall: look again ten times a second, not every frame)
+    }
+    this.updateSqueeze(dt);
+    this.updateHeight(dt);
+    this.updateState();
+  }
+
+  /** look for a top within reach just ahead; start a pull-up onto it */
+  tryMantle(dir) {
+    const p = this.p, P = p.position, C = p.collision, body = this.body();
+    const reach = p.grounded ? MOVE.reachGround : MOVE.reachAir;
+    for (let k = 0; k < 2; k++) {
+      const d = p.radius + (k ? 0.7 : 0.35), ax = P.x + dir.x * d, az = P.z + dir.z * d;
+      const top = C.groundAt(ax, az, P.y + reach, 0, body);
+      if (top === null) continue;
+      const rise = top - P.y;
+      if (rise < MOVE.mantleMin || rise > reach) continue;
+      if (C.clearanceAbove(P.x, P.y, P.z, rise + CAPSULE.crawl.h + 0.1) < rise + CAPSULE.crawl.h) return false; // no room over the lip
+      if (C.clearanceAbove(ax, top, az, CAPSULE.crawl.h + 0.1) < CAPSULE.crawl.h) continue;
+      const r = C.resolve(ax, az, CAPSULE.mantle.r, top, CAPSULE.crawl.h);
+      if (Math.hypot(r.x - ax, r.z - az) > 0.25) continue;
+      const g2 = C.groundAt(r.x, r.z, top, 0.05, body);
+      if (g2 === null || Math.abs(g2 - top) > 0.2) continue;
+      this.mantle = { t: 0, dur: 0.3 + rise * 0.1, x0: P.x, y0: P.y, z0: P.z, x1: r.x, y1: g2, z1: r.z, h0: this.height };
+      p.vel.set(0, 0, 0); p.vy = 0;
+      return true;
+    }
+    return false;
+  }
+
+  /** the scripted pull (input locked): up first, then over the lip, the head ducking */
+  stepMantle(dt) {
+    const m = this.mantle, p = this.p, P = p.position;
+    m.t = Math.min(1, m.t + dt / m.dur);
+    const up = 1 - Math.pow(1 - Math.min(1, m.t / 0.65), 2), over = THREE.MathUtils.smoothstep(m.t, 0.35, 1);
+    P.set(m.x0 + (m.x1 - m.x0) * over, m.y0 + (m.y1 - m.y0) * up + Math.sin(m.t * Math.PI) * 0.06, m.z0 + (m.z1 - m.z0) * over);
+    const room = p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05;
+    this.height = Math.max(CAPSULE.crawl.h, Math.min(room, m.h0 - Math.sin(m.t * Math.PI) * 0.5));
+    p.radius = CAPSULE.mantle.r; this.applyEye();
+    if (m.t >= 1) { this.mantle = null; p.grounded = true; p.vy = 0; this.push = 0; p.shake = Math.max(p.shake, 0.12); this.updateHeight(0); this.updateState(); }
+  }
+
+  /** thinner while pushing into a gap; back to full width once there is room */
+  updateSqueeze(dt) {
+    const p = this.p, P = p.position, C = p.collision;
+    if (this.push > MOVE.pushSqueeze) this.squeeze = Math.min(1, this.squeeze + dt * 3);
+    else if (this.squeeze > 0 && this.push === 0) {
+      const full = this.capsule(false);
+      const r = C.resolve(P.x, P.z, full.r, P.y, this.height);
+      BODY.r = full.r; BODY.h = CAPSULE.crawl.h;
+      if (Math.hypot(r.x - P.x, r.z - P.z) < 0.01 && C.groundAt(P.x, P.z, P.y, 0.3, BODY) !== null) this.squeeze = Math.max(0, this.squeeze - dt * 2);
+    }
+    const base = this.capsule(false).r;
+    p.radius = base + (CAPSULE.squeeze.r - base) * this.squeeze;
+  }
+
+  /** the capsule the current height/air state asks for (squeeze aside) */
+  capsule(squeeze = true) {
+    if (squeeze && this.squeeze > 0.5) return CAPSULE.squeeze;
+    if (!this.p.grounded) return CAPSULE.airborne;
+    if (this.height < (CAPSULE.crouch.h + CAPSULE.crawl.h) / 2) return CAPSULE.crawl;
+    if (this.height < CAPSULE.walk.h - 0.2) return CAPSULE.crouch;
+    return CAPSULE.walk;
+  }
+
+  /** stand as tall as you want and the rock lets you */
+  updateHeight(dt) {
+    const p = this.p, P = p.position;
+    const room = p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05;
+    const want = Math.max(CAPSULE.crawl.h, Math.min(this.wantsCrouch ? CAPSULE.crouch.h : CAPSULE.walk.h, room));
+    this.height += (want - this.height) * Math.min(1, dt * (want < this.height ? 9 : 4.5)); // (~120 ms down)
+    if (this.height > room) this.height = Math.max(CAPSULE.crawl.h, room);
+    this.applyEye();
+  }
+  applyEye() { const h = this.height; this.p.eye = h - 0.1 - 0.05 * THREE.MathUtils.clamp((CAPSULE.crouch.h - h) / 0.5, 0, 1); }
+
+  updateState() {
+    const s = this.mantle ? 'mantle' : !this.p.grounded ? 'airborne' : this.squeeze > 0.5 ? 'squeeze'
+      : this.height < (CAPSULE.crouch.h + CAPSULE.crawl.h) / 2 ? 'crawl' : this.height < CAPSULE.walk.h - 0.2 ? 'crouch' : 'walk';
+    this.setState(s);
+  }
+  setState(s) { if (s === this.state) return; const from = this.state; this.state = s; this.p.onStateChange?.(s, from); }
+
+  /** Player.teleport: drop everything ongoing */
+  reset() {
+    this.mantle = null; this.squeeze = 0; this.push = 0; this.jumpQ = 0; this.crouchToggle = false; this.coyote = 0;
+    const p = this.p, P = p.position;
+    p.radius = CAPSULE.walk.r;
+    this.height = Math.max(CAPSULE.crawl.h, Math.min(CAPSULE.walk.h, p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05));
+    this.applyEye(); this.setState('walk'); this.updateState();
+  }
+}

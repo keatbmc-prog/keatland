@@ -44,6 +44,7 @@ import { S as STORY_ORIGIN } from './story/layout.js';
 import { buildWorks } from './zones/works/works.js';
 import { restyleStory } from './story/style/restyle.js';
 import { TouchControls, TOUCH_CSS } from './player/touch.js';
+import { initMove } from './fun/move/index.js'; // FUN:move (until the lead's createFun skeleton lands)
 import { FirstPersonBody } from './player/fpBody.js';
 import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
@@ -243,6 +244,7 @@ async function boot() {
   // --- player, audio, post, transitions
   const player = new Player(camera, collision, canvas);
   ctx.player = player;
+  const funMove = initMove({ collision, player }); // FUN:move: jump/crouch/crawl/mantle/squeeze + rock ceilings (lead: move into createFun)
   if (cemetery) player.teleport(cemetery.spawn.clone(), cemetery.spawnYaw, 0.02); else player.teleport(L.spawn.clone(), L.spawnYaw, 0.1);
   // your own body: a sculpted hand in view, the rest of you when you look down (src/player/fpBody.js)
   scene.add(camera); // (the hand rides the camera)

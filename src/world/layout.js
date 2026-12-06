@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { fbm3 } from '../core/noise.js';
 
-import { SPOTS, SWORD, caveFloor, bridgeFloor as caveBridgeFloor, mawFloor as caveMawFloor } from './cavern/plan.js';
+import { SPOTS, SWORD, caveFloor, caveGround, bridgeFloor as caveBridgeFloor, mawFloor as caveMawFloor } from './cavern/plan.js';
 
 // The hub is now underground (src/world/cavern/): every entrance sits in its own pocket of the cave.
 // The old open-air platform plan (platformRadius) is kept below for reference / the old hub.js.
@@ -33,7 +33,8 @@ export function platformRadius(a) {
 }
 
 /** Walkable floor height on the hub platform, or null outside it. */
-export function hubFloor(x, z) { return caveFloor(x, z); }
+// FUN:move: with (maxY, body) a moving body also gets the tucked floor and flat rock tops (plan.js caveGround)
+export function hubFloor(x, z, maxY, body) { return maxY === undefined ? caveFloor(x, z) : caveGround(x, z, maxY, body); }
 
 /** the old open-air platform floor (unused) */
 export function oldHubFloor(x, z) {

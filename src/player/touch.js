@@ -2,7 +2,8 @@
 //  - left side: a floating analog joystick. It appears where the thumb lands; speed follows how far you
 //    push; pushing past the ring's edge runs.
 //  - right side: drag to look (yaw/pitch, pitch is clamped by the player so it never flips). A quick
-//    tap there is a "tap" (used for the gallery photos).
+//    tap there is a "tap" (used for the gallery photos). FUN:move: a fast vertical flick there is a jump
+//    (up; if crouched, stand) or a crouch toggle (down); the pitch the flick applied is undone.
 //  - the interact ring (bottom right): the touch version of E. It rests faint and empty (a tap still
 //    slaps or pokes whatever is in front of you), and brightens with the action word when something
 //    can be used. A touch that starts on it but drags turns into a look drag instead of a press. It is hit-tested on touchstart with a generous
@@ -13,6 +14,7 @@
 const R = 58;           // joystick radius (px)
 const LOOK = 2.6;       // look sensitivity (px -> player look units; the player turns 0.0022 rad per unit)
 const TAP_MS = 280, TAP_PX = 12;
+const FLICK_PX = 70, FLICK_MS = 220; // FUN:move
 
 export class TouchControls {
   constructor({ player, onInteract, onTap }) {
@@ -56,7 +58,7 @@ export class TouchControls {
         this.base.style.transform = `translate(${t.clientX - R}px, ${t.clientY - R}px)`; this.knob.style.transform = 'translate(0px, 0px)';
         this.base.classList.add('on'); continue;
       }
-      if (!this.look) { this.look = { id: t.identifier, x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t0: performance.now(), moved: 0 }; continue; }
+      if (!this.look) { this.look = { id: t.identifier, x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t0: performance.now(), moved: 0, pitch0: this.player.pitch }; continue; }
       // a third finger: ignored
     }
   }
@@ -99,6 +101,12 @@ export class TouchControls {
       } else if (this.look?.id === t.identifier) {
         const L = this.look; this.look = null;
         if (!cancel && this.enabled && L.moved < TAP_PX && performance.now() - L.t0 < TAP_MS) this.onTap?.(t.clientX, t.clientY);
+        // FUN:move: a quick vertical flick: up = jump, down = crouch toggle; it never tilts the view
+        const fx = t.clientX - L.x0, fy = t.clientY - L.y0;
+        if (!cancel && this.enabled && Math.abs(fy) >= FLICK_PX && Math.abs(fy) > 2 * Math.abs(fx) && performance.now() - L.t0 < FLICK_MS) {
+          if (L.pitch0 !== undefined) this.player.pitch = L.pitch0; this.player.lookSmooth.y = 0;
+          if (fy < 0) this.player.touch.jump = true; else this.player.touch.crouchFlick = true;
+        }
       }
     }
   }

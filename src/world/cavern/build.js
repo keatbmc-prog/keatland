@@ -394,12 +394,13 @@ function* build({ parent, quality, collision }) {
   {
     const bg = blobGeometry(1, { detail: 3, noise: 0.18, noiseScale: 1.4, squash: [1.7, 0.42, 0.62], seed: 11 });
     bg.translate(-4.4, 0.32, 26.4); bg.computeVertexNormals();
+    for (const bx of [-5.5, -4.4, -3.3]) collision.addSolid?.({ x: bx, z: 26.4, r: 0.55, top: 0.7, kind: 'bench' }); // FUN:move: sit on it, stand on it
     arch.push(prep(bake(bg, (p, n, out) => { plainStone(p, n, out); if (n.y > 0.2) out.lerp(tmpC.setRGB(0.2, 0.3, 0.09), 0.85); return out; })));
     const al = blobGeometry(0.42, { detail: 3, noise: 0.15, noiseScale: 2, squash: [1.2, 0.75, 1.0], seed: 4 });
     const ay = AMPH.rim - AMPH.n * AMPH.rise;
     al.translate(amphC[0], ay + 0.24, amphC[1]); al.computeVertexNormals();
     arch.push(prep(bake(al, plainStone)));
-    collision.addObstacle({ x: amphC[0], z: amphC[1], r: 0.55 });
+    collision.addObstacle({ x: amphC[0], z: amphC[1], r: 0.55, top: ay + 0.5 }); // FUN:move: you can climb the altar
     // candles on and around the altar (wax pale, flames bright enough to bloom)
     for (let q = 0; q < 7; q++) {
       const a = (q / 7) * Math.PI * 2 + 0.3, r = q === 0 ? 0 : 0.75 + (q % 2) * 0.15, h = 0.1 + rng() * 0.14;
@@ -483,6 +484,8 @@ function* build({ parent, quality, collision }) {
         if (caveFloor(x, z) !== null) continue;
         const L = 0.35 + Math.pow(rng(), 2) * 1.6;
         P.set(x, fy - 0.1, z); Q.setFromAxisAngle(V(0, 1, 0), rng() * 6); S.set(L * (0.9 + rng() * 0.5), L, L * (0.9 + rng() * 0.5));
+        // FUN:move: something to stand on: a narrow footing on its blunt upper third
+        if (L > 0.45) collision.addSolid?.({ x, z, r: Math.max(0.2, 0.22 * L * Math.min(S.x, S.z)), standR: Math.max(0.28, 0.3 * L), top: fy - 0.1 + L * 0.82, kind: 'stalagmite' });
         col = lightLevel(V(x, fy + 0.5, z)).clone(); li = 3 + ((rng() * 2) | 0);
       }
       M.compose(P, Q, S); lists[li].push([M.clone(), col]); count++;
@@ -507,6 +510,7 @@ function* build({ parent, quality, collision }) {
       if (caveFloor(x, z) !== null && rng() < 0.85) continue;
       const sc = 0.12 + Math.pow(rng(), 2.2) * 0.7;
       M.compose(V(x, fy + sc * 0.15, z), Q.setFromEuler(new THREE.Euler(rng() * 0.6, rng() * 6, rng() * 0.6)), V(sc, sc, sc));
+      if (sc > 0.22) collision.addSolid?.({ x, z, r: sc * 0.8, top: fy + sc * (0.15 + (0.55 + (count % 3) * 0.12) * 0.85), kind: 'rubble' }); // FUN:move: rocks to climb on
       lists[count % 3].push([M.clone(), lightLevel(V(x, fy + 0.4, z)).clone()]); count++;
     }
     lists.forEach((L, gi) => { const im = new THREE.InstancedMesh(geos[gi], dripMat, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.frustumCulled = false; im.name = 'cavern-rubble-' + gi; root.add(im); });

@@ -91,7 +91,8 @@ export function buildHubEntrance({ scene, collision, ground }) {
   // obstacles: the car (three circles along its length) and the pylon
   const toW = (x, z) => V(x, 0, z).applyAxisAngle(V(0, 1, 0), HUB_CAR.yaw).add(g.position);
   const obs = [];
-  for (const z of [-1.5, 0, 1.5]) { const p = toW(0, z); obs.push(collision.addObstacle({ x: p.x, z: p.z, r: 1.05 })); }
+  // FUN:move: the car can be climbed: bonnet and boot about 1 m, the roof 1.5 m)
+  for (const z of [-1.5, 0, 1.5]) { const p = toW(0, z); obs.push(collision.addObstacle({ x: p.x, z: p.z, r: 1.05, top: y0 + (z === 0 ? 1.5 : 1.0), kind: 'car' })); }
   { const p = toW(PY.x, PY.z); collision.addObstacle({ x: p.x, z: p.z, r: 0.35 }); }
 
   const doorPos = toW(1.75, 0.0); // stand here (outside the open driver's door)
