@@ -64,7 +64,7 @@ export function initPhysics(ctx) {
     /** a poke / slap at a prop: it takes the hit (hook for fp.reach target.onHit); null if no prop in reach */
     reactionAt() {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;
-      return { kind: 'body', pat: false, style: b.grab && b.ext.y < 0.3 ? 'poke' : 'slap', onHit: (style) => { camera.getWorldDirection(push); world.shove(b, push, style === 'poke' ? 1.2 : 4.5 / Math.sqrt(Math.max(0.5, b.mass))); } };
+      return { kind: 'body', pat: false, style: b.grab && b.ext.y < 0.3 ? 'poke' : 'slap', onHit: (style) => { camera.getWorldDirection(push); world.shove(b, push, (style === 'poke' ? 1.0 : 3.2) * Math.sqrt(b.mass)); /* contract: a slap sends it 3.2 / sqrt(mass) m/s, a poke 1.0 */ } };
     },
     holdStart() { return tryGrab(); }, // touch: the ring was held 220 ms
     holdEnd() { drop(); },

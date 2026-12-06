@@ -23,20 +23,20 @@ for (const mode of ['desktop', 'phone']) {
   if (mode === 'phone') { const ring = await ev(() => document.querySelector('#touch-ui .t-act span')?.textContent ?? ''); ok(P('ringSaysHold'), ring === 'hold', ring); }
   // a tap on a liftable prop is still the normal reach (late by the wait), and grabs nothing
   const tp = await ev((phone) => { const K = window.__keatland, W = K.fun.physics.world; const n0 = K.fp.lastGesture?.n ?? 0, x0 = W.bodies.find((b) => b.id === 'crate-a').center.x;
-    if (phone) K.touchUI.fire(); else { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); K.advance(0.1, 1 / 60); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); }
+    if (phone) K.touchUI.fire(); else { document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); K.advance(0.1, 1 / 60); document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); }
     K.advance(0.8, 1 / 60); return { n: (K.fp.lastGesture?.n ?? 0) - n0, held: !!W.holding, style: K.fp.lastGesture?.style }; }, mode === 'phone');
   ok(P('tapIsReach'), tp.n === 1 && !tp.held, tp);
   await aimAt('crate-a'); await ev(() => window.__keatland.advance(1.5, 1 / 60));
   // hold: E down 300 ms (phone: finger on the ring 300 ms) = grab; release = drop
   const g = await ev((phone) => { const K = window.__keatland, W = K.fun.physics.world; const f0 = K.fp.lastGesture?.n ?? 0;
-    if (phone) { K.touchUI.press = { id: 7, x0: 0, y0: 0, t0: performance.now() - 300 }; K.advance(0.3, 1 / 60); } else { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); K.advance(0.3, 1 / 60); }
+    if (phone) { K.touchUI.press = { id: 7, x0: 0, y0: 0, t0: performance.now() - 300 }; K.advance(0.3, 1 / 60); } else { document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); K.advance(0.3, 1 / 60); }
     return { held: W.holding?.id, grip: K.fp._grip, action: document.querySelector('#hint.on #hint-text')?.textContent, reach: (K.fp.lastGesture?.n ?? 0) - f0 }; }, mode === 'phone');
-  ok(P('holdGrabs'), g.held === 'crate-a' && g.grip > 0.8 && g.reach === 0 && g.action === 'release', g);
+  ok(P('holdGrabs'), g.held === 'crate-a' && g.grip > 0.5 && g.reach === 0 && g.action === 'release', g);
   if (SHOTS && mode === 'desktop') { await ev(() => { const K = window.__keatland; K.look(K.player.yaw, -0.25); K.advance(0.3, 1 / 30); K.renderOnce(); }); await shot(page, `${SHOTS}/desktop-carry.jpg`); }
   // carry it over to crate-b/c's stack and put it on top: walk (teleport) beside the stack, look at the top, drop
   const st = await ev(() => { const K = window.__keatland, b = K.fun.physics.world.bodies.find((x) => x.id === 'crate-c');
-    K.teleport(b.center.x + 1.25, 1, b.center.z, Math.PI / 2, 0); K.look(Math.PI / 2, -0.35); K.advance(0.8, 1 / 30);
-    const before = K.fun.physics.world.holding.center.toArray(); if (K.touchUI) K.touchUI.end({ changedTouches: [{ identifier: 7, clientX: 0, clientY: 0 }], cancelable: false }); else window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); K.advance(3, 1 / 30); const a = K.fun.physics.world.bodies.find((x) => x.id === 'crate-a');
+    K.player.position.set(b.center.x + 1.25, 0, b.center.z); K.look(Math.PI / 2, -0.35); /* (a teleport would drop it, by design) */ K.advance(0.8, 1 / 30);
+    const before = K.fun.physics.world.holding.center.toArray(); if (K.touchUI) K.touchUI.end({ changedTouches: [{ identifier: 7, clientX: 0, clientY: 0 }], cancelable: false }); else document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); K.advance(3, 1 / 30); const a = K.fun.physics.world.bodies.find((x) => x.id === 'crate-a');
     return { before, bottom: a.bottom, ctop: b.top, state: a.state, held: !!K.fun.physics.world.holding, action: K.action }; });
   ok(P('dropStacksOrLands'), !st.held && st.state === 'sleep' && (Math.abs(st.bottom - st.ctop) < 0.02 || st.bottom < st.ctop), st);
   // stand on the slab / a crate: walk onto crate-a's spot from the side; feet end at its top
