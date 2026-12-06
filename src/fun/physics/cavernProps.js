@@ -16,11 +16,11 @@ function rough(geo, amt, seed) { // jitter the vertices a little (shared corners
 }
 
 /** build the props into `group`; returns [{ mesh, opts }] to hand to GrabbableWorld.add once the world exists */
-export function buildCavernProps({ group, mats, quality, groundAt }) {
+export function buildCavernProps({ group, quality, groundAt }) {
   const T = getTextures();
   const wood = new THREE.MeshStandardMaterial({ color: 0x93714f, roughness: 0.9, normalMap: T.barkNormal, normalScale: new THREE.Vector2(0.8, 0.8) });
   const clay = new THREE.MeshStandardMaterial({ color: 0x9a5a3e, roughness: 0.8, normalMap: T.stoneNormal, normalScale: new THREE.Vector2(0.3, 0.3) });
-  const stone = mats.stone;
+  const stone = new THREE.MeshStandardMaterial({ color: 0x6b655d, roughness: 0.9, normalMap: T.stoneNormal, normalScale: new THREE.Vector2(0.8, 0.8) });
   const out = [];
   const put = (id, mesh, x, z, opts = {}, { yaw = 0, on = null } = {}) => {
     mesh.name = 'prop:' + id; mesh.castShadow = !!quality.shadows; mesh.receiveShadow = true;

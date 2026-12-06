@@ -277,7 +277,8 @@ export class FirstPersonBody {
     this.nudge = 0; this._camQ = new THREE.Quaternion(); this._nudged = null;
     this.lag = new THREE.Vector2(); this.prevYaw = null; this.prevPitch = 0; this.step = 0;
     this.hidden = false; this.realmStyle = '';
-    this.grip = 0; this._grip = 0; // 0..1: holding something (src/physics/): the fingers close round it
+    this.onHit = null; // FUN:physics: (style) => void, on the impact frame of poke AND slap
+    this.grip = 0; this._grip = 0; this.spread = 0; // 0..1: holding something (src/physics/): the fingers close round it
   }
 
   /**
@@ -292,11 +293,13 @@ export class FirstPersonBody {
     if (this.busyReaching) return false;
     this.style = style === 'poke' || style === 'slap' ? style : Math.random() < 0.5 ? 'poke' : 'slap';
     // target: something that reacts to a slap { pat?: true (the hand pats it instead), onSlap?: () => void (called on the impact frame) }
-    this.pat = this.style === 'slap' && !!target?.pat; this.onSlap = this.style === 'slap' ? target?.onSlap ?? null : null; this.patAim = this.pat ? target?.at ?? null : null;
+    this.pat = this.style === 'slap' && !!target?.pat; this.onSlap = this.style === 'slap' ? target?.onSlap ?? null : null; this.onHit = target?.onHit ?? null; this.patAim = this.pat ? target?.at ?? null : null;
     this.reachT = 0; this.reachKind = kind; this._hitDone = false; this.contact = contact;
     this.lastGesture = { kind, style: this.style, contact, pat: this.pat, n: (this.lastGesture?.n ?? 0) + 1 };
     return true;
   }
+  /** holding something (src/fun/physics): { grip: 0..1 curl, spread: 0..1 } or null; anchor is ignored (the rig is being rebuilt) */
+  setHold(spec) { this.grip = spec?.grip ?? 0; this.spread = spec?.spread ?? 0; }
   /** the hand is still on its way out: a second press now is ignored */
   get busyReaching() { return this.reachT >= 0 && this.reachT < 0.5; }
   get reaching() { return this.reachT >= 0 && this.reachT < 0.8; }
@@ -366,7 +369,7 @@ export class FirstPersonBody {
     const ax = nx * d * tv * a, ay = ny * d * tv; // the anchor (the view centre is at 0, 0)
     if (this.reachT >= 0) {
       const G = GESTURES[this.pat ? 'pat' : this.style]; this.reachT += dt / G.dur; const k = this.reachT;
-      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); } } // thin air: no bump, no sound
+      if (!this._hitDone && k >= G.hit) { this._hitDone = true; if (this.contact) { this.nudge = this.pat ? 0 : 1; this.onImpact?.(this.pat ? 'pat' : this.style, this.contact); this.onSlap?.(); this.onHit?.(this.style); } } // thin air: no bump, no sound
       if (k >= 1) { this.reachT = -1; this._patJ = 0; }
       else if (this.pat) {
         // a slow, tender rest: the hand drifts in from below and the side, palm down, fingers relaxed
@@ -440,7 +443,7 @@ export class FirstPersonBody {
     // the wrist and the fingers: relaxed curl and a slow idle flex; the poke (index out, the rest curled
     // into the palm, thumb over them) and the slap (straight, slightly spread, thumb alongside)
     const wrist = H.bones[1]; wrist.rotation.set(-0.12 + Math.sin(t * 1.1) * 0.03 - wristP * 0.6 + wR, 0.06 + wY, 0);
-    this._grip += (this.grip - this._grip) * Math.min(1, dt * 10); const gr = this._grip;
+    this._grip += (this.grip - this._grip) * Math.min(1, dt * 10); const gr = this._grip; splay += this.spread * gr * 0.5;
     const relax = (this.camera.aspect < 1 ? 0.24 : 0.42) + Math.sin(t * 0.9) * 0.04; // portrait: a looser, more open hand reads better end-on
     H.fb.forEach(([k, m, d2], i) => {
       const base = relax + i * 0.06;

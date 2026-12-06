@@ -49,8 +49,6 @@ import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
-import { GrabbableWorld } from './fun/physics/grabbable.js';
-import { buildCavernProps } from './fun/physics/cavernProps.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 import { createFun } from './fun/index.js';
 
@@ -140,11 +138,6 @@ async function boot() {
   const spores = sporeField(Math.round(quality.particles * 0.4), { center: new THREE.Vector3(-2, 0, 2), radius: 26, height: 14, yMin: -1, rng }); scene.add(spores); // dust motes in the cave's air
   const spores2 = sporeField(Math.round(quality.particles * 0.3), { center: new THREE.Vector3(70, 0, -190), radius: 40, height: 80, yMin: -175, rng }); scene.add(spores2);
   collision.addDynamic(() => flock.obstacles);
-  // loose things in the cave (crates, a slab, a jar, a standing stone...): grab, carry, stack, stand on, knock over
-  // (src/physics/). The meshes go in now (part of the hub realm); the bodies once the player exists.
-  const propsGroup = new THREE.Group(); propsGroup.name = 'props'; scene.add(propsGroup);
-  const propList = buildCavernProps({ group: propsGroup, mats, quality, groundAt: (x, z) => collision.groundAt(x, z, 50, 100) });
-  let props = null;
 
   // --- the Instagram portal: a self-twisting photo cube in the hub, a gallery inside it
   status.textContent = 'it is remembering';
@@ -222,7 +215,6 @@ async function boot() {
     if (st) story?.setActive(true); if (wk) works?.setActive(true);
     enc?.setActive(r === 'encounters');
     fp?.setRealm(r);
-    if (r !== 'hub') props?.release(0); // (whatever you carry stays behind in the cave)
     collision.wallShift = storyStyle?.wallShift?.(r) ?? null; // walls that bulge push you back where they bulge
     holdExp(cm || (h && !inBelowOrOpen()));
     fun?.onRealm?.(r);
@@ -258,9 +250,6 @@ async function boot() {
   // your own body: a sculpted hand in view, the rest of you when you look down (src/player/fpBody.js)
   scene.add(camera); // (the hand rides the camera)
   fp = new FirstPersonBody({ scene, camera, player, quality }); fp.setRealm(realm);
-  props = new GrabbableWorld({ collision, player, camera, quality });
-  props.spawnParent = propsGroup; for (const { mesh, opts } of propList) props.add(mesh, opts);
-  addEventListener('pagehide', () => props.save());
   fp.onImpact = (style, contact) => ctx.audio?.touch(style, contact === 'action' ? 1 : 0.5); // a soft skin hit / a tiny tap (quieter on plain surfaces)
   const audio = new AudioEngine({ voices: quality.voices }); ctx.audio = audio;
   jAudio = new JungleAudio(audio);
@@ -271,7 +260,6 @@ async function boot() {
   post.setSize(innerWidth, innerHeight, pr);
   const transitions = new Transitions({ camera, player, post, audio, sky, below, heart }); ctx.transitions = transitions;
   const caveAudio = new CaveAudio(audio);
-  props.on('impact', (b, { speed = 3 }) => { const d = camera.position.distanceTo(b.center); audio.thud(Math.min(1, speed / 7) * Math.min(1, 4 / Math.max(1, d)), b.mass); });
   // the arrival: the trip, the fall, the cave (src/world/arrival.js)
   const arrival = cemetery ? createArrival({
     camera, player, transitions, post, cemetery, cavern, engine: audio, sounds: caveAudio,
@@ -342,15 +330,6 @@ async function boot() {
   // One source of truth for "what would E do here": the hint text, the E key and the touch ring all use
   // it, so the word on screen always matches the action that runs.
   const STORY_TOUCH = { valet: 'poke', exit: 'poke', 'try door': 'poke', enter: 'poke' }; // the lectern bell and the doors
-  // the loose props: in your hand, the next press lets go (keeping whatever swing you gave it: a throw); in
-  // front of you and light enough, the press picks it up; too heavy to lift, the hand slaps it (a shove)
-  const _pd = new THREE.Vector3();
-  const propAim = () => (realm === 'hub' ? props.pick(camera.position, camera.getWorldDirection(_pd), 2.3) : null);
-  const propAction = () => {
-    if (props.holding) return { label: 'drop', touchStyle: null, noReach: true, run: () => props.release() };
-    const h = propAim();
-    return h?.body.grab ? { label: 'grab', touchStyle: 'slap', contact: 'obstacle', run: () => props.grab(h.body) } : null;
-  };
   const currentAction = () => {
     if (transitions.busy || !player.enabled) return null;
     const p = player.position;
@@ -362,7 +341,6 @@ async function boot() {
     if (realm === 'encounters') return enc.action(player);
     if (realm === 'works') { const h = works.hint(player); return h ? { label: h, touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
     if (realm === 'cemetery') return null; // nothing to use up there (the hand still reaches: a slap, a poke)
-    { const pa = propAction(); if (pa) return pa; } // something loose in front of you (or in your hand) comes first
     if (sword.near) return { label: 'pull', touchStyle: 'poke', run: () => sword.interact() };
     if (entrance.near(p)) return { label: 'get in', touchStyle: 'slap', run: storyIn }; // the stolen car
     if (cubeDist() < 6.5) return { label: 'enter', touchStyle: 'slap', run: portalIn }; // the photo cube
@@ -391,7 +369,7 @@ async function boot() {
         const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), X = new THREE.Vector3(1, 0, 0).transformDirection(moss.group.matrixWorld);
         moss.flinch(Math.sign(-R.dot(X)) || 1); } };
     }
-    if (realm === 'hub') { const h = propAim(); if (h && !h.body.grab) { const b = h.body; return { kind: 'prop', pat: false, onSlap: () => { camera.getWorldDirection(_pd); props.shove(b, _pd, 6); } }; } }
+    { const b = fun.physics.reactionAt?.(_rd); if (b) return b; } // FUN:physics (a loose prop: poke / slap pushes it)
     if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.5)) return { kind: 'gnome', pat: true, onSlap: () => c.pat(), at: (out) => { c.headPos(out); out.y += 0.16 * c.spec.h; return out; } }; // a forgiving cone: the hoods are small and low; at = the crown, so the palm can sit on it
     return null;
   };
@@ -401,10 +379,10 @@ async function boot() {
     let a = currentAction();
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
-    if (a) { if (!a.noReach) fp.reach(a.label, a.touchStyle, a.contact ? { contact: a.contact } : undefined); actionsFired++; a.run(); return; }
+    if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
     const g = gestureAt(), rt = reactionAt();
     // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
-    fp.reach('', rt ? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
+    fp.reach('', rt ? rt.style ?? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
   };
   canvas.addEventListener('mousedown', () => {
     if (!player.locked || transitions.busy) return;
@@ -440,6 +418,7 @@ async function boot() {
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
+    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), // FUN:physics (hold the ring = grab)
     onTap: (x, y) => { // tap a gallery photo to open it (in the woods: double-tap for the journal)
       if (realm === 'encounters' && !transitions.busy && entered) { enc.onTap(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;
@@ -488,7 +467,7 @@ async function boot() {
   status.textContent = touchMode ? 'tap to enter' : 'click to enter';
 
   // --- simulation
-  let simTime = 0, propSaveT = 2;
+  let simTime = 0;
   const fpsS = { frames: 0, acc: 0, fps: 0 };
   const inBelow = () => player.position.y < -60;
   function simulate(dt) {
@@ -513,9 +492,6 @@ async function boot() {
     FOLIAGE.uPlayer.value.copy(player.position);
     fun?.pre?.(dt);
     if (!transitions.update(dt) && !window.__keatland?.freeCam) player.update(dt);
-    if (realm === 'hub') props.step(dt);
-    fp.grip = props.holding ? 1 : 0;
-    if ((propSaveT -= dt) < 0) { propSaveT = 2; props.save(); }
     heart.update(dt, t);
     if (cavern.done && realm === 'hub') cavern.result.update(dt, t);
     below.update(dt, t);
@@ -560,7 +536,7 @@ async function boot() {
     aimed = realm === 'gallery' && !transitions.busy ? gallery.pick(camera) : null;
     const act = entered ? currentAction() : null;
     if (act) { lastAction = act; lastActionT = simTime; }
-    const hint = act?.label ?? '';
+    const hint = act?.label ?? (entered ? fun.physics.hint?.() : '') ?? ''; // FUN:physics ("hold" / "release" at a prop)
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
     touchUI?.setAction(hint, dt);
@@ -759,7 +735,7 @@ async function boot() {
     swordBase() { return sword.base.toArray(); },
     get fp() { return fp; }, get fun() { return fun; },
     toadNav, toadGo,
-    get collision() { return collision; }, get props() { return props; },
+    get collision() { return collision; },
     post,
     scene, camera, renderer, diag,
   };
