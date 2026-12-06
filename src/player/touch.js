@@ -24,7 +24,8 @@ export function lookFlick(dx, dy, dt) {
 }
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap }) {
+  constructor({ player, onInteract, onTap, onHold = null, onRelease = null }) {
+    this.onHold = onHold; this.onRelease = onRelease; // FUN:physics: press and hold the ring 220 ms = grab (onHold returns true if it took the press)
     this.player = player; this.onInteract = onInteract; this.onTap = onTap;
     this.move = null; this.look = null; this.press = null; this.enabled = false;
     this.label = ''; this.labelT = 0; this.lastFire = 0;
@@ -100,7 +101,8 @@ export class TouchControls {
     if (e.cancelable) e.preventDefault();
     for (const t of e.changedTouches) {
       if (this.press?.id === t.identifier) {
-        this.press = null; this.act.classList.remove('down');
+        const held = this.press.held; this.press = null; this.act.classList.remove('down');
+        if (held) { this.onRelease?.(); continue; } // FUN:physics
         // fire if the finger is still (roughly) on the ring
         if (!cancel && this.onAct(t)) this.fire();
       } else if (this.move?.id === t.identifier) {
@@ -125,6 +127,8 @@ export class TouchControls {
 
   /** called every frame with the current action word ('' when nothing is usable) */
   setAction(label, dt) {
+    if (this.press && !this.press.held && this.onHold && performance.now() - this.press.t0 >= 220) this.press.held = !!this.onHold(); // FUN:physics
+
     if (label) { this.labelT = 0.4; if (label !== this.label) { this.label = label; this.actText.textContent = label; } }
     else if (this.label) { this.labelT -= dt; if (this.labelT <= 0) { this.label = ''; this.actText.textContent = ''; } } // a short grace so it never flickers at a range edge; the faint idle ring carries no word
     this.act.classList.toggle('on', !!this.label); this.act.classList.toggle('idle', !this.label && this.enabled);

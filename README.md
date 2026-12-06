@@ -735,3 +735,15 @@ Jungle: `K.jungleIn()`, `K.jungleOut()`, `K.jungle`, `K.stalker`, `K.stalkerStat
   public profile so they can be served locally, because Instagram blocks hotlinking.
 - Fonts: Permanent Marker, Special Elite (Apache 2.0), Rubik Wet Paint, Rye, Oswald, VT323, Caveat (OFL). See
   `public/fonts/FONTS-LICENSE.txt`. The four story fonts ship as Latin-subset .ttf.
+
+## Loose things in the cave (grab, carry, stack, stand on, knock over)
+
+A few crates, a stone slab, a pebble, a clay jar, a plank and a standing stone lie about the landing and the
+hall (`src/fun/physics/cavernProps.js`). Look at one within reach: the hint / touch ring says **grab**; press E
+(click, ring tap) to pick it up, press again to let go. Let go mid-swing and it is thrown. Too heavy to lift (the
+standing stone): the press slaps it over. Walk into tall things to push them, run into them to knock them
+down, kick the pebble; stack crates and step up onto them. Moved things stay put for the session
+(`sessionStorage` key `keatland.props`).
+The toy physics is `src/fun/physics/grabbable.js` (boxes, gravity, stacking, toppling, sleeping, an active-body
+cap); the API is documented in `/workspace/keatland-missions/grabbable-api.md`. Headless test:
+`node tools/test-grabbable.mjs`; in the page: `node tools/test-props.mjs [url] [shotDir]`.

@@ -1,0 +1,365 @@
+// Toy physics for things you can pick up, carry, push, knock over, stack and stand on.
+// Deliberately not a rigid-body engine: every body is a box (its local bounding box), resting
+// orientations are whatever it was left in, and the rules are few and forgiving:
+//   - gravity, a floor (the CollisionWorld grounds, which include the tops of other bodies), a soft bounce
+//   - side-by-side bodies push each other apart (world AABBs, smallest-axis separation)
+//   - a body hanging more than half off the thing under it slides off
+//   - a shove on something tall tips it over its bottom edge (a 90 degree topple), else it slides
+//   - held bodies spring to a point in front of the camera; let go and they keep that velocity (a throw)
+//   - bodies sleep when still; at most `maxActive` are awake (the oldest is settled in place)
+// Bodies are standable: their tops are registered as a collision ground, so the player (and anything
+// else that walks on collision.groundAt) steps onto them. Tall ones are player obstacles and get pushed.
+// API: /workspace/keatland-missions/grabbable-api.md; the interfaces.md section 3 names (registerBody, defineKind, spawn, impulse, colliders, counts, update) are adapters below.
+import * as THREE from 'three';
+
+const G = 18, STEP = 0.55, SLEEP_V = 0.12, SLEEP_T = 0.4, MAX_V = 14;
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _box = new THREE.Box3();
+const _inv = new THREE.Vector3();
+
+export class Body {
+  constructor(sys, object, opts) {
+    this.sys = sys; this.object = object; this.opts = opts; this.id = opts.id ?? null;
+    // the local box (object space, scale applied), measured once with the transform taken off
+    const p = object.position.clone(), q = object.quaternion.clone(), par = object.parent;
+    if (opts.size) { this.half = new THREE.Vector3(...opts.size).multiplyScalar(0.5); this.offset = new THREE.Vector3(...(opts.center ?? [0, 0, 0])); }
+    else {
+      par?.remove(object); object.position.set(0, 0, 0); object.quaternion.identity(); object.updateMatrixWorld(true);
+      _box.setFromObject(object); this.half = _box.getSize(new THREE.Vector3()).multiplyScalar(0.5); this.offset = _box.getCenter(new THREE.Vector3());
+      object.position.copy(p); object.quaternion.copy(q); par?.add(object);
+    }
+    this.mass = opts.mass ?? 1; this.grab = opts.grab !== false; this.standable = opts.standable !== false;
+    this.tip = opts.tip ?? 'auto';
+    this.vel = new THREE.Vector3(); this.state = 'sleep'; this.still = 0; this.wokeAt = 0; this.grounded = true;
+    this.ext = new THREE.Vector3(); // world AABB half extents
+    this.center = new THREE.Vector3(); this.syncFromObject();
+    this.home = { p: object.position.clone(), q: object.quaternion.clone() };
+    this.moved = false; this.tipS = null; this.holdQ = new THREE.Quaternion(); this.holdYaw = 0;
+  }
+  syncFromObject() { this.center.copy(this.offset).applyQuaternion(this.object.quaternion).add(this.object.position); this.updateExt(); }
+  syncToObject() { this.object.position.copy(this.offset).applyQuaternion(this.object.quaternion).negate().add(this.center); }
+  updateExt() { // |R| * half
+    _m.makeRotationFromQuaternion(this.object.quaternion); const e = _m.elements, h = this.half;
+    this.ext.set(Math.abs(e[0]) * h.x + Math.abs(e[4]) * h.y + Math.abs(e[8]) * h.z, Math.abs(e[1]) * h.x + Math.abs(e[5]) * h.y + Math.abs(e[9]) * h.z, Math.abs(e[2]) * h.x + Math.abs(e[6]) * h.y + Math.abs(e[10]) * h.z);
+  }
+  get bottom() { return this.center.y - this.ext.y; }
+  get top() { return this.center.y + this.ext.y; }
+  get held() { return this.state === 'held'; }
+  get sleeping() { return this.state === 'sleep'; }
+  /** footprint test (x, z) with a margin (negative = shrink) */
+  covers(x, z, m = 0) { return Math.abs(x - this.center.x) <= this.ext.x + m && Math.abs(z - this.center.z) <= this.ext.z + m; }
+}
+
+const EMPTY = Object.freeze({});
+const AXES = ['x', 'y', 'z'];
+export class GrabbableWorld {
+  /**
+   * collision: the CollisionWorld (its grounds give the floor; this registers a ground for body tops and a
+   * dynamic obstacle getter for tall bodies). player: the Player (feet = player.position). camera: the view.
+   */
+  constructor({ collision, player = null, camera = null, quality = {}, maxActive } = {}) {
+    this.collision = collision; this.player = player; this.camera = camera;
+    this.bodies = []; this.maxActive = maxActive ?? (quality.mobile ? 10 : 24); this.maxTotal = quality.mobile ? 32 : 64; this._n = 0; this.spawnParent = null;
+    this.holding = null; this.listeners = {}; this.t = 0; this.enabled = true;
+    this._exclude = null; this._obs = [];
+    this.holdTarget = new THREE.Vector3(); this._prevHold = new THREE.Vector3();
+    this._ground = (x, z) => this.surfaceY(x, z);
+    collision.addGround(this._ground);
+    collision.addDynamic(() => this.obstacles());
+    this._saved = loadSession();
+  }
+
+  // ---------------------------------------------------------------- public API
+  /** make `object` (already placed in the scene) a body. Returns the Body. See interfaces.md. */
+  add(object, opts = {}) {
+    const b = new Body(this, object, opts); this.bodies.push(b);
+    const s = b.id && this._saved?.[b.id];
+    if (s) { object.position.fromArray(s, 0); object.quaternion.fromArray(s, 3); b.syncFromObject(); b.moved = true; }
+    object.userData.body = b;
+    return b;
+  }
+  remove(b) { if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; }
+  on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
+  off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
+  emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
+  get active() { let n = 0; for (const b of this.bodies) if (b.state === 'awake' || b.state === 'tip') n++; return n; }
+
+  /** the body the ray (origin, unit dir) hits first within `reach`: { body, d } | null */
+  pick(o, dir, reach = 2.4) {
+    let best = null;
+    for (const b of this.bodies) {
+      if (b.held) continue;
+      const c = b.center, e = b.ext; let t0 = 0, t1 = reach, hit = true;
+      for (const k of AXES) {
+        const lo = c[k] - e[k] - 0.04, hi = c[k] + e[k] + 0.04;
+        if (Math.abs(dir[k]) < 1e-6) { if (o[k] < lo || o[k] > hi) { hit = false; break; } continue; }
+        let a = (lo - o[k]) / dir[k], z = (hi - o[k]) / dir[k]; if (a > z) [a, z] = [z, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, z); if (t0 > t1) { hit = false; break; }
+      }
+      if (hit && (!best || t0 < best.d)) best = { body: b, d: t0 };
+    }
+    return best;
+  }
+  /** pick up `b` (it springs to a point in front of the camera until release()) */
+  grab(b) {
+    if (!b || !b.grab || b.held) return false;
+    if (this.holding) this.release();
+    this.wakeAbove(b); b.tipS = null; b.state = 'held'; b.moved = true; this.holding = b;
+    b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0;
+    this.computeHold(b); this._prevHold.copy(b.center); b.vel.set(0, 0, 0);
+    this.emit('grab', b); return true;
+  }
+  /** let go of what you hold; `throwScale` scales the carried velocity (0 = just drop it) */
+  release(throwScale = 1) {
+    const b = this.holding; if (!b) return null;
+    this.holding = null; b.vel.multiplyScalar(throwScale); b.vel.clampLength(0, MAX_V);
+    b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: b.vel.length() }); return b;
+  }
+  /** a push on `b` along the horizontal `dir` (unit-ish) with `strength` (m/s for a mass-1 body); tall things topple */
+  shove(b, dir, strength = 3) {
+    if (!b || b.held) return;
+    _v.set(dir.x, 0, dir.z); if (_v.lengthSq() < 1e-6) return; _v.normalize();
+    const dv = strength / Math.max(0.2, b.mass);
+    const w = Math.abs(_v.x) * b.ext.x + Math.abs(_v.z) * b.ext.z; // half width along the push
+    const tippy = b.tip === true || (b.tip === 'auto' && b.ext.y > w * 1.15);
+    if (tippy && b.state !== 'tip' && dv > 1.6 * (w / b.ext.y)) { this.startTip(b, _v); return; }
+    this.wake(b); this.wakeAbove(b); b.vel.x += _v.x * dv; b.vel.z += _v.z * dv; b.vel.y += Math.min(1.5, dv * 0.15);
+    this.emit('push', b, { strength: dv });
+  }
+  /** the highest standable body top under (x, z) (null if none): the collision ground for body tops */
+  surfaceY(x, z) {
+    let best = null;
+    for (const b of this.bodies) {
+      if (b.held || !b.standable || b === this._exclude || b.state === 'tip') continue;
+      if (!b.covers(x, z, this._exclude ? -0.01 : 0.02)) continue;
+      const y = b.top; if (best === null || y > best) best = y;
+    }
+    return best;
+  }
+  /** what you would stand on at (x, z) from height nearY: { y, body } (body null = the ground itself) */
+  surfaceAt(x, z, nearY = Infinity, step = 0.7) {
+    const y = this.collision.groundAt(x, z, nearY, step); if (y === null) return null;
+    const body = this.bodies.find((b) => !b.held && b.standable && b.covers(x, z, 0.02) && Math.abs(b.top - y) < 1e-4) ?? null;
+    return { y, body };
+  }
+  /** put every body back where the world started it (also forgets the session copy) */
+  resetAll() { this.release(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } this._saved = {}; saveSession(this); }
+
+  // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
+  /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
+  defineKind(name, k) { (this.kinds ||= {})[name] = k; }
+  /** register an existing mesh (shape is taken from its bounding box; `grabbable` maps to `grab`) */
+  registerBody({ mesh, mass = 1, grabbable = true, standable = true, id, tip, shape } = {}) {
+    const size = shape?.hx ? [shape.hx * 2, shape.hy * 2, shape.hz * 2] : shape?.r ? [shape.r * 2, shape.r * 2, shape.r * 2] : undefined;
+    return this.add(mesh, { mass, grab: grabbable, standable, id, tip, size });
+  }
+  /** create a body of a defined kind at `position` (a Vector3-like), optionally popped with `impulse` (m/s); the mesh is added to `parent` */
+  spawn(kind, position, impulse = null, parent = null) {
+    const k = this.kinds?.[kind]; if (!k) throw new Error('unknown kind ' + kind);
+    const mesh = k.make(); mesh.position.copy(position); (parent ?? this.spawnParent)?.add(mesh); mesh.updateMatrixWorld(true);
+    const b = this.registerBody({ mesh, mass: k.mass, grabbable: k.grabbable, standable: k.standable, tip: k.tip, shape: k.shape, id: k.persistId ? `${kind}:${++this._n}` : undefined });
+    this.wake(b); if (impulse) b.vel.copy(impulse);
+    // over the total cap: the oldest sleeping body of the same kind that nobody holds goes
+    b.opts.kind = kind;
+    if (this.bodies.length > this.maxTotal) { const old = this.bodies.find((o) => o !== b && o.sleeping && o.opts.kind); if (old) { old.object.parent?.remove(old.object); this.remove(old); } }
+    return b;
+  }
+  impulse(b, v) { if (!b || b.held) return; this.wake(b); this.wakeAbove(b); b.vel.add(v).clampLength(0, MAX_V); }
+  counts() { const a = this.active; return { total: this.bodies.length, awake: a, sleeping: this.bodies.length - a }; }
+  update(dt) { this.step(dt); }
+  /** `{x, z, r, top, bottom, id}` per standable body, for collision.addDynamic(() => physics.colliders) (movement lane's y-aware resolve) */
+  get colliders() {
+    const out = this._cols ||= []; let n = 0;
+    for (const b of this.bodies) {
+      if (b.held || b.state === 'tip' || !b.standable) continue;
+      const o = out[n] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '' }; n++;
+      o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name;
+    }
+    out.length = n; return out;
+  }
+
+  // ---------------------------------------------------------------- simulation
+  wake(b) { if (b.state === 'sleep') { b.state = 'awake'; b.still = 0; b.wokeAt = this.t; this.enforceCap(b); } b.moved = true; }
+  /** wake whatever rests on b (it is about to move) */
+  wakeAbove(b, depth = 0) {
+    if (depth > 6) return;
+    for (const o of this.bodies) if (o !== b && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
+  }
+  enforceCap(keep) {
+    while (this.active >= this.maxActive) {
+      let o = null;
+      for (const b of this.bodies) if (b !== keep && (b.state === 'awake' || b.state === 'tip') && (!o || b.wokeAt < o.wokeAt)) o = b;
+      if (!o) break; this.settle(o);
+    }
+  }
+  /** stop a body right now: finish a topple, drop it onto whatever is under it, sleep */
+  settle(b) {
+    if (b.state === 'tip') this.finishTip(b);
+    const s = this.supportUnder(b); if (s !== null) b.center.y = s + b.ext.y;
+    b.vel.set(0, 0, 0); b.state = 'sleep'; b.syncToObject(); this.emit('sleep', b);
+  }
+  startTip(b, dir) {
+    this.wakeAbove(b); if (b.state === 'sleep') { b.state = 'awake'; b.wokeAt = this.t; this.enforceCap(b); }
+    const w = Math.abs(dir.x) * b.ext.x + Math.abs(dir.z) * b.ext.z;
+    const pivot = new THREE.Vector3(b.center.x + dir.x * w, b.bottom, b.center.z + dir.z * w);
+    const axis = new THREE.Vector3(dir.z, 0, -dir.x).normalize(); // right-hand: rotating about it tips toward dir
+    b.tipS = { pivot, axis, a: 0, w: 0.6, q0: b.object.quaternion.clone(), c0: b.center.clone() };
+    b.state = 'tip'; b.moved = true; this.emit('tip', b, { dir: dir.clone() });
+  }
+  stepTip(b, dt) {
+    const s = b.tipS; s.w += dt * 11; s.a = Math.min(Math.PI / 2, s.a + s.w * dt);
+    _q.setFromAxisAngle(s.axis, s.a);
+    b.object.quaternion.copy(s.q0).premultiply(_q);
+    b.center.copy(s.c0).sub(s.pivot).applyQuaternion(_q).add(s.pivot);
+    if (s.a >= Math.PI / 2 - 1e-4) this.finishTip(b, s.w);
+    else b.syncToObject();
+  }
+  finishTip(b, w = 4) {
+    const s = b.tipS; if (!s) return;
+    _q.setFromAxisAngle(s.axis, Math.PI / 2); b.object.quaternion.copy(s.q0).premultiply(_q);
+    b.center.copy(s.c0).sub(s.pivot).applyQuaternion(_q).add(s.pivot);
+    b.tipS = null; b.state = 'awake'; b.updateExt(); b.syncToObject(); b.vel.set(0, -1, 0); b.still = 0;
+    this.emit('impact', b, { speed: Math.min(8, w * b.ext.y) });
+  }
+  /** the support height under a body (terrain and other bodies), sampled at its centre and four inset corners */
+  supportUnder(b, out = null, reach = 0.35) {
+    this._exclude = b; const nearY = b.bottom, ex = b.ext.x * 0.7, ez = b.ext.z * 0.7, c = b.center;
+    let best = null, centre = null;
+    for (let i = 0; i < 5; i++) {
+      const x = c.x + (i === 0 ? 0 : (i & 1 ? ex : -ex)), z = c.z + (i === 0 ? 0 : (i & 2 ? ez : -ez));
+      const y = this.collision.groundAt(x, z, nearY, reach);
+      if (i === 0) centre = y;
+      if (y !== null && (best === null || y > best)) { best = y; if (out) out.set(x, y, z); }
+    }
+    this._exclude = null;
+    if (out) out.centre = centre;
+    return best;
+  }
+  computeHold(b) {
+    const cam = this.camera, P = this.player; if (!cam) return;
+    cam.getWorldDirection(_v); const d = 0.85 + Math.max(b.ext.x, b.ext.z) + 0.2;
+    this.holdTarget.copy(cam.position).addScaledVector(_v, d); this.holdTarget.y -= 0.38; // a little low, so it does not hide the way ahead
+    if (P) { this.holdTarget.y = Math.max(this.holdTarget.y, P.position.y + b.ext.y + 0.02); }
+    // turn with you
+    if (P) { _q.setFromAxisAngle(_v2.set(0, 1, 0), P.yaw - b.holdYaw); b.object.quaternion.copy(b.holdQ).premultiply(_q); b.updateExt(); }
+  }
+  stepHeld(b, dt) {
+    this.computeHold(b);
+    _v.copy(this.holdTarget).sub(b.center); const k = Math.min(1, dt * 16);
+    const nx = b.center.x + _v.x * k, nz = b.center.z + _v.z * k; let ny = b.center.y + _v.y * k;
+    // keep it out of the rock: the cave floor only exists where the walls are a body width away
+    this._exclude = b;
+    const gHere = this.collision.groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6);
+    this._exclude = null;
+    if (gHere !== null) { b.center.x = nx; b.center.z = nz; ny = Math.max(ny, gHere + b.ext.y); }
+    b.center.y = ny;
+    if (dt > 0) b.vel.copy(b.center).sub(this._prevHold).divideScalar(dt).clampLength(0, MAX_V);
+    this._prevHold.copy(b.center); b.syncToObject();
+  }
+  stepBody(b, dt) {
+    const v = b.vel, c = b.center;
+    v.y -= G * dt;
+    const ox = c.x, oz = c.z;
+    c.x += v.x * dt; c.z += v.z * dt; c.y += v.y * dt;
+    // the rock: no floor where the body now is = a wall (or the edge of the world): back out, bounce
+    this._exclude = b; const gc = this.collision.groundAt(c.x, c.z, c.y + 0.3, 50); this._exclude = null;
+    if (gc === null && this.collision.groundAt(ox, oz, Infinity, 0) !== null) { c.x = ox; c.z = oz; v.x *= -0.35; v.z *= -0.35; }
+    // floor / stack
+    const hit = _inv; const s = this.supportUnder(b, hit, 0.35 + Math.max(0, -v.y * dt));
+    if (s !== null && b.bottom <= s + 1e-3) {
+      const vy = -v.y; c.y = s + b.ext.y;
+      if (vy > 2.2) { v.y = vy * 0.22; this.emit('impact', b, { speed: vy }); } else v.y = 0;
+      b.grounded = true;
+      const f = Math.exp(-dt * 7); v.x *= f; v.z *= f;
+      // hanging off the thing under it: slide off the high side
+      if (hit.centre === null || hit.centre < s - 0.08) { _v.set(c.x - hit.x, 0, c.z - hit.z); if (_v.lengthSq() > 1e-6) { _v.normalize(); v.x += _v.x * 6 * dt; v.z += _v.z * 6 * dt; } b.still = 0; }
+    } else b.grounded = false;
+    if (c.y < -90) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); v.set(0, 0, 0); this.emit('lost', b); }
+    b.syncToObject();
+    // sleep
+    if (b.grounded && v.lengthSq() < SLEEP_V * SLEEP_V) { b.still += dt; if (b.still > SLEEP_T) { b.state = 'sleep'; v.set(0, 0, 0); this.emit('sleep', b); } } else b.still = 0;
+  }
+  /** side-by-side bodies push apart (only pairs involving an awake / held body) */
+  separate() {
+    const B = this.bodies;
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], b = B[j]; if (a.sleeping && b.sleeping) continue;
+      if (a.state === 'tip' || b.state === 'tip') continue;
+      const oy = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom); if (oy < 0.04) continue; // stacked or apart vertically
+      const dx = b.center.x - a.center.x, dz = b.center.z - a.center.z;
+      const px = a.ext.x + b.ext.x - Math.abs(dx), pz = a.ext.z + b.ext.z - Math.abs(dz);
+      if (px <= 0 || pz <= 0) continue;
+      // tiny vertical overlap: one is resting on the other's edge - lift instead of shoving sideways
+      if (oy < 0.12) continue;
+      const wa = a.held ? 0 : b.held ? 1 : a.sleeping ? 0.25 : b.sleeping ? 0.75 : 0.5, wb = 1 - wa;
+      const relV = (px < pz ? (b.vel.x - a.vel.x) * Math.sign(dx || 1) : (b.vel.z - a.vel.z) * Math.sign(dz || 1));
+      if (px < pz) { const s = Math.sign(dx || 1) * px; a.center.x -= s * wa; b.center.x += s * wb; }
+      else { const s = Math.sign(dz || 1) * pz; a.center.z -= s * wa; b.center.z += s * wb; }
+      const hitV = -relV; // closing speed
+      const mover = a.held || (!a.sleeping && a.vel.lengthSq() > b.vel.lengthSq()) ? a : b, other = mover === a ? b : a;
+      if (hitV > 3 && !other.held) { _v2.set(other.center.x - mover.center.x, 0, other.center.z - mover.center.z); this.shove(other, _v2, hitV * 0.6 * mover.mass); this.emit('impact', other, { speed: hitV }); }
+      else { if (other.sleeping && !other.held && hitV > 0.2) this.wake(other); }
+      if (!a.held) { a.syncToObject(); if (!a.sleeping) this.wakeAbove(a); } if (!b.held) { b.syncToObject(); if (!b.sleeping) this.wakeAbove(b); }
+    }
+  }
+  /** player contact: walking into a tall body pushes it, running into a tippy one knocks it over; small ones get kicked */
+  playerContact(dt) {
+    const P = this.player; if (!P || !P.enabled) return;
+    const p = P.position, sp = Math.hypot(P.vel.x, P.vel.z); if (sp < 0.4) return;
+    for (const b of this.bodies) {
+      if (b.held || b.state === 'tip') continue;
+      if (b.bottom > p.y + 1.6 || b.top < p.y + 0.05) continue;
+      const qx = Math.max(-b.ext.x, Math.min(b.ext.x, p.x - b.center.x)) + b.center.x, qz = Math.max(-b.ext.z, Math.min(b.ext.z, p.z - b.center.z)) + b.center.z;
+      const dx = qx - p.x, dz = qz - p.z, d = Math.hypot(dx, dz), reach = P.radius + 0.12;
+      if (d > reach || d < 1e-5) continue;
+      const nx = dx / d, nz = dz / d, into = (P.vel.x * nx + P.vel.z * nz); if (into < 0.3) continue;
+      const small = b.top - p.y < 0.32;
+      if (!small && b.top - p.y <= STEP && b.standable) continue; // you step onto it instead
+      _v2.set(nx, 0, nz);
+      if (small) { if (this.t - (b.kickT ?? -9) > 0.3) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); b.vel.y += 1.2; } continue; } // a kick
+      if (sp > 5) { if (this.t - (b.kickT ?? -9) > 0.4) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); } }
+      else { this.wake(b); const push = into * Math.min(1, 1.4 / b.mass); b.vel.x = nx * push; b.vel.z = nz * push; this.wakeAbove(b); }
+    }
+  }
+  /** the player's obstacles: bodies too tall to step onto, as circles (the player pushes them by walking) */
+  obstacles() {
+    const out = this._obs; out.length = 0; const P = this.player; if (!P || this._exclude) return out;
+    const y = P.position.y;
+    for (const b of this.bodies) {
+      if (b.held || b.state === 'tip') continue;
+      if (b.bottom > y + 1.7 || b.top < y + 0.32 || (b.standable && b.top - y <= STEP)) continue;
+      const o = out[out.length] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '', body: null }; o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name; o.body = b;
+    }
+    return out;
+  }
+  /** one frame. Cheap when everything sleeps (only the held body moves). */
+  step(dt) {
+    if (!this.enabled) return;
+    dt = Math.min(dt, 1 / 20); this.t += dt;
+    if (this.holding) this.stepHeld(this.holding, dt);
+    this.playerContact(dt);
+    let any = !!this.holding;
+    for (const b of this.bodies) {
+      if (b.state === 'tip') { this.stepTip(b, dt); any = true; }
+      else if (b.state === 'awake') { this.stepBody(b, dt); any = true; }
+    }
+    if (any) this.separate();
+    if (any) this._dirty = true;
+  }
+  save() { if (this._dirty) { saveSession(this); this._dirty = false; } }
+}
+
+function overlapXZ(a, b, m = 0) { return Math.abs(a.center.x - b.center.x) < a.ext.x + b.ext.x + m && Math.abs(a.center.z - b.center.z) < a.ext.z + b.ext.z + m; }
+
+// ---------------------------------------------------------------- session persistence (moved objects stay where left)
+const KEY = 'keatland.props';
+function loadSession() { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; } }
+function saveSession(sys) {
+  try {
+    const o = {};
+    for (const b of sys.bodies) if (b.id && b.moved && !b.held) o[b.id] = [...b.object.position.toArray(), ...b.object.quaternion.toArray()].map((n) => +n.toFixed(4));
+    sessionStorage.setItem(KEY, JSON.stringify(o));
+  } catch { /* private mode: in-memory only */ }
+}
+
+/** convenience: `makeGrabbable(world, mesh, opts)` = world.add(mesh, opts) */
+export function makeGrabbable(world, object, opts) { return world.add(object, opts); }

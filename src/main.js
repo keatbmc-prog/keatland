@@ -369,6 +369,7 @@ async function boot() {
         const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), X = new THREE.Vector3(1, 0, 0).transformDirection(moss.group.matrixWorld);
         moss.flinch(Math.sign(-R.dot(X)) || 1); } };
     }
+    { const b = fun.physics.reactionAt?.(_rd); if (b) return b; } // FUN:physics (a loose prop: poke / slap pushes it)
     if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.5)) return { kind: 'gnome', pat: true, onSlap: () => c.pat(), at: (out) => { c.headPos(out); out.y += 0.16 * c.spec.h; return out; } }; // a forgiving cone: the hoods are small and low; at = the crown, so the palm can sit on it
     return null;
   };
@@ -381,7 +382,7 @@ async function boot() {
     if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
     const g = gestureAt(), rt = reactionAt();
     // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
-    fp.reach('', rt ? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
+    fp.reach('', rt ? rt.style ?? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
   };
   canvas.addEventListener('mousedown', () => {
     if (!player.locked || transitions.busy) return;
@@ -417,6 +418,7 @@ async function boot() {
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
+    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), // FUN:physics (hold the ring = grab)
     onTap: (x, y) => { // tap a gallery photo to open it (in the woods: double-tap for the journal)
       if (realm === 'encounters' && !transitions.busy && entered) { enc.onTap(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;
@@ -534,7 +536,7 @@ async function boot() {
     aimed = realm === 'gallery' && !transitions.busy ? gallery.pick(camera) : null;
     const act = entered ? currentAction() : null;
     if (act) { lastAction = act; lastActionT = simTime; }
-    const hint = act?.label ?? '';
+    const hint = act?.label ?? (entered ? fun.physics.hint?.() : '') ?? ''; // FUN:physics ("hold" / "release" at a prop)
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
     touchUI?.setAction(hint, dt);
