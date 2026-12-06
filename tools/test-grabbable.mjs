@@ -104,6 +104,18 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
   for (let i = 0; i < 4; i++) { W.spawn('stool', new THREE.Vector3(-3 + i * 0.1, 1 + i, -3)); run(2); }
   ok('totalCap', W.bodies.length <= 3 && grp.children.length === W.bodies.length, [W.bodies.length, grp.children.length]);
 }
+{ // default caps + a cheap step timing (node, not a phone measurement)
+  const d = new GrabbableWorld({ collision: new CollisionWorld() });
+  const m = new GrabbableWorld({ collision: new CollisionWorld(), quality: { mobile: true } });
+  ok('capsDesktop', d.maxActive === 24 && d.maxTotal === 64, [d.maxActive, d.maxTotal]);
+  ok('capsPhone', m.maxActive === 10 && m.maxTotal === 32, [m.maxActive, m.maxTotal]);
+  const { W, run } = world();
+  for (let i = 0; i < 8; i++) W.add(box(-3 + i, 1.2, 0));
+  for (const b of W.bodies) W.wake(b);
+  const t0 = performance.now(); for (let i = 0; i < 240; i++) W.step(1 / 60);
+  const ms = (performance.now() - t0) / 240;
+  ok('stepBudgetNode', ms < 2.0, +ms.toFixed(4)); // desktop node, not the phone 1 ms budget
+}
 const fails = Object.entries(res).filter(([, r]) => !r.ok);
 console.log(JSON.stringify(res, null, 1));
 console.log(fails.length ? `FAIL ${fails.length}/${Object.keys(res).length}: ${fails.map(([n]) => n).join(', ')}` : `PASS ${Object.keys(res).length}/${Object.keys(res).length}`);

@@ -49,6 +49,8 @@ export class Body {
   covers(x, z, m = 0) { return Math.abs(x - this.center.x) <= this.ext.x + m && Math.abs(z - this.center.z) <= this.ext.z + m; }
 }
 
+const EMPTY = Object.freeze({});
+const AXES = ['x', 'y', 'z'];
 export class GrabbableWorld {
   /**
    * collision: the CollisionWorld (its grounds give the floor; this registers a ground for body tops and a
@@ -78,8 +80,8 @@ export class GrabbableWorld {
   remove(b) { if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; }
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
   off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
-  emit(ev, b, info = {}) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); for (const f of this.listeners[ev] ?? []) f(b, info); }
-  get active() { return this.bodies.filter((b) => b.state === 'awake' || b.state === 'tip').length; }
+  emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
+  get active() { let n = 0; for (const b of this.bodies) if (b.state === 'awake' || b.state === 'tip') n++; return n; }
 
   /** the body the ray (origin, unit dir) hits first within `reach`: { body, d } | null */
   pick(o, dir, reach = 2.4) {
@@ -87,7 +89,7 @@ export class GrabbableWorld {
     for (const b of this.bodies) {
       if (b.held) continue;
       const c = b.center, e = b.ext; let t0 = 0, t1 = reach, hit = true;
-      for (const k of ['x', 'y', 'z']) {
+      for (const k of AXES) {
         const lo = c[k] - e[k] - 0.04, hi = c[k] + e[k] + 0.04;
         if (Math.abs(dir[k]) < 1e-6) { if (o[k] < lo || o[k] > hi) { hit = false; break; } continue; }
         let a = (lo - o[k]) / dir[k], z = (hi - o[k]) / dir[k]; if (a > z) [a, z] = [z, a];
@@ -183,8 +185,11 @@ export class GrabbableWorld {
     for (const o of this.bodies) if (o !== b && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
   }
   enforceCap(keep) {
-    const act = this.bodies.filter((b) => b !== keep && (b.state === 'awake' || b.state === 'tip'));
-    while (act.length + 1 > this.maxActive) { const o = act.reduce((a, c) => (c.wokeAt < a.wokeAt ? c : a)); act.splice(act.indexOf(o), 1); this.settle(o); }
+    while (this.active >= this.maxActive) {
+      let o = null;
+      for (const b of this.bodies) if (b !== keep && (b.state === 'awake' || b.state === 'tip') && (!o || b.wokeAt < o.wokeAt)) o = b;
+      if (!o) break; this.settle(o);
+    }
   }
   /** stop a body right now: finish a topple, drop it onto whatever is under it, sleep */
   settle(b) {
@@ -293,7 +298,7 @@ export class GrabbableWorld {
       const mover = a.held || (!a.sleeping && a.vel.lengthSq() > b.vel.lengthSq()) ? a : b, other = mover === a ? b : a;
       if (hitV > 3 && !other.held) { _v2.set(other.center.x - mover.center.x, 0, other.center.z - mover.center.z); this.shove(other, _v2, hitV * 0.6 * mover.mass); this.emit('impact', other, { speed: hitV }); }
       else { if (other.sleeping && !other.held && hitV > 0.2) this.wake(other); }
-      for (const o of [a, b]) if (!o.held) { o.syncToObject(); if (!o.sleeping) this.wakeAbove(o); }
+      if (!a.held) { a.syncToObject(); if (!a.sleeping) this.wakeAbove(a); } if (!b.held) { b.syncToObject(); if (!b.sleeping) this.wakeAbove(b); }
     }
   }
   /** player contact: walking into a tall body pushes it, running into a tippy one knocks it over; small ones get kicked */
@@ -322,7 +327,7 @@ export class GrabbableWorld {
     for (const b of this.bodies) {
       if (b.held || b.state === 'tip') continue;
       if (b.bottom > y + 1.7 || b.top < y + 0.32 || (b.standable && b.top - y <= STEP)) continue;
-      out.push({ x: b.center.x, z: b.center.z, r: Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3, body: b });
+      const o = out[out.length] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '', body: null }; o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name; o.body = b;
     }
     return out;
   }
