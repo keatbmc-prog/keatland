@@ -8,7 +8,6 @@ import { texturesReady, setMaxAnisotropy } from './materials/textures.js';
 import { CollisionWorld } from './player/collision.js';
 import { Player } from './player/player.js';
 import { cavernBuilder } from './world/cavern/build.js';
-import { createEscapes } from './world/cavern/escapes.js';
 import { SPOTS } from './world/cavern/plan.js';
 import { buildCemetery } from './world/cemetery.js';
 import { createArrival } from './world/arrival.js';
@@ -51,6 +50,8 @@ import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
+import { createFun } from './fun/index.js';
+import * as caveHelpers from './fun/common/cave.js';
 
 const status = document.getElementById('enter-status');
 const enterEl = document.getElementById('enter');
@@ -191,6 +192,7 @@ async function boot() {
     if (on && expHeld === null) { expHeld = renderer.toneMappingExposure; renderer.toneMappingExposure = AREA_EXP; }
     else if (!on && expHeld !== null) { renderer.toneMappingExposure = expHeld; expHeld = null; }
   };
+  let fun = null; // FUN:core — assigned in the marked block after player/fp/transitions exist
   const setRealm = (r, { build = true } = {}) => {
     diag.noteTransition(realm, r); // (two numbers per realm change, for the leak check)
     holdExp(false); // (before any realm saves the renderer's settings)
@@ -216,6 +218,7 @@ async function boot() {
     fp?.setRealm(r);
     collision.wallShift = storyStyle?.wallShift?.(r) ?? null; // walls that bulge push you back where they bulge
     holdExp(cm || (h && !inBelowOrOpen()));
+    fun?.onRealm?.(r);
   };
   // the hub's air: warm and close in the cave, the old cold dark in the place below the gullet
   let hubAir = null;
@@ -255,7 +258,6 @@ async function boot() {
   const voice = new Voice(audio, { textEl: voiceText });
   const music = audio.music = new Music(audio); // the soundtrack, heard everywhere
   const post = createPost(renderer, scene, camera, quality); ctx.post = post;
-  const escapes = createEscapes({ scene, camera, player, collision, post, audio }); // a few places in the cavern give way (src/world/cavern/escapes.js)
   post.setSize(innerWidth, innerHeight, pr);
   const transitions = new Transitions({ camera, player, post, audio, sky, below, heart }); ctx.transitions = transitions;
   const caveAudio = new CaveAudio(audio);
@@ -330,7 +332,7 @@ async function boot() {
   // it, so the word on screen always matches the action that runs.
   const STORY_TOUCH = { valet: 'poke', exit: 'poke', 'try door': 'poke', enter: 'poke' }; // the lectern bell and the doors
   const currentAction = () => {
-    if (transitions.busy || !player.enabled || escapes.out) return null;
+    if (transitions.busy || !player.enabled) return null;
     const p = player.position;
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
@@ -404,6 +406,15 @@ async function boot() {
 
   // --- enter
   let entered = false;
+
+  // --- FUN:core (We Have Fun Here). Lanes: src/fun/<move|physics|discover|escape>/index.js. Do not grow this block.
+  fun = createFun({
+    THREE, scene, camera, renderer, quality, player, collision, fp, transitions, post, audio, diag,
+    realm: () => realm, inCavern: () => realm === 'hub' && hubAir === 'cave', entered: () => entered,
+    spots: SPOTS, cave: caveHelpers,
+  });
+  player.onTeleport = () => fun.onTeleport();
+
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
@@ -478,8 +489,8 @@ async function boot() {
     if (growCave && !cavern.done) cavern.step(quality.mobile ? 4 : 6); // the cave grows a few ms a frame while you walk (and fall)
     playerUniform.value.copy(player.position);
     FOLIAGE.uPlayer.value.copy(player.position);
-    if (!transitions.update(dt) && !window.__keatland?.freeCam && !escapes.drive(dt, { realm, busy: transitions.busy })) player.update(dt);
-    escapes.after(dt, { realm, busy: transitions.busy, enabled: entered && player.enabled && !window.__keatland?.freeCam, t });
+    fun?.pre?.(dt);
+    if (!transitions.update(dt) && !window.__keatland?.freeCam) player.update(dt);
     heart.update(dt, t);
     if (cavern.done && realm === 'hub') cavern.result.update(dt, t);
     below.update(dt, t);
@@ -492,6 +503,7 @@ async function boot() {
     hubLog.update(dt, t);
     storyStyle?.update(dt, t, camera, realm);
     { const free = !entered || !!window.__keatland?.freeCam; fp.update(dt, { show: !free && (!transitions.busy || fp.reaching) && !(realm === 'encounters' && enc?.journal.open), bodyShow: !free && !transitions.busy }); } // the reach plays out, then the rig tucks away for the ride
+    fun?.post?.(dt);
     cullStory(dt);
     let snap = null;
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
@@ -505,7 +517,7 @@ async function boot() {
     post.uniforms.uFlash.value = transitions.busy ? post.uniforms.uFlash.value : Math.max(0, post.uniforms.uFlash.value - dt * 0.3);
     sky.position.copy(camera.position);
     // triggers
-    if (!transitions.busy && player.enabled && !escapes.out) {
+    if (!transitions.busy && player.enabled && fun.triggersOK()) {
       const p = player.position;
       if (realm === 'gallery') { if (gallery.touchingExit(p)) portalOut(); }
       else if (realm === 'jungle') { if (throughPortal(jungle.exitPortal)) jungleOut(); }
@@ -686,7 +698,6 @@ async function boot() {
     get cavern() { return cavern.done ? cavern.result : null; }, get cavernDone() { return cavern.done; },
     /** viewpoints for tools/perf-hub.mjs: [x, z, yaw] */
     perfViews() { return [[0, 24, 0], [0, 10, 0], [-6, 0, 2.2], [-10, -7, 2.4], [12, 12, -2.4], [-13, 18, 0.9], [11, -6, -2.5], [0, -20, 0]]; },
-    escapes,
     get flock() { return flock; }, reactionAt() { return reactionAt()?.kind ?? null; }, player, caveAudio, LSPAWN: L.spawn,
     // (a teleport also forgets the last action, so the interact grace can't fire a portal you just left)
     teleport(x, y, z, yaw = player.yaw, pitch = 0) { lastAction = null; player.teleport(new THREE.Vector3(x, y, z), yaw, pitch); },
@@ -721,7 +732,7 @@ async function boot() {
     info() { return renderer.info.render; },
     revealWhispers() { whispers.revealAll(); },
     swordBase() { return sword.base.toArray(); },
-    get fp() { return fp; },
+    get fp() { return fp; }, get fun() { return fun; },
     toadNav, toadGo,
     get collision() { return collision; },
     post,

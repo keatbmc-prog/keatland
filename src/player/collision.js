@@ -5,7 +5,7 @@
 // Any obstacle or wall with `off: true` is ignored (doors that open, walls that appear).
 // Walking off any edge into the void is prevented; small steps are climbed automatically.
 export class CollisionWorld {
-  constructor() { this.grounds = []; this.obstacles = []; this.dynamic = []; this.walls = []; this.wallShift = null; }
+  constructor() { this.grounds = []; this.obstacles = []; this.dynamic = []; this.walls = []; this.wallShift = null; this._all = []; }
   // wallShift(x, z) -> {x, z} | null: how far the walls round (x, z) are displaced right now (the story
   // realm's breathing architecture warp bends its walls ~0.3 m; colliding in the wall's rest space keeps
   // your face out of a bulge, and since door jambs bend with their walls, doorways stay as wide as before)
@@ -13,6 +13,17 @@ export class CollisionWorld {
   addGround(fn) { this.grounds.push(fn); return fn; }
   addObstacle(o) { this.obstacles.push(o); return o; }
   addDynamic(getter) { this.dynamic.push(getter); }
+  /** Reuse one array: static obstacles plus this frame's dynamic providers (no concat / flatMap). */
+  _bodies() {
+    const all = this._all; all.length = 0;
+    const obs = this.obstacles; for (let i = 0, n = obs.length; i < n; i++) all.push(obs[i]);
+    const dyn = this.dynamic;
+    for (let i = 0, n = dyn.length; i < n; i++) {
+      const list = dyn[i]();
+      if (list) for (let j = 0, m = list.length; j < m; j++) all.push(list[j]);
+    }
+    return all;
+  }
   groundAt(x, z, nearY = Infinity, step = 0.7) {
     let best = null;
     for (const g of this.grounds) {
@@ -29,7 +40,7 @@ export class CollisionWorld {
    * Used to pick a slap or a poke when you touch something that does nothing.
    */
   probe(o, dir, maxD = 1.5) {
-    const all = this.obstacles.concat(this.dynamic.flatMap((d) => d()));
+    const all = this._bodies();
     for (let s = 0.12; s <= maxD; s += 0.08) {
       const x = o.x + dir.x * s, y = o.y + dir.y * s, z = o.z + dir.z * s;
       const g = this.groundAt(x, z, y + 0.4, 0);
@@ -48,7 +59,7 @@ export class CollisionWorld {
   }
   /** Push a circle of radius r at (x,z) out of all obstacles. Returns corrected {x,z}. */
   resolve(x, z, r) {
-    const all = this.obstacles.concat(this.dynamic.flatMap((d) => d()));
+    const all = this._bodies();
     for (let iter = 0; iter < 3; iter++) {
       for (const o of all) {
         if (o.off) continue;
