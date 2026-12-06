@@ -15,6 +15,7 @@ const world = (maxActive = 10) => {
   const run = (sec, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) { aim(); W.step(dt); } };
   return { W, collision, player, camera, run, aim };
 };
+const BODY = { r: 0.3, h: 0.9 }; // a moving body: solid tops are only offered to one (movement lane's collision)
 const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s)); m.position.set(x, y, z); m.updateMatrixWorld(); return m; };
 
 { // a drop lands, bounces a little, sleeps; one impact
@@ -28,7 +29,7 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
 { // stack: a box dropped over another rests on it; the floor under the stack is its top (standable)
   const { W, collision, run } = world(); const a = W.add(box(0, 0.25, 0)), b = W.add(box(0.1, 1.5, 0.05)); W.wake(b); run(2);
   ok('stacks', Math.abs(b.bottom - 0.5) < 0.01 && b.sleeping, b.bottom);
-  ok('standOnTop', Math.abs(collision.groundAt(0, 0, 0.5, 0.7) - 1.0) < 0.01, collision.groundAt(0, 0, 0.5, 0.7));
+  ok('standOnTop', Math.abs(collision.groundAt(0, 0, 0.5, 0.7, BODY) - 1.0) < 0.01, collision.groundAt(0, 0, 0.5, 0.7, BODY));
   ok('surfaceAtBody', W.surfaceAt(0, 0, 1.0).body === b, W.surfaceAt(0, 0, 1.0)?.y);
   ok('stepLimit', collision.groundAt(0, 0, 0, 0.7) === 0.5 || collision.groundAt(0, 0, 0, 0.7) === 0, collision.groundAt(0, 0, 0, 0.7)); // from the floor you only reach the lower box
   // pull the bottom one out: the top one falls
@@ -56,7 +57,7 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
   W.shove(m, new THREE.Vector3(1, 0, 0), 6); run(2);
   ok('hardShoveTopples', tipped.length === 1 && m.ext.y < 0.3 && m.sleeping, [m.ext.y.toFixed(3), m.state]);
   ok('fallsTowardPush', m.center.x > 0.6, m.center.x);
-  ok('toppledIsStandable', Math.abs(collision.groundAt(m.center.x, m.center.z, 0, 0.7) - m.top) < 0.01);
+  ok('toppledIsStandable', Math.abs(collision.groundAt(m.center.x, m.center.z, 0, 0.7, BODY) - m.top) < 0.01);
   ok('notGrabbable', W.grab(m) === false);
 }
 { // overhang: a box mostly off the one under it slides off

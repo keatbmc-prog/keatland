@@ -21,6 +21,8 @@ export function buildCavernProps({ group, quality, groundAt }) {
   const wood = new THREE.MeshStandardMaterial({ color: 0x93714f, roughness: 0.9, normalMap: T.barkNormal, normalScale: new THREE.Vector2(0.8, 0.8) });
   const clay = new THREE.MeshStandardMaterial({ color: 0x9a5a3e, roughness: 0.8, normalMap: T.stoneNormal, normalScale: new THREE.Vector2(0.3, 0.3) });
   const stone = new THREE.MeshStandardMaterial({ color: 0x6b655d, roughness: 0.9, normalMap: T.stoneNormal, normalScale: new THREE.Vector2(0.8, 0.8) });
+  // the standing stone takes the cave's own warm rock (amber-lit umber), not the cool grey of the loose stones
+  const rock = stone.clone(); rock.color.set(0x7b6652);
   const out = [];
   const put = (id, mesh, x, z, opts = {}, { yaw = 0, on = null } = {}) => {
     mesh.name = 'prop:' + id; mesh.castShadow = !!quality.shadows; mesh.receiveShadow = true;
@@ -45,6 +47,6 @@ export function buildCavernProps({ group, quality, groundAt }) {
   // a long plank
   put('plank', new THREE.Mesh(rough(new THREE.BoxGeometry(1.7, 0.07, 0.3, 3, 1, 1), 0.015, 5), wood), -3.2, 14.2, { mass: 1.2 }, { yaw: 1.2 });
   // a standing stone in the hall: too heavy to lift, not too heavy to knock over (and then to stand on)
-  put('menhir', new THREE.Mesh(rough(new THREE.BoxGeometry(0.55, 1.6, 0.45, 2, 4, 2), 0.07, 19), stone), 3.6, 11.8, { mass: 3, grab: false, tip: true }, { yaw: 0.5 });
+  put('menhir', new THREE.Mesh(rough(new THREE.BoxGeometry(0.55, 1.6, 0.45, 2, 4, 2), 0.07, 19), rock), 3.6, 11.8, { mass: 3, grab: false, tip: true }, { yaw: 0.5 });
   return out;
 }

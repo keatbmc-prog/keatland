@@ -53,12 +53,12 @@ for (const mode of ['desktop', 'phone']) {
   // hand gestures elsewhere unchanged: a wall slap / poke still go out (no prop in the way)
   const hs = await ev(() => { const K = window.__keatland; K.teleport(0, 1, 25.2, 0, 0); K.advance(0.3, 1 / 30); const r = []; for (const s of ['poke', 'slap']) { K.fp.reach('', s, { contact: 'wall' }); K.advance(0.6, 1 / 30); r.push(K.fp.lastGesture.style); } return { r, held: !!K.fun.physics.world.holding }; });
   ok(P('pokeSlapStill'), hs.r.join() === 'poke,slap' && !hs.held, hs);
-  // persistence: what moved stays (session copy), everything is asleep (no idle simulation)
-  const ps = await ev(() => { const K = window.__keatland; K.fun.physics.world.save(); const s = JSON.parse(sessionStorage.getItem('keatland.props') || '{}'); return { ids: Object.keys(s), active: K.fun.physics.world.active, n: K.fun.physics.world.bodies.length }; });
-  ok(P('sessionSaved'), ps.ids.includes('crate-a') && ps.ids.includes('menhir') && ps.active === 0, ps);
+  // no persistence: nothing is written to sessionStorage, everything is asleep (no idle simulation), and a reload puts props back
+  const ps = await ev(() => { const K = window.__keatland; return { stored: sessionStorage.getItem('keatland.props'), active: K.fun.physics.world.active, n: K.fun.physics.world.bodies.length }; });
+  ok(P('noSessionStorage'), ps.stored === null && ps.active === 0, ps);
   await page.reload(); await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 400000 });
   const rl = await ev(() => { const K = window.__keatland, m = K.fun.physics.world.bodies.find((x) => x.id === 'menhir'); return { h: m.ext.y }; });
-  ok(P('persistsReload'), rl.h < 0.4, rl);
+  ok(P('resetsOnReload'), rl.h > 0.7, rl);
   ok(P('noErrors'), errors.length === 0, errors);
   if (SHOTS && mode === 'phone') { await ev(() => { const K = window.__keatland; K.enter(); K.pause(true); document.querySelector('#enter')?.style.setProperty('display', 'none'); if (K.realm === 'cemetery') K.skipCemetery(); const b = K.fun.physics.world.bodies.find((x) => x.id === 'crate-b'); K.teleport(b.center.x + 1.1, 1, b.center.z + 0.6, Math.atan2(1.1, 0.6), 0); K.look(Math.atan2(1.1, 0.6), -0.3); K.advance(0.4, 1 / 30); if (K.touchUI) { K.touchUI.press = { id: 8, x0: 0, y0: 0, t0: performance.now() - 300 }; K.advance(0.6, 1 / 30); } K.renderOnce(); }); await shot(page, `${SHOTS}/phone-carry.jpg`); }
   await ctx.close();

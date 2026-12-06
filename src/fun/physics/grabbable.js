@@ -62,18 +62,15 @@ export class GrabbableWorld {
     this.holding = null; this.listeners = {}; this.t = 0; this.enabled = true;
     this._exclude = null; this._obs = [];
     this.holdTarget = new THREE.Vector3(); this._prevHold = new THREE.Vector3();
-    this._ground = (x, z) => this.surfaceY(x, z);
-    collision.addGround(this._ground);
+    // body tops are offered to the movement lane's y-aware collision through addDynamic (obstacles carry top/bottom/standR):
+    // the player stands on them as kind 'body' (no portals while perched), not as plain ground
     collision.addDynamic(() => this.obstacles());
-    this._saved = loadSession();
   }
 
   // ---------------------------------------------------------------- public API
   /** make `object` (already placed in the scene) a body. Returns the Body. See interfaces.md. */
   add(object, opts = {}) {
     const b = new Body(this, object, opts); this.bodies.push(b);
-    const s = b.id && this._saved?.[b.id];
-    if (s) { object.position.fromArray(s, 0); object.quaternion.fromArray(s, 3); b.syncFromObject(); b.moved = true; }
     object.userData.body = b;
     return b;
   }
@@ -137,12 +134,12 @@ export class GrabbableWorld {
   }
   /** what you would stand on at (x, z) from height nearY: { y, body } (body null = the ground itself) */
   surfaceAt(x, z, nearY = Infinity, step = 0.7) {
-    const y = this.collision.groundAt(x, z, nearY, step); if (y === null) return null;
+    const y = this._groundAt(x, z, nearY, step); if (y === null) return null;
     const body = this.bodies.find((b) => !b.held && b.standable && b.covers(x, z, 0.02) && Math.abs(b.top - y) < 1e-4) ?? null;
     return { y, body };
   }
   /** put every body back where the world started it (also forgets the session copy) */
-  resetAll() { this.release(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } this._saved = {}; saveSession(this); }
+  resetAll() { this.release(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } }
 
   // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
   /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
@@ -220,13 +217,18 @@ export class GrabbableWorld {
     b.tipS = null; b.state = 'awake'; b.updateExt(); b.syncToObject(); b.vel.set(0, -1, 0); b.still = 0;
     this.emit('impact', b, { speed: Math.min(8, w * b.ext.y) });
   }
+  /** floor under (x, z) for the bodies' own physics: the world's grounds plus the tops of other (standable) bodies */
+  _groundAt(x, z, nearY, step) {
+    const g = this.collision.groundAt(x, z, nearY, step), s = this.surfaceY(x, z);
+    return s !== null && s <= nearY + step && (g === null || s > g) ? s : g;
+  }
   /** the support height under a body (terrain and other bodies), sampled at its centre and four inset corners */
   supportUnder(b, out = null, reach = 0.35) {
     this._exclude = b; const nearY = b.bottom, ex = b.ext.x * 0.7, ez = b.ext.z * 0.7, c = b.center;
     let best = null, centre = null;
     for (let i = 0; i < 5; i++) {
       const x = c.x + (i === 0 ? 0 : (i & 1 ? ex : -ex)), z = c.z + (i === 0 ? 0 : (i & 2 ? ez : -ez));
-      const y = this.collision.groundAt(x, z, nearY, reach);
+      const y = this._groundAt(x, z, nearY, reach);
       if (i === 0) centre = y;
       if (y !== null && (best === null || y > best)) { best = y; if (out) out.set(x, y, z); }
     }
@@ -248,7 +250,7 @@ export class GrabbableWorld {
     const nx = b.center.x + _v.x * k, nz = b.center.z + _v.z * k; let ny = b.center.y + _v.y * k;
     // keep it out of the rock: the cave floor only exists where the walls are a body width away
     this._exclude = b;
-    const gHere = this.collision.groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6);
+    const gHere = this._groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6);
     this._exclude = null;
     if (gHere !== null) { b.center.x = nx; b.center.z = nz; ny = Math.max(ny, gHere + b.ext.y); }
     b.center.y = ny;
@@ -261,8 +263,8 @@ export class GrabbableWorld {
     const ox = c.x, oz = c.z;
     c.x += v.x * dt; c.z += v.z * dt; c.y += v.y * dt;
     // the rock: no floor where the body now is = a wall (or the edge of the world): back out, bounce
-    this._exclude = b; const gc = this.collision.groundAt(c.x, c.z, c.y + 0.3, 50); this._exclude = null;
-    if (gc === null && this.collision.groundAt(ox, oz, Infinity, 0) !== null) { c.x = ox; c.z = oz; v.x *= -0.35; v.z *= -0.35; }
+    this._exclude = b; const gc = this._groundAt(c.x, c.z, c.y + 0.3, 50); this._exclude = null;
+    if (gc === null && this._groundAt(ox, oz, Infinity, 0) !== null) { c.x = ox; c.z = oz; v.x *= -0.35; v.z *= -0.35; }
     // floor / stack
     const hit = _inv; const s = this.supportUnder(b, hit, 0.35 + Math.max(0, -v.y * dt));
     if (s !== null && b.bottom <= s + 1e-3) {
@@ -326,8 +328,8 @@ export class GrabbableWorld {
     const y = P.position.y;
     for (const b of this.bodies) {
       if (b.held || b.state === 'tip') continue;
-      if (b.bottom > y + 1.7 || b.top < y + 0.32 || (b.standable && b.top - y <= STEP)) continue;
-      const o = out[out.length] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '', body: null }; o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name; o.body = b;
+      if (b.bottom > y + 1.7 || (!b.standable && b.top < y + 0.32)) continue; // standable ones always: their top is a floor to the movement lane
+      const o = out[out.length] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '', body: null }; o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.standR = b.standable ? Math.min(b.ext.x, b.ext.z) + 0.05 : 0; o.id = b.id ?? b.object.name; o.body = b;
     }
     return out;
   }
@@ -343,23 +345,10 @@ export class GrabbableWorld {
       else if (b.state === 'awake') { this.stepBody(b, dt); any = true; }
     }
     if (any) this.separate();
-    if (any) this._dirty = true;
   }
-  save() { if (this._dirty) { saveSession(this); this._dirty = false; } }
 }
 
 function overlapXZ(a, b, m = 0) { return Math.abs(a.center.x - b.center.x) < a.ext.x + b.ext.x + m && Math.abs(a.center.z - b.center.z) < a.ext.z + b.ext.z + m; }
-
-// ---------------------------------------------------------------- session persistence (moved objects stay where left)
-const KEY = 'keatland.props';
-function loadSession() { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; } }
-function saveSession(sys) {
-  try {
-    const o = {};
-    for (const b of sys.bodies) if (b.id && b.moved && !b.held) o[b.id] = [...b.object.position.toArray(), ...b.object.quaternion.toArray()].map((n) => +n.toFixed(4));
-    sessionStorage.setItem(KEY, JSON.stringify(o));
-  } catch { /* private mode: in-memory only */ }
-}
 
 /** convenience: `makeGrabbable(world, mesh, opts)` = world.add(mesh, opts) */
 export function makeGrabbable(world, object, opts) { return world.add(object, opts); }

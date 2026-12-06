@@ -11,7 +11,7 @@ import { buildOddities } from '../../oddities/index.js';
 export function initDiscover(ctx) {
   const { scene, camera, quality, collision, player, fp, transitions, audio } = ctx;
   if (!scene || !player || !fp) return {}; // (headless / partial ctx)
-  const physics = () => ctx.getPhysics?.() ?? ctx.fun?.physics ?? globalThis.__keatland?.fun?.physics ?? null;
+  const physics = () => ctx.fun?.physics ?? null;
   const odd = buildOddities({ scene, quality, collision, getAudio: () => audio, physics });
   let t = 0;
   const hintEl = typeof document !== 'undefined' ? document.getElementById('hint') : null;

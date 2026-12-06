@@ -16,7 +16,6 @@ export function initPhysics(ctx) {
   world.spawnParent = group;
   for (const { mesh, opts } of buildCavernProps({ group, quality, groundAt: (x, z) => collision.groundAt(x, z, 50, 100) })) world.add(mesh, opts);
   world.on('impact', (b, { speed = 3 }) => { const d = camera.position.distanceTo(b.center); audio?.thud(Math.min(1, speed / 7) * Math.min(1, 4 / Math.max(1, d)), b.mass); });
-  addEventListener('pagehide', () => world.save());
 
   const dir = new THREE.Vector3(), push = new THREE.Vector3();
   const live = () => ctx.inCavern() && ctx.entered() && !transitions.busy && player.enabled;
@@ -54,7 +53,6 @@ export function initPhysics(ctx) {
       if (!ctx.entered()) return;
       if (S.down && !S.held) { S.t += dt * 1000; if (S.t >= HOLD_MS && tryGrab()) S.held = true; else if (S.t >= HOLD_MS && !aim()) S.t = HOLD_MS; }
       if (ctx.realm() === 'hub') world.step(dt);
-      if ((this._saveT = (this._saveT ?? 2) - dt) < 0) { this._saveT = 2; world.save(); }
     },
     post() { if (world.holding && !live()) drop(); },
     onRealm(r) { group.visible = r === 'hub'; if (r !== 'hub') { S.down = false; S.held = false; drop(); } },

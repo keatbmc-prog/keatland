@@ -12,20 +12,22 @@ export function createFun(ctx) {
   ctx.onRealm = (cb) => realmCbs.push(cb);
   ctx.onTeleport = (cb) => teleCbs.push(cb);
 
-  const move = initMove(ctx) || {};
-  const physics = initPhysics(ctx) || {};
-  const discover = initDiscover(ctx) || {};
-  const escape = initEscape(ctx) || {};
-  const lanes = [move, physics, discover, escape];
-
-  return {
-    move, physics, discover, escape,
+  const lanes = [];
+  // the handle other lanes read through ctx.fun (e.g. discover resolves ctx.fun.physics lazily): it exists before any lane is built
+  const fun = ctx.fun = {
+    move: {}, physics: {}, discover: {}, escape: {},
     inCavern: () => !!ctx.inCavern?.(),
-    // every lane can veto: move (airborne / perched / mantle / oob), escape (glitched)
+    // every lane can veto: move (airborne / perched / mantle / oob, hub cave only), escape (glitched)
     triggersOK() { for (const l of lanes) if (l.triggersOK && !l.triggersOK()) return false; return true; },
     pre(dt) { for (const l of lanes) l.pre?.(dt); },
     post(dt) { for (const l of lanes) l.post?.(dt); },
     onRealm(r) { for (const l of lanes) l.onRealm?.(r); for (const cb of realmCbs) cb(r); },
     onTeleport() { for (const l of lanes) l.onTeleport?.(); for (const cb of teleCbs) cb(); },
   };
+  // order matters: physics before discover (the stool button spawns through fun.physics)
+  fun.move = initMove(ctx) || {}; lanes.push(fun.move);
+  fun.physics = initPhysics(ctx) || {}; lanes.push(fun.physics);
+  fun.discover = initDiscover(ctx) || {}; lanes.push(fun.discover);
+  fun.escape = initEscape(ctx) || {}; lanes.push(fun.escape);
+  return fun;
 }

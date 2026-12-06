@@ -742,8 +742,8 @@ A few crates, a stone slab, a pebble, a clay jar, a plank and a standing stone l
 hall (`src/fun/physics/cavernProps.js`). Look at one within reach: the hint / touch ring says **grab**; press E
 (click, ring tap) to pick it up, press again to let go. Let go mid-swing and it is thrown. Too heavy to lift (the
 standing stone): the press slaps it over. Walk into tall things to push them, run into them to knock them
-down, kick the pebble; stack crates and step up onto them. Moved things stay put for the session
-(`sessionStorage` key `keatland.props`).
+down, kick the pebble; stack crates and step up onto them. Nothing is remembered: a reload puts every prop back.
+Body tops reach the player through `collision.addDynamic` (standing on one reads as kind 'body' to the movement lane).
 The toy physics is `src/fun/physics/grabbable.js` (boxes, gravity, stacking, toppling, sleeping, an active-body
 cap); the API is documented in `/workspace/keatland-missions/grabbable-api.md`. Headless test:
 `node tools/test-grabbable.mjs`; in the page: `node tools/test-props.mjs [url] [shotDir]`.
