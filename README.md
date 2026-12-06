@@ -107,7 +107,7 @@ places, the look and the rides; plugged in through the FUN:core block). Nothing 
 | --- | --- |
 | The slot behind the hall's east column (column 10.9, 0.6; mouth 12.55, 2.3) | squeeze/crawl into it (movement lane, 0.35 s), or push straight in, blocked and unbroken, for 2.4 s |
 | The crack behind the column in the cube pocket (column -17.5, 18.5; mouth -19.2, 16.85) | the same |
-| The daylight shaft over the landing (0.5, 27.4) | get your feet 1.4 m up inside it, by any means (mantle, jump, a stack) |
+| The daylight shaft over the landing (0.5, 27.4); a 1.4 m rocky shelf at (0.5, 28.4) | get your feet 1.4 m up (jump + mantle onto the shelf, or a stack). Ordinary step-up cannot reach it |
 
 A faint shudder starts after 0.6 s. Then a short ride shoves you through and you come out under the world (the
 gaps) or over it (the shaft), on a scrap of grey grid floor with a ragged unloaded edge, magenta "missing texture"

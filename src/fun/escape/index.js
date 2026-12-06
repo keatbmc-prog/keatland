@@ -3,7 +3,7 @@
 // rest: from outside you see straight through it), and the camera/post/sound of the two rides. Unexplained.
 // Contract (interfaces.md section 5): addGap, state ('in'|'glitch'), retrieve(reason), safeSpots, triggersOK.
 import * as THREE from 'three';
-import { makeEscapeLogic } from './logic.js';
+import { makeEscapeLogic, SHAFT_LEDGE } from './logic.js';
 
 const SLAB_VS = `attribute float aMiss; varying vec3 vW; varying float vMiss;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vMiss = aMiss; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -29,6 +29,24 @@ export function initEscape(ctx) {
   L.addGap({ id: 'shaft', kind: 'climb', center: { x: 0.5, z: 27.4 }, radius: 1.5, outside: { y: 17.5, rise: 1.4 }, edge: [0, -1, 1.5] }); // the daylight shaft
   for (const [x, z, yaw] of [[0.5, 27.4, 0], [0, 25.2, 0], [0, 3, 0]]) L.addSafeSpot(x, z, yaw); // under the shaft, spawn, the hall (nearest wins)
   L.S.onLand = () => { try { if (audio?.ctx) audio.touch('slap', 1.3); } catch { /* optional */ } };
+
+  // a fallen chunk of the shaft rim: one lumpy boulder ~1.4 m high (the standable top). not a marker.
+  {
+    const g = new THREE.IcosahedronGeometry(1, 1);
+    g.scale(0.62, 0.78, 0.58); g.translate(SHAFT_LEDGE.x, SHAFT_LEDGE.top * 0.52, SHAFT_LEDGE.z);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const n = Math.sin(x * 7.1 + 3) * Math.sin(z * 5.3 + 5.1) * 0.07;
+      pos.setXYZ(i, x + n * 0.45, y + Math.abs(n) * 0.25, z + n * 0.35);
+      const k = 0.16 + 0.05 * Math.sin(x * 3.1 + z * 2.4); col[i * 3] = k * 1.05; col[i * 3 + 1] = k * 0.85; col[i * 3 + 2] = k * 0.7;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); mesh.name = 'fun-escape-shaft-ledge';
+    scene.add(mesh);
+    try { renderer?.compile?.(mesh, camera, scene); } catch { /* compile is an optimisation */ }
+  }
+
 
   // the outside: <= 3 draw calls, built now and compiled (no first-sight hitch), hidden until needed
   const root = new THREE.Group(); root.name = 'fun-escape-void'; scene.add(root);

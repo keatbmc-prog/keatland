@@ -7,13 +7,13 @@
 // recovery is guaranteed: the retrieval ride's end() puts you on a floor caveFloor() says is walkable whatever
 // happened during it, and every state has a hard time limit. Player.teleport is the only position write.
 //
-// Entry: the movement lane's player.state ('squeeze' | 'crawl' | 'mantle') inside a gap's volume for
+// Entry: the movement lane's player.state ('squeeze' | 'crawl' | 'mantle') inside a gap's volume (the mouth on the approach side, 1 m back) for
 // SQUEEZE_TIME; feet RISE m up inside the daylight shaft by any means; or (works without the movement lane)
 // pushing straight into a gap, blocked and unbroken, for PRESS_TIME.
 import { caveFloor, caveSDF } from '../../world/cavern/plan.js';
 
 export const T = {
-  PRESS_TIME: 2.4, SQUEEZE_TIME: 0.8, NEAR: 0.95, INTO: 0.85,
+  PRESS_TIME: 2.4, SQUEEZE_TIME: 0.8, NEAR: 0.85, APPROACH: 1.0, INTO: 0.85,
   POP: 0.45,            // s: the lurch through
   ROAM: 14,             // s outside before you are fetched (the failsafe timer)
   CATCH_DROP: 6,        // m below the scrap of floor = fell off: fetched
@@ -39,6 +39,26 @@ export function voidCells(seed) {
   return out;
 }
 
+// distance to the xz segment a→b
+export function segDist(x, z, ax, az, bx, bz) {
+  const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1e-9;
+  const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2));
+  return Math.hypot(x - (ax + ex * t), z - (az + ez * t));
+}
+/** True on the approach-side mouth and in the crack: a capsule from 1 m back of the mouth to the crack. */
+export function inGapZone(g, x, z) {
+  if (g.kind === 'climb') return Math.hypot(x - g.mouth[0], z - g.mouth[1]) < g.r;
+  return segDist(x, z, g.mouth[0] - g.dir[0] * T.APPROACH, g.mouth[1] - g.dir[1] * T.APPROACH, g.crack[0], g.crack[1]) <= g.r;
+}
+
+// a rocky shelf at the back of the daylight shaft, top at 1.4 m. Offset so the safe landing at (0.5, 27.4) is not on it.
+// no lower tread: a 0.7 m step would make 1.4 m a walk-up, and ordinary walking must never trigger an escape.
+// jump + mantle (mid-air reach 2.45 m) or a stack gets you on top; the 0.8 m step-up cannot.
+export const SHAFT_LEDGE = { x: 0.5, z: 28.4, r: 0.45, top: 1.4 };
+export function shaftLedgeGround(x, z) {
+  return Math.hypot(x - SHAFT_LEDGE.x, z - SHAFT_LEDGE.z) <= SHAFT_LEDGE.r ? SHAFT_LEDGE.top : null;
+}
+
 export function makeEscapeLogic({ collision, player, transitions, safeFloor = caveFloor }) {
   const gaps = [];
   // contract: addGap({ id, center, radius, normal, outside: { y } }); normal = the way into the gap (out of the cave)
@@ -48,6 +68,7 @@ export function makeEscapeLogic({ collision, player, transitions, safeFloor = ca
   }
   const safeSpots = [];
   function addSafeSpot(x, z, yaw) { const f = safeFloor(x, z); if (f !== null) safeSpots.push({ x, z, yaw, y: f }); return f !== null; }
+  collision.addGround(shaftLedgeGround);
 
   const fx = { chroma: 0, warp: 0, fade: 0, roll: 0, fov: 1, stutter: 0, strain: 0 };
   const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }; // the camera during our rides
@@ -152,12 +173,11 @@ export function makeEscapeLogic({ collision, player, transitions, safeFloor = ca
     let at = null, need = T.PRESS_TIME;
     for (const g of gaps) {
       if (g.kind === 'climb') {
-        const fl = safeFloor(g.mouth[0], g.mouth[1]) ?? 0;
-        if (Math.hypot(p.x - g.mouth[0], p.z - g.mouth[1]) < g.r && p.y - fl > g.rise) { popOut(g); return; }
+        const fl = safeFloor(g.mouth[0], g.mouth[1]) ?? 0; // cave floor, not the shelf (or groundAt would cancel the rise)
+        if (Math.hypot(p.x - g.mouth[0], p.z - g.mouth[1]) < g.r && p.y - fl >= g.rise) { popOut(g); return; } // any state: mantle, walk, airborne, jump
         continue;
       }
-      const inCrack = Math.hypot(p.x - g.crack[0], p.z - g.crack[1]) < 0.8;
-      if (!inCrack && Math.hypot(p.x - g.mouth[0], p.z - g.mouth[1]) > g.r) continue;
+      if (!inGapZone(g, p.x, p.z)) continue;
       const into = wx * g.dir[0] + wz * g.dir[1] > T.INTO;
       if (tight && into) { at = g; need = T.SQUEEZE_TIME; }
       else if (into && moved < 0.9) at = g;
@@ -169,7 +189,7 @@ export function makeEscapeLogic({ collision, player, transitions, safeFloor = ca
     } else { S.press = 0; S.pressing = null; fx.strain = 0; } // let go even for a moment: it closes again
   }
   return {
-    S, T, fx, V, gaps, safeSpots, addGap, addSafeSpot, update, retrieve, abort, finish, voidGround,
+    S, T, fx, V, gaps, safeSpots, addGap, addSafeSpot, update, retrieve, abort, finish, voidGround, inGapZone, shaftLedgeGround,
     get state() { return S.state === 'idle' ? 'in' : 'glitch'; },
     get ours() { const n = transitions.active?.name; return n === 'escape' || n === 'retrieve'; },
     onTeleport() { if (!S.selfTp && S.state !== 'idle') abort(); },
