@@ -16,6 +16,10 @@ export function initPhysics(ctx) {
   world.spawnParent = group;
   for (const { mesh, opts } of buildCavernProps({ group, quality, groundAt: (x, z) => collision.groundAt(x, z, 50, 100) })) world.add(mesh, opts);
   world.on('impact', (b, { speed = 3 }) => { const d = camera.position.distanceTo(b.center); audio?.thud(Math.min(1, speed / 7) * Math.min(1, 4 / Math.max(1, d)), b.mass); });
+  // F3: wrap world.step only while the overlay is open (same as player/fpBody); counter is a getter, no per-frame work
+  ctx.diag?.registerSystem?.({ id: 'funPhysics', env: 'hub', category: 'core', target: () => world, method: 'step', root: () => group });
+  ctx.diag?.registerCounter?.('funPhysics', () => world.counts());
+
 
   const dir = new THREE.Vector3(), push = new THREE.Vector3();
   const live = () => ctx.inCavern() && ctx.entered() && !transitions.busy && player.enabled;

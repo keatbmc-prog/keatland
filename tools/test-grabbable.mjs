@@ -117,6 +117,19 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
   const ms = (performance.now() - t0) / 240;
   ok('stepBudgetNode', ms < 2.0, +ms.toFixed(4)); // desktop node, not the phone 1 ms budget
 }
+{ // Yardhand (src/oddities/grabbable.js) contract: defineKind/spawn/counts, mesh alias, impulse is Δp (vel = imp/mass)
+  const { W, run } = world(); const grp = new THREE.Group(); W.spawnParent = grp;
+  W.defineKind('stool', { make: () => new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4)), mass: 2, grabbable: true, standable: true, shape: { type: 'box', hx: 0.2, hy: 0.225, hz: 0.2, r: 0.2, h: 0.45 } });
+  const vel = new THREE.Vector3(0, 1, 2);
+  const b = W.spawn('stool', new THREE.Vector3(0, 1.2, 0), vel.clone().multiplyScalar(2)); // adapter: impulse = velocity * mass
+  ok('yardMeshAlias', b.mesh === b.object && b.obj === b.object && b.mesh.parent === grp && !b.removed, !!b.mesh);
+  ok('yardShapeBox', Math.abs(b.half.y - 0.225) < 1e-6 && Math.abs(b.offset.y - 0.225) < 1e-6, [b.half.toArray(), b.offset.toArray()]);
+  ok('yardImpulseIsMassTimesVel', Math.abs(b.vel.z - 2) < 1e-4 && Math.abs(b.vel.y - 1) < 1e-4, b.vel.toArray());
+  ok('yardCounts', W.counts().total === 1 && W.counts().awake === 1, W.counts());
+  run(3);
+  ok('yardLandsStandable', b.rest && b.sleeping && Math.abs(b.bottom) < 0.02 && Math.abs(b.top - 0.45) < 0.02 && Math.abs(b.mesh.position.y) < 0.02, [b.bottom, b.top, b.mesh.position.y]);
+  W.remove(b); ok('yardRemoved', b.removed === true && !b.mesh.parent, { removed: b.removed, parent: !!b.mesh.parent });
+}
 const fails = Object.entries(res).filter(([, r]) => !r.ok);
 console.log(JSON.stringify(res, null, 1));
 console.log(fails.length ? `FAIL ${fails.length}/${Object.keys(res).length}: ${fails.map(([n]) => n).join(', ')}` : `PASS ${Object.keys(res).length}/${Object.keys(res).length}`);
