@@ -66,7 +66,7 @@ export function makeDispenser({ anchor, quality, sounds, grabbables, rng = Math.
           _p.copy(mouth); _p.x += (rng() - 0.5) * 0.16; _p.z += (rng() - 0.5) * 0.16;
           _v.copy(outDir).multiplyScalar(1.7 + rng() * 0.6); _v.x += (rng() - 0.5) * 0.7; _v.z += (rng() - 0.5) * 0.7; _v.y = 0.9; // out past the curl of the floor into the wall
           const h = grabbables.spawn(STOOL_KIND, _p, _v, rng() * Math.PI * 2);
-          if (h) { self.state.dispensed++; if (grabbables.backend === 'fallback') h.onRest = () => sounds.clatter(h.obj.position); }
+          if (h) { self.state.dispensed++; }
           else { self.state.empty++; sounds.rattle(at); }
         }
       }

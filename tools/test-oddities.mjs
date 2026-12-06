@@ -62,13 +62,15 @@ ok('knockerKnocksBack', kn.pending === 2 && kn.knocks >= 2 && kn.knocks <= 3, kn
 
 // ---- the dispenser
 const ds = await ev(() => { const K = window.__keatland, o = K.fun.discover.oddities.byKind('dispenser'), G = K.fun.discover.oddities.grabbables; window.__face('dispenser', 1.0);
-  K.interact(); window.__run(2.5); const b = G.bodies?.[0]; const first = { n: G.count, rest: b?.rest, y: b?.obj.position.y, x: b?.obj.position.x, z: b?.obj.position.z };
-  const floor = window.__keatland.collision.groundAt(first.x, first.z, -10, 99) ;
+  // backend-agnostic: physics Bodies (.mesh, .top, .sleeping) or the fallback's records (.obj, .rest)
+  const pos = (q) => (q.mesh ?? q.obj).position, rest = (q) => (q.sleeping ?? q.rest), top = (q) => q.top ?? q.obj.position.y + 0.45;
+  K.interact(); window.__run(2.5); const b = G.bodies?.[0]; const first = { n: G.count, rest: b && rest(b), y: b && pos(b).y, x: b && pos(b).x, z: b && pos(b).z, top: b && top(b) };
+  const floor = window.__keatland.collision.groundAt(first.x, first.z, -10, 99, { r: 0.3, h: 0.9 }); // a moving body is offered solid tops
   for (let i = 0; i < (G.cap ?? 8) + 2; i++) { window.__face('dispenser', 1.0); K.interact(); window.__run(2.2); }
-  const ys = G.bodies.map((q) => +q.obj.position.y.toFixed(2)); const stacked = ys.some((y) => y > first.y + 0.3);
-  return { first, floorTop: floor, backend: G.backend, cap: G.cap, n: G.count, empty: o.state.empty, presses: o.state.presses, stacked, ys, allRest: G.bodies.every((q) => q.rest) }; });
-ok('dispenserDropsStool', ds.first.n === 1 && ds.first.rest && ds.backend === 'fallback', ds.first);
-ok('stoolStandable', Math.abs(ds.floorTop - (ds.first.y + 0.45)) < 0.02, [ds.floorTop, ds.first.y]);
+  const ys = G.bodies.map((q) => +pos(q).y.toFixed(2)); const stacked = ys.some((y) => y > first.y + 0.3);
+  return { first, floorTop: floor, backend: G.backend, cap: G.cap, n: G.count, empty: o.state.empty, presses: o.state.presses, stacked, ys, allRest: G.bodies.every((q) => rest(q)) }; });
+ok('dispenserDropsStool', ds.first.n === 1 && ds.first.rest && ds.backend === 'physics', ds.first);
+ok('stoolStandable', Math.abs(ds.floorTop - ds.first.top) < 0.02, [ds.floorTop, ds.first.top]);
 ok('dispenserCap', ds.n === ds.cap && ds.empty >= 1, [ds.n, ds.cap, ds.empty]);
 ok('stoolsStayAndRest', ds.allRest, ds.ys);
 ok('stillInTheCave', (await ev(() => window.__keatland.realm)) === 'hub');
