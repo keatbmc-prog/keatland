@@ -6,7 +6,7 @@
 //    (up; if crouched, stand) or a crouch toggle (down); the pitch the flick applied is undone.
 //  - the interact ring (bottom right): the touch version of E. It rests faint and empty (a tap still
 //    slaps or pokes whatever is in front of you), and brightens with the action word when something
-//    can be used. A touch that starts on it but drags turns into a look drag instead of a press. It is hit-tested on touchstart with a generous
+//    can be used. A touch that starts on it but drags before the 220 ms grab turns into a look drag instead of a press; after a grab, that finger stays a press until lift. It is hit-tested on touchstart with a generous
 //    radius and fires once on touchend (no synthetic click, no double fire), and a touch that starts on
 //    it never moves the joystick or the camera.
 // Everything is thin monochrome rings: no icons, no panels. One overlay owns every touch (multi-touch by
@@ -24,8 +24,8 @@ export function lookFlick(dx, dy, dt) {
 }
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap, onHold = null, onRelease = null }) {
-    this.onHold = onHold; this.onRelease = onRelease; // FUN:physics: press and hold the ring 220 ms = grab (onHold returns true if it took the press)
+  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null }) {
+    this.onHold = onHold; this.onRelease = onRelease; this.holding = holding; // holding() is true while a prop is in the hand // FUN:physics: press and hold the ring 220 ms = grab (onHold returns true if it took the press)
     this.player = player; this.onInteract = onInteract; this.onTap = onTap;
     this.move = null; this.look = null; this.press = null; this.enabled = false;
     this.label = ''; this.labelT = 0; this.lastFire = 0;
@@ -48,9 +48,10 @@ export class TouchControls {
 
   /** drop every touch (orientation change, resize, pause, transitions) */
   reset() {
+    if (this.press?.held) this.onRelease?.(); // never leave a grabbed prop stuck when touches are wiped
     this.move = null; this.look = null; this.press = null;
     this.player.touch.mv.set(0, 0); this.player.touch.run = false;
-    this.base.classList.remove('on'); this.act.classList.remove('down');
+    this.base.classList.remove('on', 'run'); this.act.classList.remove('down');
   }
 
   actCenter() { const r = this.act.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }
@@ -76,7 +77,9 @@ export class TouchControls {
     if (!this.enabled) return;
     for (const t of e.changedTouches) {
       if (this.press?.id === t.identifier && Math.hypot(t.clientX - this.press.x0, t.clientY - this.press.y0) > TAP_PX) {
-        // it was a drag that happened to start on the ring: look, don't press
+        // a drag that started on the ring becomes a look — but not after a 220 ms grab: that finger is
+        // committed to the hold until lift / cancel (otherwise the crate stays in your hand and "release" never fires)
+        if (this.press.held) continue;
         const p = this.press; this.press = null; this.act.classList.remove('down');
         if (!this.look) this.look = { id: t.identifier, x: p.x0, y: p.y0, x0: p.x0, y0: p.y0, t0: p.t0, moved: TAP_PX + 1 };
       }
@@ -122,7 +125,9 @@ export class TouchControls {
 
   fire() {
     const now = performance.now(); if (now - this.lastFire < 250) return; // one action per tap
-    this.lastFire = now; this.onInteract?.();
+    this.lastFire = now;
+    if (this.holding?.() || this.label === 'release') { this.onRelease?.(); return; } // a tap on 'release' drops, even if the original hold press was lost
+    this.onInteract?.();
   }
 
   /** called every frame with the current action word ('' when nothing is usable) */

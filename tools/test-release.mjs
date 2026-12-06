@@ -91,22 +91,20 @@ console.log('aimed', a0);
   ok('C_resizeThenLiftDrops', mid.held === 'crate-a' && !after.held, { mid, resized, after });
 }
 
-// D. after the move-stuck, tapping the ring that says "release" still doesn't drop
+// D. the original hold press was lost (the old bug) but the ring still says "release": a tap must drop
 {
   const r = await reset();
   await send('touchstart', [{ id: 1, x: r.x, y: r.y }]);
   await page.waitForTimeout(280);
   await run(1/30);
-  await send('touchmove', [{ id: 1, x: r.x - 40, y: r.y - 30 }]);
-  await send('touchend', [], [{ id: 1, x: r.x - 40, y: r.y - 30 }]);
-  await run(0.15);
+  const mid = await snap();
+  await ev(() => { const U = window.__keatland.touchUI; U.press = null; U.act.classList.remove('down'); }); // lose the press, keep the grab
   const stuck = await snap();
   await send('touchstart', [{ id: 2, x: r.x, y: r.y }]);
   await send('touchend', [], [{ id: 2, x: r.x, y: r.y }]);
   await run(0.2);
   const afterTap = await snap();
-  ok('D_tapReleaseUnsticks', !!stuck.held === false || !afterTap.held, { stuck, afterTap });
-  // if already unstuck by B-fix, this is still a pass; if stuck, a tap on 'release' must drop
+  ok('D_tapReleaseUnsticks', mid.held === 'crate-a' && stuck.held === 'crate-a' && !afterTap.held, { mid, stuck, afterTap });
 }
 
 // E. joystick + ring, slip the ring finger
@@ -128,3 +126,6 @@ console.log('aimed', a0);
 
 console.log(JSON.stringify({ results }, null, 1));
 await browser.close();
+const bad = Object.entries(results).filter(([, v]) => !v.ok).map(([k]) => k);
+console.log(bad.length ? "FAIL: " + bad.join(", ") : "ALL OK");
+process.exit(bad.length ? 1 : 0);

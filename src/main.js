@@ -418,7 +418,7 @@ async function boot() {
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
-    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), // FUN:physics (hold the ring = grab)
+    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding, // FUN:physics (hold the ring = grab; a later tap on "release" also drops)
     onTap: (x, y) => { // tap a gallery photo to open it (in the woods: double-tap for the journal)
       if (realm === 'encounters' && !transitions.busy && entered) { enc.onTap(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;
@@ -442,11 +442,13 @@ async function boot() {
   const onResize = () => {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight, pr);
-    touchUI?.reset();
     toadNav.resize();
   };
+  // do not touchUI.reset() here: iPhone Safari fires visualViewport resize when its toolbar shows or hides,
+  // which used to wipe the grab press and leave the prop stuck in your hand. Only a real orientation change
+  // (and hiding the tab) should drop every touch.
   addEventListener('resize', onResize);
-  addEventListener('orientationchange', () => setTimeout(onResize, 120));
+  addEventListener('orientationchange', () => { onResize(); setTimeout(() => touchUI?.reset(), 120); });
   window.visualViewport?.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { touchUI?.reset(); player.keys.clear(); } });
 
@@ -689,7 +691,7 @@ async function boot() {
     ready: true, quality, slots: listSlots(),
     get fps() { return fpsS.fps; },
     get state() { return { pos: player.position.toArray(), yaw: player.yaw, pitch: player.pitch, phase: flock.phase, eye: eye.state, swordAttempts: sword.attempts, transition: transitions.active?.name ?? null, t: simTime, realm }; },
-    enter() { if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; if (realm !== 'cemetery') toadNav.show(); } },
+    enter() { if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; if (realm !== 'cemetery') toadNav.show(); } if (touchUI) touchUI.enabled = true; },
     /** the arrival: { steps, threshold, later, state, tripAt } */
     get cemetery() { return arrival ? { ...arrival.S, built: cavern.done, present: !!cemetery } : null; },
     get cemeteryScene() { return cemetery; },
