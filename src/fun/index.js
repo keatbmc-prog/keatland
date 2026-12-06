@@ -5,12 +5,8 @@ import { initMove } from './move/index.js';
 import { initPhysics } from './physics/index.js';
 import { initDiscover } from './discover/index.js';
 import { initEscape } from './escape/index.js';
-import * as cave from './common/cave.js';
-
-export { cave };
 
 export function createFun(ctx) {
-  ctx.cave = ctx.cave || cave;
   const realmCbs = [];
   const teleCbs = [];
   ctx.onRealm = (cb) => realmCbs.push(cb);
