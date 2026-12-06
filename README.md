@@ -710,9 +710,9 @@ piece snaps to the rock with the cave's own distance field, `anchor.js`).
 | knocker | north passage toward the bridge, east wall | one tiny tick back | knocks back as many times (give or take one; sometimes much later) | - |
 | stool button | landing grotto, east wall | a stool drops out of the slot above | barely moves | - |
 
-Dispensed stools go through `grabbable.js`, a thin
-adapter to the grabbable physics (mission section 02): with a physics world it calls `spawn()` /
-`canSpawn()` and the physics owns the cap; without one a small fallback lets them fall, land, stack, stay
+Wiring: `src/fun/discover/index.js` (the fun skeleton's discover slot; no main.js edits). Dispensed stools go through
+`grabbable.js`, a thin adapter to `fun.physics` (`defineKind('stool')` + `spawn(kind, pos, impulse)`; physics owns the
+awake/total caps, the button adds a hard total of its own); without it a small fallback lets them fall, land, stack, stay
 for the session and be stood on, capped at 8 (4 on phones). Held pokes are a small, backward-compatible
 addition to `fpBody.reach()` targets (`onPoke`, `hold`, `onRelease`). Test: `node tools/test-oddities.mjs [url] [mobile]`;
 stills: `node tools/shoot-oddities.mjs [url] [outDir]`.

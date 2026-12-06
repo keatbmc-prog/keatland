@@ -2,28 +2,24 @@
 // A poke: it squeezes shut and withdraws, and sulks in there a while. A slap: it slams shut, shudders,
 // goes in, and comes straight back out with a tiny pupil. Poke the closed socket and it opens on you.
 import * as THREE from 'three';
-import { onWall, stoneMat, lumpy } from './kit.js';
+import { onWall, stoneMat, lumpy, vcMat, mergeLocal } from './kit.js';
 
 const IN = -0.17, OUT = 0.06;
 export function makeEye({ anchor, quality, sounds, rng = Math.random }) {
   const mob = !!quality?.mobile, seg = mob ? 12 : 22, R = 0.09;
   const group = onWall(new THREE.Group(), anchor, 0); group.name = 'oddity:eye';
-  const socket = new THREE.Mesh(lumpy(new THREE.TorusGeometry(0.13, 0.06, mob ? 6 : 9, mob ? 12 : 18), 0.03, 7), stoneMat(quality, 0x463a30));
-  socket.position.z = 0.0; group.add(socket);
-  const dark = new THREE.Mesh(new THREE.CircleGeometry(0.13, mob ? 10 : 16), new THREE.MeshBasicMaterial({ color: 0x040302 }));
-  dark.position.z = -0.05; group.add(dark);
+  const still = (m) => { m.userData.still = true; return m; };
+  group.add(still(new THREE.Mesh(lumpy(new THREE.TorusGeometry(0.13, 0.06, mob ? 6 : 9, mob ? 12 : 18), 0.03, 7), stoneMat(quality, 0x463a30))));
+  const dark = still(new THREE.Mesh(new THREE.CircleGeometry(0.13, mob ? 10 : 16), new THREE.MeshBasicMaterial({ color: 0x040302 }))); dark.position.z = -0.05; group.add(dark);
   const push = new THREE.Group(); push.position.z = IN; group.add(push);
   const ball = new THREE.Group(); push.add(ball);
-  const sclera = new THREE.Mesh(new THREE.SphereGeometry(R, seg, Math.round(seg * 0.75)), stoneMat(quality, 0xd8cdb8, { emissive: 0x2a2018, ...(mob ? {} : { roughness: 0.25 }) }));
-  const iris = new THREE.Mesh(new THREE.CircleGeometry(0.042, mob ? 12 : 20), new THREE.MeshBasicMaterial({ color: 0x6a7a2a }));
-  iris.position.z = R + 0.001;
-  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.02, mob ? 10 : 16), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-  pupil.position.z = R + 0.002;
-  ball.add(sclera, iris, pupil);
-  const lidMat = stoneMat(quality, 0x6a5444);
-  const lidU = new THREE.Mesh(new THREE.SphereGeometry(R * 1.1, seg, Math.round(seg / 2), 0, Math.PI * 2, 0, Math.PI / 2), lidMat);
-  const lidL = new THREE.Mesh(new THREE.SphereGeometry(R * 1.1, seg, Math.round(seg / 2), 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lidMat);
-  push.add(lidU, lidL);
+  // the eyeball (white, iris, pupil) is one mesh; the lid is one more, squashed up to open
+  const sclera = new THREE.Mesh(new THREE.SphereGeometry(R, seg, Math.round(seg * 0.75)), stoneMat(quality, 0xd8cdb8));
+  const iris = new THREE.Mesh(new THREE.CircleGeometry(0.042, mob ? 12 : 20), new THREE.MeshBasicMaterial({ color: 0x6a7a2a })); iris.position.z = R + 0.001;
+  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.02, mob ? 10 : 16), new THREE.MeshBasicMaterial({ color: 0x000000 })); pupil.position.z = R + 0.002;
+  ball.add(sclera, iris, pupil); mergeLocal([sclera, iris, pupil], vcMat(quality, 0x2a2018), ball);
+  const lg = new THREE.SphereGeometry(R * 1.12, seg, Math.round(seg / 2), 0, Math.PI * 2, 0, Math.PI / 2); lg.rotateX(Math.PI / 2); lg.translate(0, -R * 1.12, 0);
+  const lid = new THREE.Mesh(lg, stoneMat(quality, 0x6a5444)); lid.position.y = R * 1.12; push.add(lid);
   group.updateMatrixWorld(true);
   const at = group.localToWorld(new THREE.Vector3(0, 0, OUT));
 
@@ -55,12 +51,11 @@ export function makeEye({ anchor, quality, sounds, rng = Math.random }) {
       blink = Math.max(0, blink - dt);
       const openWant = want && z > OUT - 0.05 && blink <= 0 ? 1 : 0;
       open += (openWant - open) * Math.min(1, dt * (openWant ? 6 : 22));
-      lidU.rotation.x = -1.25 * open; lidL.rotation.x = 1.0 * open;
+      lid.scale.set(1, 1.02 - 0.97 * open, 1);
       // gaze: follow the visitor, a little behind
       const ty = THREE.MathUtils.clamp(Math.atan2(_c.x, _c.z), -0.9, 0.9), tp = THREE.MathUtils.clamp(Math.atan2(_c.y, Math.hypot(_c.x, _c.z)), -0.7, 0.7);
       const k = Math.min(1, dt * 5); yaw += (ty - yaw) * k; pitch += (tp - pitch) * k;
       ball.rotation.set(-pitch, yaw, 0, 'YXZ');
-      pupil.scale.setScalar(small > 0 ? 0.45 : 1 + 0.08 * Math.sin(t * 0.9));
       push.position.set(shudder > 0 ? Math.sin(t * 80) * 0.008 : 0, shudder > 0 ? Math.cos(t * 67) * 0.006 : 0, z);
     },
   };

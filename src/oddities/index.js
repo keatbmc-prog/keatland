@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { floorRaw } from '../world/cavern/plan.js';
 import { wallAnchor } from './anchor.js';
+import { vcMat, bakeStill } from './kit.js';
 import { ODDITIES } from './config.js';
 import { oddSounds } from './sounds.js';
 import { createGrabbables } from './grabbable.js';
@@ -29,6 +30,7 @@ export function buildOddities({ scene, quality, collision, getAudio, physics = n
     const o = make({ anchor, quality, sounds, ground, collision, grabbables, rng });
     root.add(o.group); list.push(o);
   }
+  bakeStill(list.map((o) => o.group), root, vcMat(quality)); // everything that does not move: one draw call (the lane's phone budget is 6)
   const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3();
   const WAKE = 18 * 18; // further than this, an oddity does not tick at all
   return {

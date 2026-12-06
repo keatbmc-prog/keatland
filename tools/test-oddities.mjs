@@ -16,7 +16,7 @@ await page.goto(URL); await page.waitForFunction(() => window.__keatland?.ready,
 const ev = (f, a) => page.evaluate(f, a);
 await ev(() => { const K = window.__keatland; K.enter(); K.pause(true); const e = document.querySelector('#enter'); if (e) e.style.display = 'none'; K.setRealm('hub');
   // stand ~1.1 m out from an oddity and look straight at it
-  window.__face = (kind, out = 1.1) => { const o = K.oddities.byKind(kind), at = o.at, g = o.group, V = at.constructor;
+  window.__face = (kind, out = 1.1) => { const o = K.fun.discover.oddities.byKind(kind), at = o.at, g = o.group, V = at.constructor;
     const n = new V(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new g.quaternion.constructor())); n.y = 0; n.normalize();
     const x = at.x + n.x * out, z = at.z + n.z * out, y = K.collision.groundAt(x, z, at.y, 5) ?? 0;
     const yaw = Math.atan2(n.x, n.z); K.teleport(x, y, z, yaw, 0); const eye = K.player.position.y + K.player.eye; K.look(yaw, Math.atan2(at.y - eye, out)); return { x, y, z }; };
@@ -24,15 +24,18 @@ await ev(() => { const K = window.__keatland; K.enter(); K.pause(true); const e 
 const res = {}; const ok = (n, c, d) => { res[n] = { ok: !!c, ...(d !== undefined ? { d } : {}) }; if (process.env.V) console.log(n, !!c, JSON.stringify(d)); };
 page.on('crash', () => console.log('PAGE CRASHED')); page.on('console', (m) => { if (m.type() === 'error') console.log('console.error', m.text()); });
 
-const built = await ev(() => window.__keatland.oddities.list.map((o) => o.kind));
+const built = await ev(() => window.__keatland.fun.discover.oddities.list.map((o) => o.kind));
 ok('allFourBuilt', ['eye', 'hole', 'knocker', 'dispenser'].every((k) => built.includes(k)), built);
 
+const meshes = await ev(() => { let n = 0; window.__keatland.fun.discover.oddities.root.traverse((o) => { if (o.isMesh && o.userData.grabbable === undefined && o.name !== 'stool') n++; }); return n; });
+ok('lanePhoneDrawCalls<=6', meshes <= 6, meshes);
+
 // ---- aim: only when looking at one, within reach
-const aim = await ev(() => { const K = window.__keatland; window.__face('knocker'); const a = K.oddities.aim(K.camera)?.kind; K.look(K.player.yaw + Math.PI, 0); const b = K.oddities.aim(K.camera); window.__face('knocker', 4); const c = K.oddities.aim(K.camera); return { a, b, c }; });
+const aim = await ev(() => { const K = window.__keatland; window.__face('knocker'); const a = K.fun.discover.oddities.aim(K.camera)?.kind; K.look(K.player.yaw + Math.PI, 0); const b = K.fun.discover.oddities.aim(K.camera); window.__face('knocker', 4); const c = K.fun.discover.oddities.aim(K.camera); return { a, b, c }; });
 ok('aimOnlyWhenLooking', aim.a === 'knocker' && aim.b === null && aim.c === null, aim);
 
 // ---- the hole: a held poke, then a pat
-const hole = await ev(() => { const K = window.__keatland, o = K.oddities.byKind('hole'); window.__face('hole', 1.0); window.__run(0.5); o.style = () => 'poke';
+const hole = await ev(() => { const K = window.__keatland, o = K.fun.discover.oddities.byKind('hole'); window.__face('hole', 1.0); window.__run(0.5); o.style = () => 'poke';
   K.interact(); let held = false, dur = 0; const dt = 1 / 60; for (let i = 0; i < 240 && (K.fp.reachT >= 0 || i < 2); i++) { K.advance(dt, dt); dur += dt; held = held || o.state.holding; }
   const a = { held, dur, count: o.state.held, after: o.state.holding, g: K.fp.lastGesture.style };
   window.__run(0.3); o.style = () => 'pat'; K.interact(); window.__run(2.3);
@@ -41,7 +44,7 @@ ok('holeHoldsFinger', hole.held && hole.count === 1 && hole.g === 'poke' && hole
 ok('holeBreathesOnPat', hole.pat === true && hole.breaths === 1, hole);
 
 // ---- the eye
-const eye = await ev(() => { const K = window.__keatland, o = K.oddities.byKind('eye'); window.__face('eye', 12); window.__run(2); const far = o.state.z;
+const eye = await ev(() => { const K = window.__keatland, o = K.fun.discover.oddities.byKind('eye'); window.__face('eye', 12); window.__run(2); const far = o.state.z;
   window.__face('eye', 1.2); window.__run(2.5); const near = { out: o.state.out, z: o.state.z, open: o.state.open };
   o.style = () => 'slap'; K.interact(); window.__run(0.6); const slapped = o.state.z; window.__run(2.0); const back = o.state.z;
   o.style = () => 'poke'; K.interact(); window.__run(1.5); const poked = { z: o.state.z, out: o.state.out };
@@ -52,13 +55,13 @@ ok('eyeSlapInAndBack', eye.slaps === 1 && eye.slapped < 0 && eye.back > 0.03, [e
 ok('eyePokeWithdraws', eye.pokes === 1 && eye.poked.z < -0.1 && !eye.poked.out, eye.poked);
 
 // ---- the knocker
-const kn = await ev(() => { const K = window.__keatland, o = K.oddities.byKind('knocker'); window.__face('knocker', 1.1); o.style = () => 'slap';
+const kn = await ev(() => { const K = window.__keatland, o = K.fun.discover.oddities.byKind('knocker'); window.__face('knocker', 1.1); o.style = () => 'slap';
   K.interact(); window.__run(0.5); K.interact(); window.__run(0.4); const pending = o.state.pending; window.__run(4); const soon = o.state.knocks; window.__run(10);
   return { pending, soon, knocks: o.state.knocks }; });
 ok('knockerKnocksBack', kn.pending === 2 && kn.knocks >= 2 && kn.knocks <= 3, kn);
 
 // ---- the dispenser
-const ds = await ev(() => { const K = window.__keatland, o = K.oddities.byKind('dispenser'), G = K.oddities.grabbables; window.__face('dispenser', 1.0);
+const ds = await ev(() => { const K = window.__keatland, o = K.fun.discover.oddities.byKind('dispenser'), G = K.fun.discover.oddities.grabbables; window.__face('dispenser', 1.0);
   K.interact(); window.__run(2.5); const b = G.bodies?.[0]; const first = { n: G.count, rest: b?.rest, y: b?.obj.position.y, x: b?.obj.position.x, z: b?.obj.position.z };
   const floor = window.__keatland.collision.groundAt(first.x, first.z, -10, 99) ;
   for (let i = 0; i < (G.cap ?? 8) + 2; i++) { window.__face('dispenser', 1.0); K.interact(); window.__run(2.2); }

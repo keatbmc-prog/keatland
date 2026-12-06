@@ -7,6 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { onWall, stoneMat, lumpy } from './kit.js';
 
 export const STOOL = { r: 0.2, h: 0.45 };
+/** what the physics is told about it: a small box the size of the seat and legs */
+export const STOOL_KIND = { name: 'stool', make: (q) => makeStool(q), shape: { type: 'box', hx: 0.2, hy: 0.225, hz: 0.2, r: STOOL.r, h: STOOL.h }, mass: 1 };
 let stoolGeo = null, stoolMat = null;
 /** one small three-legged stool (shared geometry / material, so many cost one program) */
 export function makeStool(quality) {
@@ -28,14 +30,14 @@ export function makeDispenser({ anchor, quality, sounds, grabbables, rng = Math.
   const mob = !!quality?.mobile;
   const group = onWall(new THREE.Group(), anchor, -0.02); group.name = 'oddity:dispenser';
   const boss = new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.11, 0.14, 0.12, mob ? 8 : 12), 0.02, 3), stoneMat(quality, 0x4a3e33));
-  boss.rotation.x = Math.PI / 2; group.add(boss);
+  boss.rotation.x = Math.PI / 2; boss.userData.still = true; group.add(boss);
   const button = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.06, mob ? 8 : 14), stoneMat(quality, 0x8a7a64));
   button.rotation.x = Math.PI / 2; group.add(button);
   // the slot, higher up: a lip of stone round a dark opening
   const lip = new THREE.Mesh(lumpy(new THREE.BoxGeometry(0.62, 0.2, 0.12, 2, 1, 1), 0.03, 9), stoneMat(quality, 0x463a30));
-  lip.position.set(0, 0.62, 0); group.add(lip);
+  lip.position.set(0, 0.62, 0); lip.userData.still = true; group.add(lip);
   const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.1), new THREE.MeshBasicMaterial({ color: 0x030202 }));
-  slot.position.set(0, 0.62, 0.062); group.add(slot);
+  slot.position.set(0, 0.62, 0.062); slot.userData.still = true; group.add(slot);
   group.updateMatrixWorld(true);
   const at = group.localToWorld(new THREE.Vector3(0, 0, 0.09));
   const mouth = group.localToWorld(new THREE.Vector3(0, 0.52, 0.24));
@@ -63,7 +65,7 @@ export function makeDispenser({ anchor, quality, sounds, grabbables, rng = Math.
         if (drop < 0) {
           _p.copy(mouth); _p.x += (rng() - 0.5) * 0.16; _p.z += (rng() - 0.5) * 0.16;
           _v.copy(outDir).multiplyScalar(1.7 + rng() * 0.6); _v.x += (rng() - 0.5) * 0.7; _v.z += (rng() - 0.5) * 0.7; _v.y = 0.9; // out past the curl of the floor into the wall
-          const h = grabbables.spawn(makeStool(quality), { position: _p, velocity: _v, yaw: rng() * Math.PI * 2, shape: { kind: 'cylinder', ...STOOL }, mass: 2, tag: 'stool' });
+          const h = grabbables.spawn(STOOL_KIND, _p, _v, rng() * Math.PI * 2);
           if (h) { self.state.dispensed++; if (grabbables.backend === 'fallback') h.onRest = () => sounds.clatter(h.obj.position); }
           else { self.state.empty++; sounds.rattle(at); }
         }

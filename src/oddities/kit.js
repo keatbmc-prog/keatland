@@ -1,6 +1,6 @@
 // Shared bits for the oddities: placing a group on a wall anchor, cheap stone, seeded jitter.
 import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/noise.js';
 
 const _n = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
@@ -29,4 +29,38 @@ export function lumpy(g, amt, seed = 1, keep = null) {
   }
   g.computeVertexNormals(); return g;
 }
-export { _z as Z_AXIS };
+
+// ---- draw-call budget: the lane gets <= 6 phone draws, so every still part is baked (vertex colours) into ONE
+// world-space mesh across all oddities, and each animated thing is one merged mesh with its own colours.
+/** a shared vertex-coloured material (Lambert on phones); `emissive` for things that glow a little */
+export function vcMat(quality, emissive = 0x000000) {
+  const M = quality?.mobile ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
+  return new M({ vertexColors: true, emissive, ...(quality?.mobile ? {} : { roughness: 0.9, metalness: 0 }) });
+}
+function colored(mesh, matrix) {
+  let g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  g.applyMatrix4(matrix);
+  const n = g.attributes.position.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = mesh.material.color.r; col[i * 3 + 1] = mesh.material.color.g; col[i * 3 + 2] = mesh.material.color.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+}
+/** merge `meshes` (children of `frame`, positions in the frame's space) into one mesh with vertex colours */
+export function mergeLocal(meshes, material, frame, pivot = null) {
+  const gs = meshes.map((m) => { m.updateMatrix(); return colored(m, m.matrix); });
+  const geo = mergeGeometries(gs, false); if (pivot) geo.translate(-pivot.x, -pivot.y, -pivot.z);
+  const out = new THREE.Mesh(geo, material); if (pivot) out.position.copy(pivot);
+  for (const m of meshes) { m.geometry.dispose(); frame.remove(m); }
+  frame.add(out); return out;
+}
+/** bake every mesh flagged userData.still under `groups` into one world-space mesh added to `root` */
+export function bakeStill(groups, root, material) {
+  const list = [];
+  for (const g of groups) { g.updateMatrixWorld(true); g.traverse((o) => { if (o.isMesh && o.userData.still) list.push(o); }); }
+  if (!list.length) return null;
+  const gs = list.map((o) => colored(o, o.matrixWorld));
+  const out = new THREE.Mesh(mergeGeometries(gs, false), material); out.name = 'oddities:still'; root.add(out);
+  for (const o of list) { o.geometry.dispose(); o.parent.remove(o); }
+  return out;
+}
+

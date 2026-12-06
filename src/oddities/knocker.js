@@ -2,7 +2,7 @@
 // back: as many times as you slapped (give or take one, now and then). Poke it: one tiny tick. Sometimes it
 // says nothing at all, and answers much later, when you have stopped waiting.
 import * as THREE from 'three';
-import { onWall, stoneMat, lumpy } from './kit.js';
+import { onWall, stoneMat, lumpy, vcMat } from './kit.js';
 
 export function makeKnocker({ anchor, quality, sounds, rng = Math.random }) {
   const mob = !!quality?.mobile;
@@ -10,7 +10,7 @@ export function makeKnocker({ anchor, quality, sounds, rng = Math.random }) {
   // a shallow, flattened dome of paler stone, sunk into the wall so the cave's own lumps can't swallow it
   const g = lumpy(new THREE.SphereGeometry(0.32, mob ? 9 : 14, mob ? 6 : 9), 0.05, 11);
   g.scale(1, 0.78, 0.22);
-  const patch = new THREE.Mesh(g, stoneMat(quality, 0x6e6252)); group.add(patch);
+  const patch = new THREE.Mesh(g, stoneMat(quality, 0x6e6252)); group.add(patch); // the one animated part: its own mesh
   group.updateMatrixWorld(true);
   const at = group.localToWorld(new THREE.Vector3(0, 0, 0.07));
 
