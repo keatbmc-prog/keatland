@@ -16,7 +16,7 @@ export class Player {
     this.keys = new Set(); this.enabled = false; this.locked = false;
     this.bob = 0; this.grounded = true; this.shake = 0; this.lookSmooth = new THREE.Vector2();
     this.onInteract = null;
-    this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move hooks
+    this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move + FUN:core hooks
     this.ctl = new MoveController(this);
     addEventListener('keydown', (e) => {
       this.keys.add(e.code);
@@ -40,8 +40,9 @@ export class Player {
     const g = this.collision.groundAt(p.x, p.z, p.y + 2, 4);
     if (g !== null) this.position.y = g;
     this.yaw = yaw; this.pitch = pitch; this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
-    this.ctl.reset(); this.onTeleport?.();
+    this.ctl.reset();
     this.applyCamera(0);
+    this.onTeleport?.(); // FUN:core: once, after the pose is final
   }
 
   update(dt) {

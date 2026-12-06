@@ -28,16 +28,22 @@ export class CollisionWorld {
   addCeiling(fn) { this.ceilings.push(fn); return fn; }
   /** next frame: the combined obstacle list is rebuilt on its next use (Player.update calls this) */
   refresh() { this.frame++; }
+  /** Reuse one array: static obstacles plus this frame's dynamic providers (no concat / flatMap). Cached until refresh(). */
   allObstacles() {
     if (!this.dynamic.length) return this.obstacles;
     if (this._stamp !== this.frame) {
       const a = this._all; a.length = 0;
-      for (const o of this.obstacles) a.push(o);
-      for (const d of this.dynamic) { const l = d(); if (l) for (const o of l) a.push(o); }
+      const obs = this.obstacles; for (let i = 0, n = obs.length; i < n; i++) a.push(obs[i]);
+      const dyn = this.dynamic;
+      for (let i = 0, n = dyn.length; i < n; i++) {
+        const l = dyn[i]();
+        if (l) for (let j = 0, m = l.length; j < m; j++) a.push(l[j]);
+      }
       this._stamp = this.frame;
     }
     return this._all;
   }
+  _bodies() { return this.allObstacles(); } // FUN:core alias
   /** metres of clear air above (x, y, z), capped: rock ceilings and the undersides of solids overhead */
   clearanceAbove(x, y, z, cap = 3) {
     let h = cap;

@@ -16,7 +16,7 @@ export const CAPSULE = {
 export const MOVE = {
   jumpV: 7.2, gravity: 22, airControl: 0.6, coyote: 0.1, buffer: 0.12,
   crouchSpeed: 0.45, crawlSpeed: 0.3, squeezeSpeed: 1.3,
-  reachGround: 1.3, reachAir: 1.9, mantleMin: 0.3, mantleCone: Math.cos(Math.PI / 4),
+  reachGround: 1.3, reachAir: 2.45, mantleMin: 0.3, mantleCone: Math.cos(Math.PI / 4),
   pushMantle: 0.14, pushSqueeze: 0.25,
 };
 const FW = new THREE.Vector3(), DIR = new THREE.Vector3();

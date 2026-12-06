@@ -14,7 +14,14 @@
 const R = 58;           // joystick radius (px)
 const LOOK = 2.6;       // look sensitivity (px -> player look units; the player turns 0.0022 rad per unit)
 const TAP_MS = 280, TAP_PX = 12;
-const FLICK_PX = 70, FLICK_MS = 220; // FUN:move
+// FUN:move: a look-side flick must be short, fast and almost vertical, so a normal look drag never jumps or crouches
+export const FLICK = { px: 110, ms: 140, vel: 1000, axis: 2.5 };
+/** 1 = jump (up), -1 = crouch (down), 0 = not a flick. dx/dy in px, dt in ms. */
+export function lookFlick(dx, dy, dt) {
+  if (dt <= 0 || dt > FLICK.ms || Math.abs(dy) < FLICK.px || Math.abs(dy) <= FLICK.axis * Math.abs(dx)) return 0;
+  if ((Math.abs(dy) / dt) * 1000 < FLICK.vel) return 0;
+  return dy < 0 ? 1 : -1;
+}
 
 export class TouchControls {
   constructor({ player, onInteract, onTap }) {
@@ -102,10 +109,10 @@ export class TouchControls {
         const L = this.look; this.look = null;
         if (!cancel && this.enabled && L.moved < TAP_PX && performance.now() - L.t0 < TAP_MS) this.onTap?.(t.clientX, t.clientY);
         // FUN:move: a quick vertical flick: up = jump, down = crouch toggle; it never tilts the view
-        const fx = t.clientX - L.x0, fy = t.clientY - L.y0;
-        if (!cancel && this.enabled && Math.abs(fy) >= FLICK_PX && Math.abs(fy) > 2 * Math.abs(fx) && performance.now() - L.t0 < FLICK_MS) {
+        const flick = !cancel && this.enabled ? lookFlick(t.clientX - L.x0, t.clientY - L.y0, performance.now() - L.t0) : 0;
+        if (flick) {
           if (L.pitch0 !== undefined) this.player.pitch = L.pitch0; this.player.lookSmooth.y = 0;
-          if (fy < 0) this.player.touch.jump = true; else this.player.touch.crouchFlick = true;
+          if (flick > 0) this.player.touch.jump = true; else this.player.touch.crouchFlick = true;
         }
       }
     }
