@@ -2,7 +2,7 @@
 // A flat floor 10 x 10 m (no floor beyond = rock), a fake player and camera.
 import * as THREE from 'three';
 import { CollisionWorld } from '../src/player/collision.js';
-import { GrabbableWorld, makeGrabbable } from '../src/physics/grabbable.js';
+import { GrabbableWorld, makeGrabbable } from '../src/fun/physics/grabbable.js';
 
 const res = {}; const ok = (n, c, d) => { res[n] = { ok: !!c, ...(d !== undefined ? { d } : {}) }; };
 const world = (maxActive = 10) => {
@@ -92,6 +92,17 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
   ok('pickNearest', W.pick(camera.position, dir, 2.4)?.body === a);
   ok('pickReach', W.pick(camera.position, dir, 1.0) === null);
   W.remove(a); ok('removed', W.pick(camera.position, dir, 3)?.body === b && !a.object.userData.body);
+}
+{ // interfaces.md names: defineKind / spawn / impulse / colliders / counts / total cap
+  const { W, run } = world(); const grp = new THREE.Group(); W.spawnParent = grp; W.maxTotal = 3;
+  W.defineKind('stool', { make: () => new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4)), mass: 1 });
+  const s = W.spawn('stool', new THREE.Vector3(1, 1.5, 0), new THREE.Vector3(0, 0, 0.5)); run(3);
+  ok('spawnLands', s.sleeping && Math.abs(s.bottom) < 0.01 && grp.children.length === 1, [s.state, s.bottom]);
+  const col = W.colliders; ok('colliders', col.length === 1 && Math.abs(col[0].top - 0.45) < 0.01 && Math.abs(col[0].bottom) < 0.01 && col[0].r > 0.1, col[0]);
+  ok('countsIdle', JSON.stringify(W.counts()) === '{"total":1,"awake":0,"sleeping":1}', W.counts());
+  W.impulse(s, new THREE.Vector3(2, 0, 0)); ok('impulseWakes', W.counts().awake === 1); run(3);
+  for (let i = 0; i < 4; i++) { W.spawn('stool', new THREE.Vector3(-3 + i * 0.1, 1 + i, -3)); run(2); }
+  ok('totalCap', W.bodies.length <= 3 && grp.children.length === W.bodies.length, [W.bodies.length, grp.children.length]);
 }
 const fails = Object.entries(res).filter(([, r]) => !r.ok);
 console.log(JSON.stringify(res, null, 1));

@@ -9,7 +9,7 @@
 //   - bodies sleep when still; at most `maxActive` are awake (the oldest is settled in place)
 // Bodies are standable: their tops are registered as a collision ground, so the player (and anything
 // else that walks on collision.groundAt) steps onto them. Tall ones are player obstacles and get pushed.
-// API: see /workspace/keatland-missions/interfaces.md ("Grabbable API") and makeGrabbable() below.
+// API: /workspace/keatland-missions/grabbable-api.md; the interfaces.md section 3 names (registerBody, defineKind, spawn, impulse, colliders, counts, update) are adapters below.
 import * as THREE from 'three';
 
 const G = 18, STEP = 0.55, SLEEP_V = 0.12, SLEEP_T = 0.4, MAX_V = 14;
@@ -56,7 +56,7 @@ export class GrabbableWorld {
    */
   constructor({ collision, player = null, camera = null, quality = {}, maxActive } = {}) {
     this.collision = collision; this.player = player; this.camera = camera;
-    this.bodies = []; this.maxActive = maxActive ?? (quality.mobile ? 6 : 10);
+    this.bodies = []; this.maxActive = maxActive ?? (quality.mobile ? 10 : 24); this.maxTotal = quality.mobile ? 32 : 64; this._n = 0; this.spawnParent = null;
     this.holding = null; this.listeners = {}; this.t = 0; this.enabled = true;
     this._exclude = null; this._obs = [];
     this.holdTarget = new THREE.Vector3(); this._prevHold = new THREE.Vector3();
@@ -141,6 +141,39 @@ export class GrabbableWorld {
   }
   /** put every body back where the world started it (also forgets the session copy) */
   resetAll() { this.release(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } this._saved = {}; saveSession(this); }
+
+  // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
+  /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
+  defineKind(name, k) { (this.kinds ||= {})[name] = k; }
+  /** register an existing mesh (shape is taken from its bounding box; `grabbable` maps to `grab`) */
+  registerBody({ mesh, mass = 1, grabbable = true, standable = true, id, tip, shape } = {}) {
+    const size = shape?.hx ? [shape.hx * 2, shape.hy * 2, shape.hz * 2] : shape?.r ? [shape.r * 2, shape.r * 2, shape.r * 2] : undefined;
+    return this.add(mesh, { mass, grab: grabbable, standable, id, tip, size });
+  }
+  /** create a body of a defined kind at `position` (a Vector3-like), optionally popped with `impulse` (m/s); the mesh is added to `parent` */
+  spawn(kind, position, impulse = null, parent = null) {
+    const k = this.kinds?.[kind]; if (!k) throw new Error('unknown kind ' + kind);
+    const mesh = k.make(); mesh.position.copy(position); (parent ?? this.spawnParent)?.add(mesh); mesh.updateMatrixWorld(true);
+    const b = this.registerBody({ mesh, mass: k.mass, grabbable: k.grabbable, standable: k.standable, tip: k.tip, shape: k.shape, id: k.persistId ? `${kind}:${++this._n}` : undefined });
+    this.wake(b); if (impulse) b.vel.copy(impulse);
+    // over the total cap: the oldest sleeping body of the same kind that nobody holds goes
+    b.opts.kind = kind;
+    if (this.bodies.length > this.maxTotal) { const old = this.bodies.find((o) => o !== b && o.sleeping && o.opts.kind); if (old) { old.object.parent?.remove(old.object); this.remove(old); } }
+    return b;
+  }
+  impulse(b, v) { if (!b || b.held) return; this.wake(b); this.wakeAbove(b); b.vel.add(v).clampLength(0, MAX_V); }
+  counts() { const a = this.active; return { total: this.bodies.length, awake: a, sleeping: this.bodies.length - a }; }
+  update(dt) { this.step(dt); }
+  /** `{x, z, r, top, bottom, id}` per standable body, for collision.addDynamic(() => physics.colliders) (movement lane's y-aware resolve) */
+  get colliders() {
+    const out = this._cols ||= []; let n = 0;
+    for (const b of this.bodies) {
+      if (b.held || b.state === 'tip' || !b.standable) continue;
+      const o = out[n] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '' }; n++;
+      o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name;
+    }
+    out.length = n; return out;
+  }
 
   // ---------------------------------------------------------------- simulation
   wake(b) { if (b.state === 'sleep') { b.state = 'awake'; b.still = 0; b.wokeAt = this.t; this.enforceCap(b); } b.moved = true; }

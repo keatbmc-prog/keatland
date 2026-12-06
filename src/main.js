@@ -49,8 +49,8 @@ import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
-import { GrabbableWorld } from './physics/grabbable.js';
-import { buildCavernProps } from './physics/cavernProps.js';
+import { GrabbableWorld } from './fun/physics/grabbable.js';
+import { buildCavernProps } from './fun/physics/cavernProps.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 
 const status = document.getElementById('enter-status');
@@ -256,7 +256,7 @@ async function boot() {
   scene.add(camera); // (the hand rides the camera)
   fp = new FirstPersonBody({ scene, camera, player, quality }); fp.setRealm(realm);
   props = new GrabbableWorld({ collision, player, camera, quality });
-  for (const { mesh, opts } of propList) props.add(mesh, opts);
+  props.spawnParent = propsGroup; for (const { mesh, opts } of propList) props.add(mesh, opts);
   addEventListener('pagehide', () => props.save());
   fp.onImpact = (style, contact) => ctx.audio?.touch(style, contact === 'action' ? 1 : 0.5); // a soft skin hit / a tiny tap (quieter on plain surfaces)
   const audio = new AudioEngine({ voices: quality.voices }); ctx.audio = audio;

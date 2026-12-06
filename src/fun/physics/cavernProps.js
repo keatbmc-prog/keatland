@@ -2,8 +2,8 @@
 // stone. None of them does anything in particular; each is a GrabbableWorld body (src/physics/grabbable.js),
 // so they can be carried, stacked, stood on, thrown, kicked or knocked over in whatever order.
 import * as THREE from 'three';
-import { getTextures } from '../materials/library.js';
-import { mulberry32 } from '../core/noise.js';
+import { getTextures } from '../../materials/library.js';
+import { mulberry32 } from '../../core/noise.js';
 
 function rough(geo, amt, seed) { // jitter the vertices a little (shared corners stay shared: merge by position)
   const rnd = mulberry32(seed), p = geo.attributes.position, seen = new Map();
