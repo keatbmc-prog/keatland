@@ -13,9 +13,11 @@ const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? (n / 1e3
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const CSS = `
-#kdiag { position: fixed; top: 140px; right: 8px; width: 380px; max-height: calc(100vh - 150px); overflow: auto; z-index: 40;
+#kdiag { box-sizing: border-box; position: fixed; top: 140px; right: 8px; width: 380px; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); overflow: auto; z-index: 40;
   background: rgba(8,9,12,.82); color: #d8d4c8; font: 11px/1.38 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid rgba(255,255,255,.12);
-  border-radius: 6px; padding: 6px 8px 8px; box-shadow: 0 6px 24px rgba(0,0,0,.4); cursor: auto; user-select: text; -webkit-user-select: text; touch-action: pan-y; overscroll-behavior: contain; }
+  border-radius: 6px; padding: 6px 8px 8px; box-shadow: 0 6px 24px rgba(0,0,0,.4); cursor: auto; user-select: text; -webkit-user-select: text; touch-action: pan-y; overscroll-behavior: contain; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#kdiag button, #kdiag summary, #kdiag select, #kdiag input { touch-action: manipulation; }
+#kdiag .kd-seg { display: inline-flex; gap: 2px; } #kdiag .kd-seg button.on { background: rgba(255,150,60,.35); }
 #kdiag.collapsed { width: auto; max-height: none; }
 #kdiag.collapsed > :not(.kd-head) { display: none; }
 #kdiag .kd-head { display: flex; align-items: center; gap: 6px; position: sticky; top: -6px; background: rgba(8,9,12,.95); margin: -6px -8px 4px; padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
@@ -39,7 +41,15 @@ const CSS = `
 #kdiag input[type=range] { flex: 1; }
 #kdiag .kd-tog { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center; }
 #kdiag .kd-note { color: #7e796e; font-size: 10px; grid-column: 1 / -1; margin-bottom: 2px; }
-body.touch #kdiag { top: 118px; left: 4px; right: 4px; width: auto; max-height: calc(100vh - 160px); font-size: 10.5px; }
+/* phones: below the nav row (112 px, 130 px from 501 px wide) and the corner button (which sits just under it), inside the safe areas, never taller than what is
+   visible: --kd-vvh is visualViewport.height (set from JS; dvh is the fallback), and the bottom keeps clear of Safari's floating toolbar
+   (~115 px in portrait). The panel scrolls inside. Every field is 16 px: iOS Safari zooms the whole page when a field under 16 px takes focus */
+body.touch #kdiag { --kd-top: calc(env(safe-area-inset-top, 0px) + 118px + 40px); --kd-bot: max(124px, calc(env(safe-area-inset-bottom, 0px) + 90px));
+  top: var(--kd-top); left: max(4px, env(safe-area-inset-left, 0px)); right: max(4px, env(safe-area-inset-right, 0px)); width: auto;
+  max-height: max(140px, calc(100vh - var(--kd-top) - var(--kd-bot))); max-height: max(140px, calc(var(--kd-vvh, 100dvh) - var(--kd-top) - var(--kd-bot))); font-size: 10.5px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+@media (min-width: 501px) { body.touch #kdiag { --kd-top: calc(env(safe-area-inset-top, 0px) + 138px + 40px); } }
+@media (orientation: landscape) { body.touch #kdiag { --kd-bot: max(16px, env(safe-area-inset-bottom, 0px)); } }
+body.touch #kdiag input, body.touch #kdiag select, body.touch #kdiag textarea { font-size: 16px; }
 `;
 
 export function createPanel(diag) {
@@ -63,7 +73,7 @@ export function createPanel(diag) {
       <div class="kd-row">res <input type="range" data-k="res" min="0.25" max="2" step="0.05"><span data-k="resv"></span></div>
       <div class="kd-row"><button data-a="restore">restore all</button><span class="kd-tag" data-k="togstate"></span></div></details>
     <details data-k="benchd"><summary>Benchmark</summary>
-      <div class="kd-row"><select data-k="dur"><option value="30">30 s</option><option value="60">60 s</option></select><button data-a="bench">start</button><span data-k="benchst" class="kd-tag">walk around while it records</span></div>
+      <div class="kd-row"><span class="kd-seg" data-k="dur"><button data-a="d30" class="on">30 s</button><button data-a="d60">60 s</button></span><button data-a="bench">start</button><span data-k="benchst" class="kd-tag">walk around while it records</span></div>
       <div class="kd-row" data-k="exports" hidden><button data-a="summary">summary</button><button data-a="json">JSON</button><button data-a="md">.md</button><button data-a="txt">.txt</button><button data-a="copy">copy</button></div>
       <pre data-k="sumview" hidden></pre></details>`;
   document.body.appendChild(el);
@@ -71,6 +81,20 @@ export function createPanel(diag) {
   // keep the world's input handlers out of the panel (except F3, which closes it)
   for (const ev of ['mousedown', 'click', 'touchstart', 'touchend', 'touchmove', 'wheel', 'pointerdown']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
   el.addEventListener('keydown', (e) => { if (e.code !== 'F3') e.stopPropagation(); });
+  // iOS Safari: no pinch / double-tap page zoom from the panel, and if the page is zoomed anyway (a focus zoom, a stray
+  // pinch) the panel is pinned to the visible area at normal size, so it can always be read and closed
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) el.addEventListener(ev, (e) => { if (e.cancelable) e.preventDefault(); });
+  const vv = window.visualViewport;
+  const pin = () => {
+    if (!vv) return;
+    const s = vv.scale;
+    el.style.setProperty('--kd-vvh', Math.round(vv.height * s) + 'px');
+    if (Math.abs(s - 1) < 0.02) { if (el._pinned) { el.style.transform = ''; el.style.transformOrigin = ''; el._pinned = false; } return; }
+    // scaled about its own top-left, so move that corner to where (css offset / scale) lands inside the visible area
+    el._pinned = true; el.style.transformOrigin = '0 0';
+    const L = el.offsetLeft, T = el.offsetTop;
+    el.style.transform = `translate(${vv.offsetLeft - L * (1 - 1 / s)}px, ${vv.offsetTop - T * (1 - 1 / s)}px) scale(${1 / s})`;
+  };
 
   const rows = {};
   const ROWS = [['fps', 'FPS'], ['ms', 'frame'], ['cpu', 'CPU'], ['gpu', 'GPU'], ['calls', 'draw calls'], ['tris', 'triangles'], ['objs', 'objects'], ['chars', 'characters'], ['anim', 'animation'], ['lights', 'lights'], ['mem', 'GPU objects'], ['est', 'memory'], ['res', 'resolution'], ['env', 'environment'], ['coll', 'collision'], ['heap', 'JS heap']];
@@ -163,7 +187,7 @@ export function createPanel(diag) {
   };
 
   // ---------------------------------------------------------------- per-frame hooks
-  let bench = null, benchScanStart = null, benchDone = null, lastReport = null;
+  let bench = null, benchScanStart = null, benchDone = null, lastReport = null, benchSecs = 30;
   const impl = {
     frameStart(raw) {
       t0 = performance.now(); frameNo++;
@@ -200,10 +224,11 @@ export function createPanel(diag) {
     },
     open() {
       el.hidden = false; resetStats(); wrapAll(); renderToggles();
+      vv?.addEventListener('resize', pin); vv?.addEventListener('scroll', pin); pin();
       if (!lastScan) { lastScan = scan(diag); renderTree(); }
     },
     close() {
-      el.hidden = true;
+      el.hidden = true; vv?.removeEventListener('resize', pin); vv?.removeEventListener('scroll', pin); if (el._pinned) { el.style.transform = ''; el._pinned = false; }
       if (bench) { bench = null; $('benchst').textContent = 'stopped (overlay closed)'; }
       toggles.restoreAll(); unwrapAll();
       if (activeQ) { gl.endQuery(tq.TIME_ELAPSED_EXT); gl.deleteQuery(activeQ.q); activeQ = null; }
@@ -361,7 +386,8 @@ export function createPanel(diag) {
     else if (a === 'reset') resetStats();
     else if (a === 'scan') { lastScan = scan(diag); renderTree(); }
     else if (a === 'restore') { toggles.restoreAll(); renderToggles(); }
-    else if (a === 'bench') { if (!bench) startBench(+$('dur').value); }
+    else if (a === 'd30' || a === 'd60') { benchSecs = a === 'd60' ? 60 : 30; for (const b of $('dur').children) b.classList.toggle('on', b.dataset.a === a); }
+    else if (a === 'bench') { if (!bench) startBench(benchSecs); }
     else if (a === 'summary') { const v = $('sumview'); v.hidden = !v.hidden; }
     else if (a === 'json' && lastReport) download(`keatland-perf-${stamp()}.json`, JSON.stringify(lastReport, null, 2), 'application/json');
     else if (a === 'md' && lastReport) download(`keatland-perf-${stamp()}.md`, summaryMarkdown(lastReport), 'text/markdown');
