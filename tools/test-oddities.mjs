@@ -67,6 +67,7 @@ const ds = await ev(() => { const K = window.__keatland, o = K.fun.discover.oddi
   K.interact(); window.__run(2.5); const b = G.bodies?.[0]; const first = { n: G.count, rest: b && rest(b), y: b && pos(b).y, x: b && pos(b).x, z: b && pos(b).z, top: b && top(b) };
   const floor = window.__keatland.collision.groundAt(first.x, first.z, -10, 99, { r: 0.3, h: 0.9 }); // a moving body is offered solid tops
   for (let i = 0; i < (G.cap ?? 8) + 2; i++) { window.__face('dispenser', 1.0); K.interact(); window.__run(2.2); }
+  window.__run(4); // let the last stack settle (physics bodies topple off each other and sleep)
   const ys = G.bodies.map((q) => +pos(q).y.toFixed(2)); const stacked = ys.some((y) => y > first.y + 0.3);
   return { first, floorTop: floor, backend: G.backend, cap: G.cap, n: G.count, empty: o.state.empty, presses: o.state.presses, stacked, ys, allRest: G.bodies.every((q) => rest(q)) }; });
 ok('dispenserDropsStool', ds.first.n === 1 && ds.first.rest && ds.backend === 'physics', ds.first);
