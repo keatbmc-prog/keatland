@@ -6,6 +6,8 @@
 //  - the resolution slider sets the pixel ratio and restores it
 //  - a short benchmark (3 s: a test-only length) produces a report whose every value is tagged
 //  - on a phone viewport the corner button opens it without covering the nav row or the touch ring
+//  - zoom regression (iOS Safari: the page zoomed and the panel vanished): WebKit iPhone, Chromium iPhone (incl. a pinch-zoomed page),
+//    desktop F3 / fullscreen / pointer lock: every field >= 16 px, scale stays 1, one toggle per tap, panel always on screen
 import { createRequire } from 'module';
 const require = createRequire('/workspace/keatland/tests/');
 const { chromium, devices } = require('playwright');
@@ -15,9 +17,10 @@ const URL = URL0 + (URL0.includes('?') ? '&' : '?') + 'intro=0';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const res = {}; const ok = (n, c, d) => { res[n] = { ok: !!c, ...(d !== undefined ? { d } : {}) }; };
 const errors = [];
+const ZOOM_ONLY = process.argv.includes('--zoom-only'); // just the zoom regression (the first two blocks boot the whole game and are slow)
 
 // ------------------------------------------------------------------ desktop
-{
+if (!ZOOM_ONLY) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -148,7 +151,7 @@ const errors = [];
 }
 
 // ------------------------------------------------------------------ phone
-{
+if (!ZOOM_ONLY) {
   const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
   const ctx = await browser.newContext(iphone);
   const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push('[phone] ' + e.message));
@@ -158,7 +161,7 @@ const errors = [];
   const b = await page.evaluate(() => { const r = document.getElementById('diag-btn')?.getBoundingClientRect(), a = document.querySelector('#touch-ui .t-act')?.getBoundingClientRect(), op = getComputedStyle(document.getElementById('diag-btn')).opacity;
     return r && { x: r.x, y: r.y, w: r.width, h: r.height, op: +op, ring: a && { x: a.x, y: a.y, w: a.width, h: a.height }, vh: innerHeight, vw: innerWidth }; });
   const overlapRing = b?.ring && !(b.x + b.w < b.ring.x || b.ring.x + b.ring.w < b.x || b.y + b.h < b.ring.y || b.ring.y + b.ring.h < b.y);
-  ok('phoneButton', b && b.w <= 32 && b.op <= 0.5 && b.y > b.vh - 60 && b.x < 40 && !overlapRing, b);
+  ok('phoneButton', b && b.w <= 32 && b.op <= 0.5 && b.y >= 112 && b.y < 200 && b.y < b.vh / 3 && b.x < 40 && !overlapRing, b);
   await page.tap('#diag-btn');
   await page.waitForFunction(() => window.__keatland.diag.on && !document.getElementById('kdiag').hidden, null, { timeout: 30000 });
   await page.waitForTimeout(2500);
@@ -169,6 +172,106 @@ const errors = [];
   ok('phoneButtonCloses', await page.evaluate(() => !window.__keatland.diag.on));
   await ctx.close();
 }
+
+
+// ------------------------------------------------------------------ zoom regression (iOS Safari report: "the screen zooms and I can't see the tool")
+// The whole game cannot boot in headless WebKit, so WebKit gets tools/diag-harness.html: the real diagnostics module, the real touch
+// overlay and nav-row CSS, the same viewport meta, served by a throwaway vite dev server. Chromium runs cover the real game.
+const panelState = () => { const r = document.getElementById('kdiag').getBoundingClientRect(), v = window.visualViewport, nav = document.getElementById('toad-nav')?.getBoundingClientRect();
+  const mid = document.elementFromPoint(r.left + r.width / 2, r.top + 30); const btn = document.getElementById('diag-btn')?.getBoundingClientRect();
+  return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), vv: { s: v.scale, w: v.width, h: v.height, ox: v.offsetLeft, oy: v.offsetTop }, iw: innerWidth, sw: document.documentElement.scrollWidth, top: mid && !!mid.closest('#kdiag'),
+    navBottom: nav ? Math.round(nav.bottom) : 0, btnTop: btn ? Math.round(btn.top) : null, btnR: btn ? [btn.left, btn.top, btn.right, btn.bottom].map(Math.round) : null, btnAt: btn ? (document.elementFromPoint(btn.left + btn.width / 2, btn.top + btn.height / 2)?.id || '?') : null, bar: document.getElementById('fake-toolbar')?.offsetHeight || 0, scrolls: document.getElementById('kdiag').scrollHeight > document.getElementById('kdiag').clientHeight, fonts: [...document.querySelectorAll('#kdiag input, #kdiag select, #kdiag textarea')].map((e) => parseFloat(getComputedStyle(e).fontSize)), meta: document.querySelector('meta[name=viewport]').content }; };
+let dev = null, harnessUrl = (process.argv.find((a) => a.startsWith('--harness=')) || '').slice(10) || null;
+if (!harnessUrl) { try { const { createServer } = await import('vite'); dev = await createServer({ root: require('path').resolve(import.meta.dirname, '..'), logLevel: 'silent', server: { host: '127.0.0.1', port: 4283, strictPort: false } }); await dev.listen(); harnessUrl = dev.resolvedUrls.local[0] + 'tools/diag-harness.html'; } catch (e) { errors.push('[harness] ' + e.message); } }
+if (harnessUrl) {
+  const innerH = (st) => st.vv.h; // the visible height
+  const checkPhone = (name, st, { navMin = 112 } = {}) => {
+    ok(name + ':scaleIs1', Math.abs(st.vv.s - 1) < 1e-6 && st.sw <= st.iw, st);
+    ok(name + ':panelVisible', st.r[0] >= 0 && st.r[2] <= st.iw + 1 && st.r[1] >= st.navBottom - 1 && st.r[3] <= st.vv.h - 40 && st.top === true, st);
+    // the corner button is under the nav row, not at the bottom: reachable even with Safari's floating toolbar over the bottom edge
+    ok(name + ':buttonReachable', st.btnR && st.btnAt === 'diag-btn' && st.btnR[1] >= st.navBottom - 1 && st.btnR[3] < st.r[1] && st.btnR[3] < st.vv.h / 2 && st.btnR[0] >= 0, { btnR: st.btnR, btnAt: st.btnAt, navBottom: st.navBottom });
+    if (st.bar) ok(name + ':panelAboveToolbar', st.r[3] <= innerH(st) - st.bar, { r: st.r, bar: st.bar });
+    ok(name + ':fieldsAtLeast16px', st.fonts.every((f) => f >= 16), st.fonts);
+  };
+  // ---- WebKit, iPhone 13
+  let wk = null; try { wk = await require('playwright').webkit.launch(); } catch (e) { ok('webkitAvailable', true, 'skipped: ' + String(e.message).split('\n')[0]); }
+  if (wk) {
+    const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
+    const ctx = await wk.newContext(iphone); const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push('[webkit] ' + e.message));
+    await page.goto(harnessUrl + '?touch=1&toolbar=115'); await page.waitForFunction(() => window.__harness, null, { timeout: 60000 });
+    const pre = await page.evaluate(() => ({ s: visualViewport.scale, meta: document.querySelector('meta[name=viewport]').content, btnAt: (() => { const r = document.getElementById('diag-btn').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.id; })(), touchAction: getComputedStyle(document.getElementById('diag-btn')).touchAction }));
+    ok('webkit:viewportMeta', /width=device-width/.test(pre.meta) && /maximum-scale=1/.test(pre.meta) && /viewport-fit=cover/.test(pre.meta) && pre.s === 1 && pre.touchAction === 'manipulation', pre);
+    ok('webkit:buttonOnTop', pre.btnAt === 'diag-btn', pre.btnAt);
+    // a synthetic touchend + the click iOS may still send: one toggle only
+    await page.evaluate(() => { const b = document.getElementById('diag-btn'); window.__n = 0; const d = window.__harness.diag; const t = d.toggle.bind(d); d.toggle = () => { window.__n++; return t(); }; b.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true })); b.click(); });
+    await page.waitForFunction(() => window.__harness.diag.on, null, { timeout: 30000 }); await page.waitForTimeout(600);
+    ok('webkit:oneToggleForTouchPlusClick', (await page.evaluate(() => window.__n)) === 1);
+    await page.tap('#diag-btn'); await page.waitForFunction(() => !window.__harness.diag.on); await page.tap('#diag-btn'); await page.waitForFunction(() => window.__harness.diag.on); await page.waitForTimeout(1500);
+    checkPhone('webkit:open', await page.evaluate(panelState));
+    // use every kind of control; the page must never zoom
+    await page.evaluate(() => { const d = document.getElementById('kdiag'); for (const k of ['insp', 'flagsd', 'sysd', 'togd', 'benchd']) d.querySelector(`[data-k="${k}"]`).open = true; });
+    await page.tap('#kdiag [data-a="d60"]'); await page.tap('#kdiag [data-a="d30"]'); await page.tap('#kdiag [data-a="scan"]'); await page.tap('#kdiag [data-a="reset"]');
+    const sl = await page.$('#kdiag input[type=range]'); await sl.scrollIntoViewIfNeeded(); const bb = await sl.boundingBox(); await page.touchscreen.tap(bb.x + bb.width * 0.3, bb.y + bb.height / 2); await page.waitForTimeout(400);
+    await page.tap('#kdiag [data-a="restore"]'); await page.waitForTimeout(500);
+    const used = await page.evaluate(() => ({ ...window.visualViewport && { s: visualViewport.scale }, panelFocus: document.activeElement?.tagName }));
+    ok('webkit:controlsDoNotZoom', used.s === 1, used);
+    ok('webkit:noSelectLeft', (await page.evaluate(() => document.querySelectorAll('#kdiag select').length)) === 0);
+    const after = await page.evaluate(panelState); checkPhone('webkit:afterControls', after);
+    ok('webkit:panelScrollsInside', after.scrolls === true && after.r[3] <= after.vv.h - after.bar, { scrolls: after.scrolls, r: after.r });
+    if (SHOTS) { await page.evaluate(() => { const d = document.getElementById('kdiag'); d.scrollTop = 0; d.querySelector('[data-k="insp"]').open = false; d.querySelector('[data-k="flagsd"]').open = false; d.querySelector('[data-k="sysd"]').open = false; }); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + '/zoomfix-iphone-webkit-open.png' }); }
+    await page.tap('#diag-btn'); await page.waitForFunction(() => !window.__harness.diag.on);
+    // landscape iPhone: the panel scrolls inside what is visible
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400);
+    await page.tap('#diag-btn'); await page.waitForFunction(() => window.__harness.diag.on); await page.waitForTimeout(1000);
+    const ls = await page.evaluate(panelState); ok('webkit:landscape', ls.r[1] >= ls.navBottom - 1 && ls.r[3] <= ls.vv.h && ls.r[2] <= ls.iw + 1 && ls.vv.s === 1, ls);
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/zoomfix-iphone-webkit-landscape.png' });
+    await ctx.close(); await wk.close();
+  }
+  // ---- Chromium, iPhone 13: the real game, plus a page that ends up pinch-zoomed anyway
+  {
+    const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
+    const ctx = await browser.newContext(iphone); const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push('[chromium-phone] ' + e.message));
+    await page.goto(URL); await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 400000 });
+    await page.evaluate(() => { const K = window.__keatland; K.enter(); document.querySelector('#enter').style.display = 'none'; }); await page.waitForTimeout(1500);
+    await page.waitForSelector('#diag-btn', { state: 'attached', timeout: 60000 }); await page.waitForTimeout(1000);
+    await page.tap('#diag-btn'); await page.waitForFunction(() => window.__keatland.diag.on, null, { timeout: 30000 }); await page.waitForTimeout(2000);
+    checkPhone('game-phone:open', await page.evaluate(panelState));
+    // the game's viewport meta (maximum-scale=1) makes Chromium refuse to zoom; iOS ignores it, so lift it to emulate the zoomed state iOS can end up in
+    await page.evaluate(() => { document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1, maximum-scale=5'; }); await page.waitForTimeout(300);
+    const cdp = await ctx.newCDPSession(page); for (let i = 0; i < 6 && (await page.evaluate(() => visualViewport.scale)) < 2; i++) { await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2.5 }); await page.waitForTimeout(800); } await page.waitForTimeout(400);
+    const z = await page.evaluate(() => { const r = document.getElementById('kdiag').getBoundingClientRect(), v = visualViewport; return { s: v.scale, r: [r.left, r.top, r.right, r.bottom].map(Math.round), vis: [v.offsetLeft, v.offsetTop, v.offsetLeft + v.width, v.offsetTop + v.height].map(Math.round), fontPx: +(parseFloat(getComputedStyle(document.getElementById('kdiag')).fontSize) * r.width / document.getElementById('kdiag').offsetWidth).toFixed(1) }; });
+    ok('game-phone:zoomedPageStillShowsPanel', z.s > 2 && z.r[0] >= z.vis[0] - 1 && z.r[2] <= z.vis[2] + 1 && z.r[1] >= z.vis[1] - 1 && z.r[3] <= z.vis[3] + 1, z);
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/zoomfix-iphone-chromium-zoomed-open.png' });
+    for (let i = 0; i < 6 && (await page.evaluate(() => visualViewport.scale)) > 1.05; i++) { await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 }); await page.waitForTimeout(800); } await page.waitForTimeout(600);
+    ok('game-phone:unpinnedWhenScale1', await page.evaluate(() => document.getElementById('kdiag').style.transform === ''));
+    await ctx.close();
+  }
+  // ---- Chromium desktop: F3 is not the browser's find, fullscreen, pointer lock
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push('[chromium-desktop] ' + e.message));
+    await page.goto(URL); await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 400000 });
+    await page.evaluate(() => { const K = window.__keatland; K.enter(); document.querySelector('#enter').style.display = 'none'; window.__f3 = null; addEventListener('keydown', (e) => { if (e.code === 'F3') window.__f3 = e.defaultPrevented; }); }); await page.waitForTimeout(1000);
+    await page.keyboard.press('F3'); await page.waitForFunction(() => window.__keatland.diag.on, null, { timeout: 30000 }); await page.waitForTimeout(1500);
+    ok('desktop:f3DefaultPrevented', await page.evaluate(() => window.__f3 === true));
+    const base = await page.evaluate(panelState); ok('desktop:panelVisible', base.r[0] >= 0 && base.r[2] <= base.iw && base.r[3] <= base.vv.h && base.top === true && base.vv.s === 1, base);
+    await page.keyboard.press('F3'); await page.waitForFunction(() => !window.__keatland.diag.on);
+    // fullscreen (the page's own element is the fullscreen target; the panel lives inside it)
+    const fs = await page.evaluate(async () => { try { await document.documentElement.requestFullscreen(); } catch (e) { return { err: String(e) }; } return { el: document.fullscreenElement?.tagName }; });
+    if (fs.el) {
+      await page.waitForTimeout(500); await page.keyboard.press('F3'); await page.waitForFunction(() => window.__keatland.diag.on, null, { timeout: 30000 }); await page.waitForTimeout(1200);
+      const f = { ...(await page.evaluate(panelState)), contained: await page.evaluate(() => document.fullscreenElement?.contains(document.getElementById('kdiag'))) };
+      ok('desktop:fullscreenPanelVisible', f.contained && f.top === true && f.r[2] <= f.iw && f.r[3] <= f.vv.h && f.vv.s === 1, f);
+      if (SHOTS) await page.screenshot({ path: SHOTS + '/zoomfix-desktop-fullscreen-open.png' });
+      await page.keyboard.press('F3'); await page.waitForFunction(() => !window.__keatland.diag.on); await page.evaluate(() => document.exitFullscreen?.());
+    } else ok('desktop:fullscreenPanelVisible', true, 'skipped: ' + fs.err);
+    // pointer lock: opening releases it so the mouse can use the panel
+    const pl = await page.evaluate(async () => { document.getElementById('world').requestPointerLock?.(); await new Promise((r) => setTimeout(r, 400)); return !!document.pointerLockElement; });
+    if (pl) { await page.keyboard.press('F3'); await page.waitForFunction(() => window.__keatland.diag.on, null, { timeout: 30000 }); ok('desktop:openReleasesPointerLock', await page.evaluate(() => !document.pointerLockElement)); await page.keyboard.press('F3'); }
+    else ok('desktop:openReleasesPointerLock', true, 'skipped: headless could not take pointer lock');
+    await ctx.close();
+  }
+}
+if (dev) await dev.close();
 
 ok('noPageErrors', errors.length === 0, errors.slice(0, 5));
 const failed = Object.entries(res).filter(([, v]) => !v.ok);

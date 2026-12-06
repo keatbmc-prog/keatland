@@ -43,28 +43,40 @@ export const diag = {
     setTimeout(() => { e.after = { geometries: m.geometries, textures: m.textures }; }, 2000);
   },
   async open() {
+    if (this._opening) return; // a second tap while the chunk is still arriving
+    this._opening = true;
+    try {
     if (!this.impl) {
       const mod = await import('./panel.js');
       this.impl = mod.createPanel(this);
     }
+    if (document.pointerLockElement) document.exitPointerLock?.(); // desktop: a locked mouse cannot use the panel (click the world to lock again)
     this.impl.open(); this.on = true;
+    } finally { this._opening = false; }
   },
   close() { if (!this.impl) return; this.on = false; this.impl.close(); },
   toggle() { return this.on ? this.close() : this.open(); },
-  /** F3 on desktop; a small faint corner button on touch screens; ?diag=1 opens it at load */
+  /** F3 on desktop; a small faint button on touch screens, top-left just under the nav row (the bottom edge can sit under Safari's floating toolbar); ?diag=1 opens it at load */
   install({ touch = false } = {}) {
     addEventListener('keydown', (e) => {
       if (e.code !== 'F3' && e.key !== 'F3') return;
       e.preventDefault(); this.toggle();
     });
     if (touch) {
+      const st = document.createElement('style');
+      st.textContent = '#diag-btn{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top,0px) + 118px);z-index:30;width:24px;height:24px;padding:0;border-radius:6px;'
+        + 'border:1px solid rgba(220,215,200,.25);background:rgba(10,10,12,.25);color:rgba(220,215,200,.45);font:12px/22px monospace;opacity:.35;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}'
+        + '#diag-btn::after{content:"";position:absolute;inset:-10px}@media (min-width:501px){#diag-btn{top:calc(env(safe-area-inset-top,0px) + 138px)}}'; // a 44 px touch target around the 24 px glyph
+      document.head.appendChild(st);
       const b = document.createElement('button'); b.id = 'diag-btn'; b.type = 'button'; b.setAttribute('aria-label', 'performance diagnostics');
       b.textContent = 'ƒ';
-      b.style.cssText = 'position:fixed;left:max(4px,env(safe-area-inset-left));bottom:max(4px,env(safe-area-inset-bottom));z-index:30;width:24px;height:24px;padding:0;border-radius:6px;'
-        + 'border:1px solid rgba(220,215,200,.25);background:rgba(10,10,12,.25);color:rgba(220,215,200,.45);font:12px/22px monospace;opacity:.35;touch-action:manipulation;';
+      // one toggle per tap: touchend handles it (and cancels the synthetic click); a click that still arrives right after is ignored
+      let lastTouch = -1e9;
       const stop = (e) => e.stopPropagation(); // never reaches the joystick / look overlay
-      b.addEventListener('touchstart', stop, { passive: true }); b.addEventListener('touchend', (e) => { e.stopPropagation(); e.preventDefault(); this.toggle(); }, { passive: false });
-      b.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
+      b.addEventListener('touchstart', stop, { passive: true });
+      b.addEventListener('touchend', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); lastTouch = performance.now(); this.toggle(); }, { passive: false });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() - lastTouch < 600) return; this.toggle(); });
+      for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) b.addEventListener(ev, (e) => { if (e.cancelable) e.preventDefault(); });
       document.body.appendChild(b);
     }
     if (new URLSearchParams(location.search).get('diag') === '1') this.open();
