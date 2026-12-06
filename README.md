@@ -95,6 +95,35 @@ portal and its return, swallow/fold, the figures, underground shots on desktop a
 `node tools/perf-hub.mjs [url] both` reports draw calls/triangles for the cemetery and the cavern.
 Add `?intro=0` to skip the cemetery (start underground, as the older tests do).
 
+## Boundary escapes (We Have Fun Here, 04)
+
+A few places in the cavern give way if you work at them (`src/world/cavern/escapeLogic.js` for the rules,
+`escapes.js` for the look, wired in `main.js`). Nothing on screen explains it.
+
+| Where | How |
+| --- | --- |
+| The slot behind the hall's east column (column at 10.9, 0.6; mouth 12.55, 2.3) | push straight into it, blocked, for 2.4 s unbroken (or squeeze into it) |
+| The crack behind the column in the cube pocket (column at -17.5, 18.5; mouth -19.2, 16.85) | the same |
+| The daylight shaft over the landing (0.5, 27.4) | get your feet 1.4 m up into it, by any means (climb, mantle, a stack of things) |
+
+A faint shudder starts after 0.6 s of pushing. Then you lurch through and come out under the world (the squeezes)
+or over it (the shaft), on a scrap of grey grid floor with a ragged, unloaded edge, some magenta "missing texture"
+tiles and placeholder boxes. The cave's walls are single-sided, so from outside you see straight through them into
+the cave. After 14 s, or as soon as you fall 6 m off the edge, or wander 30 m away, you get fetched: the picture
+stutters, you are reeled up and backwards into the dark, spinning, and then you drop down the shaft of daylight
+onto the landing floor. Every state has a 40 s hard limit that puts you on the landing floor whatever happens.
+A portal, the directory or any other transition mid-escape just drops the escape cleanly. Ordinary walking never
+gets out (the test wanders aimlessly for over an hour of simulated time).
+
+Movement hook: if the movement controller sets `player.moveState = { mode: 'squeeze' | 'crawl' | ... }`, squeezing at
+a mouth opens it in 0.45 s, and a controller can call `escapes.notify('squeeze' | 'climb')`. The floor outside is an
+ordinary ground provider (`collision.addGround`), present only while you are out.
+
+Tests: `node tools/test-escapes.mjs` (node only, no browser: the real walker and collision; no accidental escapes,
+each escape opens, every recovery path ends on the cave floor). Shots and an in-browser run:
+`PW_DIR=/tmp/pw node tools/shoot-escapes.mjs <url>?intro=0 <out dir> [desktop|mobile|both]`.
+Debug: `__keatland.escapes.force('slot' | 'crack' | 'shaft')`, `.fetch()`, `.state`.
+
 ## Architecture
 
 ```
