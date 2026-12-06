@@ -10,6 +10,7 @@ const { Transitions } = await import('../src/transitions/transitions.js');
 const { caveFloor } = await import('../src/world/cavern/plan.js');
 const { hubFloor } = await import('../src/world/layout.js');
 const { T } = await import('../src/fun/escape/logic.js');
+const { MOVE } = await import('../src/fun/move/controller.js');
 const { initEscape } = await import('../src/fun/escape/index.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const setup = () => {
@@ -85,10 +86,22 @@ for (const e of ESCAPES) for (const how of cases) {
   ok(W.collision.grounds.length === W.base, `${e.id} [${how}]: the void floor is gone`);
   W.player.keys.add('KeyW'); W.run(1.5); ok(onFloor(p) && !(W.esc.state === 'glitch'), `${e.id} [${how}]: can walk on normally`);
 }
-// 3b. with the movement lane: a squeeze at a mouth opens it quickly
+// 3b. with the movement lane (the real controller): pushing into a mouth turns you sideways ('squeeze') and opens it
+// in ~SQUEEZE_TIME after that, well before the PRESS_TIME fallback; with squeezing disabled the 2.4 s push fallback still opens it
+for (const e of ESCAPES.filter((x) => x.kind === 'squeeze')) {
+  const W = setup(); W.put(e.mouth[0] - e.dir[0] * 2, e.mouth[1] - e.dir[1] * 2, yawToward(...e.dir)); W.player.keys.add('KeyW');
+  let sawSqueeze = false, tOut = null, t0 = 0;
+  for (let s = 0; s < T.PRESS_TIME + 2; s += 1 / 30) { t0 = s; W.run(1 / 30); if (W.player.state === 'squeeze') sawSqueeze = true; if (W.S.state === 'pop' || W.S.state === 'out') { tOut = s; break; } }
+  ok(sawSqueeze && tOut !== null && tOut < T.PRESS_TIME + 1, `${e.id}: movement lane squeeze at the mouth opens it (state squeeze seen: ${sawSqueeze}, opened at ${tOut?.toFixed(2)} s)`);
+}
 {
-  const W = setup(), e = ESCAPES[0]; W.put(e.mouth[0], e.mouth[1], yawToward(...e.dir)); W.player.keys.add('KeyW'); W.player.state = 'squeeze';
-  ok(W.run(T.SQUEEZE_TIME + 0.6, () => W.S.state !== 'idle'), `movement lane state 'squeeze' at the ${e.id} mouth opens it in ~${T.SQUEEZE_TIME} s`);
+  const keep = MOVE.pushSqueeze; MOVE.pushSqueeze = 1e9; // squeeze can't trigger: only the press fallback is left
+  for (const e of ESCAPES.filter((x) => x.kind === 'squeeze')) {
+    const W = setup(); W.put(e.mouth[0] - e.dir[0] * 2, e.mouth[1] - e.dir[1] * 2, yawToward(...e.dir)); W.player.keys.add('KeyW');
+    let tOut = null; for (let s = 0; s < T.PRESS_TIME + 2.5; s += 1 / 30) { W.run(1 / 30); if (W.S.state === 'pop' || W.S.state === 'out') { tOut = s; break; } }
+    ok(W.player.state !== 'squeeze' && tOut !== null && tOut >= T.PRESS_TIME - 0.3 && tOut < T.PRESS_TIME + 1.5, `${e.id}: push fallback (no squeeze) opens it at ~${T.PRESS_TIME} s (${tOut?.toFixed(2)} s)`);
+  }
+  MOVE.pushSqueeze = keep;
 }
 // 4. the timer alone, standing still, is bounded; and a portal/transition mid-escape just lets go
 {

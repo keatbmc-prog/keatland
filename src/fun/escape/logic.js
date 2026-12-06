@@ -13,7 +13,7 @@
 import { caveFloor, caveSDF } from '../../world/cavern/plan.js';
 
 export const T = {
-  PRESS_TIME: 2.4, SQUEEZE_TIME: 0.35, NEAR: 0.95, INTO: 0.85,
+  PRESS_TIME: 2.4, SQUEEZE_TIME: 0.8, NEAR: 0.95, INTO: 0.85,
   POP: 0.45,            // s: the lurch through
   ROAM: 14,             // s outside before you are fetched (the failsafe timer)
   CATCH_DROP: 6,        // m below the scrap of floor = fell off: fetched
@@ -159,7 +159,7 @@ export function makeEscapeLogic({ collision, player, transitions, safeFloor = ca
       const inCrack = Math.hypot(p.x - g.crack[0], p.z - g.crack[1]) < 0.8;
       if (!inCrack && Math.hypot(p.x - g.mouth[0], p.z - g.mouth[1]) > g.r) continue;
       const into = wx * g.dir[0] + wz * g.dir[1] > T.INTO;
-      if (tight && (into || inCrack)) { at = g; need = T.SQUEEZE_TIME; }
+      if (tight && into) { at = g; need = T.SQUEEZE_TIME; }
       else if (into && moved < 0.9) at = g;
     }
     if (at) {
