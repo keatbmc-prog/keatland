@@ -2,7 +2,8 @@
 // initPhysics(ctx) -> { pre, post, onRealm, onTeleport, hint, reactionAt, holdStart, holdEnd, physics... }
 // The system is src/fun/physics/grabbable.js (documented in /workspace/keatland-missions/grabbable-api.md).
 //   - tap = the normal poke / slap / pat (a prop in reach just takes the hit: a push)
-//   - hold E / mouse / the touch ring for HOLD_MS = grab (carry in front of you); release = drop (a flick = a throw)
+//   - hold E / mouse for HOLD_MS = grab (carry in front of you); release = drop (moving = a throw). Phone: the X button grabs at once,
+//     lifting that thumb drops it, and the throw button tosses it toward the screen centre.
 import * as THREE from 'three';
 import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
@@ -23,7 +24,8 @@ export function initPhysics(ctx) {
 
   const dir = new THREE.Vector3(), push = new THREE.Vector3();
   const live = () => ctx.inCavern() && ctx.entered() && !transitions.busy && player.enabled;
-  const aim = () => (live() ? world.pick(camera.position, camera.getWorldDirection(dir), REACH) : null);
+  const assist = !!quality.touch; // phones: the crosshair is forgiving (the grabbable nearest the view axis)
+  const aim = () => (live() ? (assist ? world.pickNear : world.pick).call(world, camera.position, camera.getWorldDirection(dir), REACH) : null);
   // press state for keyboard / mouse: pending (down, < HOLD_MS) -> held (grabbed) ; touch uses holdStart/holdEnd directly
   const S = { down: false, t: 0, held: false, tap: false };
   const tryGrab = () => { const h = aim(); if (h?.body.grab && world.grab(h.body)) { fp.setHold({ grip: 1, spread: 0.3 }); return true; } return false; };
@@ -68,7 +70,15 @@ export function initPhysics(ctx) {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;
       return { kind: 'body', pat: false, style: b.grab && b.ext.y < 0.3 ? 'poke' : 'slap', onHit: (style) => { camera.getWorldDirection(push); world.shove(b, push, (style === 'poke' ? 1.0 : 3.2) * Math.sqrt(b.mass)); /* contract: a slap sends it 3.2 / sqrt(mass) m/s, a poke 1.0 */ } };
     },
-    holdStart() { return tryGrab(); }, // touch: the ring was held 220 ms
-    holdEnd() { drop(); },
+    holdStart() { return tryGrab(); }, // touch: the X button went down on a prop (grabs at once)
+    holdEnd() { drop(); },             // touch: that thumb lifted
+    canGrab: claim,                    // a liftable prop is under / near the crosshair and your hand is empty
+    /** touch throw button: let go with a toss toward the screen centre (heavier things go slower) */
+    throwHeld(speed = 11) {
+      const b = world.holding; if (!b) return false;
+      camera.getWorldDirection(dir); world.release(0);
+      const s = Math.min(speed, 14) / Math.max(1, Math.sqrt(b.mass));
+      b.vel.set(dir.x * s, dir.y * s + 1.4, dir.z * s); fp.setHold(null); return true;
+    },
   };
 }

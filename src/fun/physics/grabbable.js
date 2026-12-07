@@ -98,6 +98,17 @@ export class GrabbableWorld {
     }
     return best;
   }
+  /** phones: pick(), else the grabbable nearest the view axis (within ~18 degrees, in reach), so a thumb does not need a pixel-exact crosshair */
+  pickNear(o, dir, reach = 2.4, cosMin = 0.95) {
+    const r = this.pick(o, dir, reach); if (r) return r;
+    let best = null, bc = cosMin;
+    for (const b of this.bodies) {
+      if (b.held || !b.grab) continue;
+      _v.copy(b.center).sub(o); const d = _v.length(); if (d < 1e-4 || d - Math.max(b.ext.x, b.ext.y, b.ext.z) > reach) continue;
+      const c = _v.dot(dir) / d; if (c > bc) { bc = c; best = { body: b, d }; }
+    }
+    return best;
+  }
   /** pick up `b` (it springs to a point in front of the camera until release()) */
   grab(b) {
     if (!b || !b.grab || b.held) return false;

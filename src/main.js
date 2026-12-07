@@ -418,7 +418,9 @@ async function boot() {
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
-    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding, // FUN:physics (hold the ring = grab; a later tap on "release" also drops)
+    // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
+    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding,
+    canGrab: () => !!fun.physics.canGrab?.() && !currentAction(), onThrow: () => fun.physics.throwHeld?.(),
     onTap: (x, y) => { // tap a gallery photo to open it (in the woods: double-tap for the journal)
       if (realm === 'encounters' && !transitions.busy && entered) { enc.onTap(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;

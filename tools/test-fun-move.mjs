@@ -5,7 +5,6 @@ const { CollisionWorld } = await import('../src/player/collision.js');
 const { Player } = await import('../src/player/player.js');
 const { CAPSULE, MOVE } = await import('../src/fun/move/controller.js');
 const { initMove } = await import('../src/fun/move/index.js');
-const { lookFlick } = await import('../src/player/touch.js');
 const { hubFloor, L } = await import('../src/world/layout.js');
 const { floorRaw, caveFloor, caveGround, caveCeiling, SPOTS, caveSDF } = await import('../src/world/cavern/plan.js');
 const THREE = await import('three');
@@ -64,19 +63,35 @@ const hold = (P, code, on) => (on ? P.keys.add(code) : P.keys.delete(code));
   const seen = []; let landed = 0; P.onStateChange = (to, from) => seen.push(to); P.onLand = (v) => (landed = v);
   P.teleport(new THREE.Vector3(0, 0, 4), 0); P.jump(); run(P, 1.5);
   ok(seen.includes('airborne') && P.state === 'walk' && landed > 4, 'onStateChange + onLand fire', seen.join('>') + ' v=' + landed.toFixed(1));
-  P.touch.crouchFlick = true; run(P, 0.5); ok(P.state === 'crouch', 'phone flick down toggles crouch'); P.touch.jump = true; run(P, 0.6); ok(P.state === 'walk' && P.position.y < 0.01, 'flick up stands up first (no jump)');
-  P.touch.jump = true; let top = 0; run(P, 1.2, () => (top = Math.max(top, P.position.y))); ok(top > 1, 'flick up jumps'); }
-
+  P.touch.crouch = true; run(P, 0.5); ok(P.state === 'crouch' && P.ctl.stance === 1, 'phone crouch button: a tap crouches and stays crouched'); run(P, 1); ok(P.state === 'crouch', 'it stays crouched');
+  P.touch.jump = true; run(P, 0.6); ok(P.state === 'walk' && P.position.y < 0.01, 'phone jump button while crouched stands up first (no hop)');
+  P.touch.jump = true; let top = 0; run(P, 1.2, () => (top = Math.max(top, P.position.y))); ok(top > 0.8 && top < 1.0, 'phone jump button: a hop of about half a person (0.9 m)', top.toFixed(2)); }
 
 // 3b. one jump + push reaches a 2.2 m top (the mossy log, the lower standing stones)
 { const { P } = mk((C) => { flat(C); C.addSolid({ x: 0, z: -3, r: 1.0, top: 2.2 }); }); P.teleport(new THREE.Vector3(0, 0, 0), 0);
   hold(P, 'KeyW', true); run(P, 0.4); P.jump(); climb(P, 2.2, 3);
   ok(Math.abs(P.position.y - 2.2) < 0.01, 'jump + push reaches a 2.2 m top (log / lower stones)', P.position.y.toFixed(2)); }
 
-// 9b. a normal look drag is not a flick; a short, fast, vertical stroke is
-{ const drag = lookFlick(12, 80, 250), slow = lookFlick(8, 120, 180), side = lookFlick(80, 130, 90), flickUp = lookFlick(8, -140, 90), flickDown = lookFlick(-6, 140, 85);
-  ok(drag === 0 && slow === 0 && side === 0, 'look drag / slow / diagonal is not a flick', JSON.stringify({ drag, slow, side }));
-  ok(flickUp === 1 && flickDown === -1, 'short fast vertical flick: up jumps, down crouches'); }
+// 9b. phone stances: the crouch button taps up/down one level, holding goes prone, jump / crouch tap climb back up a level
+{ const { P } = mk((C) => flat(C)); P.teleport(new THREE.Vector3(0, 0, 0), 0);
+  P.touch.crouch = true; run(P, 0.5); ok(P.ctl.stance === 1 && Math.abs(P.height - CAPSULE.crouch.h) < 0.02, 'crouch tap: crouch', P.height.toFixed(2));
+  P.touch.prone = true; run(P, 0.6); ok(P.ctl.stance === 2 && P.state === 'crawl' && Math.abs(P.height - CAPSULE.crawl.h) < 0.02, 'crouch held: prone (crawl height)', P.state + ' ' + P.height.toFixed(2));
+  P.touch.mv.set(0, -1); const z0 = P.position.z; run(P, 1); P.touch.mv.set(0, 0); const d = Math.abs(P.position.z - z0); ok(d > 0.6 && d < 1.4, 'prone: crawls with the stick (slowly, ~1.1 m/s)', d.toFixed(2));
+  P.touch.jump = true; run(P, 0.6); ok(P.ctl.stance === 1 && P.state === 'crouch' && P.position.y < 0.01, 'jump while prone: up to crouch (no hop)', P.state);
+  P.touch.prone = true; run(P, 0.6); P.touch.crouch = true; run(P, 0.6); ok(P.ctl.stance === 1, 'crouch tap while prone: up one level');
+  P.touch.crouch = true; run(P, 0.6); ok(P.ctl.stance === 0 && P.state === 'walk', 'crouch tap again: stand');
+  const t = (c) => { for (const k of ['crouch', 'prone', 'jump']) P.touch[k] = false; P.touch[c] = true; run(P, 0.5); };
+  t('prone'); t('crouch'); t('crouch'); ok(P.ctl.stance === 0, 'prone -> crouch -> stand with two crouch taps');
+  P.teleport(new THREE.Vector3(0, 0, 0), 0); t('crouch'); P.teleport(new THREE.Vector3(0, 0, 0), 0); ok(P.ctl.stance === 0, 'a teleport stands you up'); }
+// 9c. the phone hop (0.9 m) mantles a head-high ledge by pushing into it; the desktop jump (Space) is unchanged
+{ const { P } = mk((C) => { flat(C); C.addSolid({ x: 0, z: -3, r: 1.0, top: 1.8 }); }); P.teleport(new THREE.Vector3(0, 0, 0), 0);
+  hold(P, 'KeyW', true); run(P, 0.4); P.touch.jump = true; climb(P, 1.8, 3);
+  ok(Math.abs(P.position.y - 1.8) < 0.01, 'hop + push mantles a head-high (1.8 m) ledge', P.position.y.toFixed(2)); }
+{ const { P } = mk((C) => { flat(C); C.addSolid({ x: 0, z: -3, r: 1.0, top: 1.8 }); }); P.teleport(new THREE.Vector3(0, 0, 0), 0);
+  climb(P, 1.8, 2); ok(P.position.y < 0.1, 'walking alone does not climb a head-high ledge (needs a hop)', P.position.y.toFixed(2)); }
+{ const { P } = mk((C) => flat(C)); P.teleport(new THREE.Vector3(0, 0, 0), 0); let top = 0; P.jump(); run(P, 1.2, () => (top = Math.max(top, P.position.y)));
+  ok(top > 1.1 && top < 1.3, 'desktop Space jump still ~1.2 m', top.toFixed(2)); }
+
 
 // 10. fun.triggersOK: no portals while airborne, mantling, perched on the car or the log, or out of bounds
 { const { C, P } = mk((C) => { C.addGround(hubFloor); C.addCeiling(caveCeiling); });

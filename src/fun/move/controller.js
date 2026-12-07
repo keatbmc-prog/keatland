@@ -1,7 +1,8 @@
 // FUN:move (mission 01, physical freedom): the movement controller the Player delegates to.
 // Permissive and mostly automatic, no new on-screen controls:
-//   - jump: Space / phone: flick up on the look side. Short buffer + coyote time; head bonks on rock.
-//   - crouch: hold C / phone: flick down on the look side toggles it (flick up stands you back up).
+//   - jump: Space / phone: the up-arrow button (a hop of about half a person's height, 0.9 m). Short buffer + coyote time; head bonks on rock.
+//   - crouch: hold C / phone: the down-arrow button. A tap toggles crouch and stays crouched; holding it ~2 s goes prone (crawl).
+//     On the phone a jump or a crouch tap brings you up one level (prone -> crouch -> stand) before it does anything else.
 //   - low rock crouches you by itself, lower rock drops you to a crawl; you stand when there is room.
 //   - mantle: push (within 45 degrees of where you look) into anything whose top you can reach and you pull
 //     yourself up onto it: a rock, a car roof, a ledge of the cave itself. Grounded reach 1.3 m, mid-air 1.9 m.
@@ -14,7 +15,7 @@ export const CAPSULE = {
   squeeze: { h: 1.8, eye: 1.7, r: 0.28 }, airborne: { h: 1.8, eye: 1.7, r: 0.4 }, mantle: { h: 1.2, eye: 1.1, r: 0.3 },
 };
 export const MOVE = {
-  jumpV: 7.2, gravity: 22, airControl: 0.6, coyote: 0.1, buffer: 0.12,
+  jumpV: 7.2, hopV: 6.3, /* hop apex = hopV^2 / (2 gravity) = 0.9 m */ gravity: 22, airControl: 0.6, coyote: 0.1, buffer: 0.12,
   crouchSpeed: 0.45, crawlSpeed: 0.3, squeezeSpeed: 1.3,
   reachGround: 1.3, reachAir: 2.45, mantleMin: 0.3, mantleCone: Math.cos(Math.PI / 4),
   pushMantle: 0.14, pushSqueeze: 0.25,
@@ -25,17 +26,26 @@ const BODY = { r: CAPSULE.walk.r, h: CAPSULE.crawl.h }; // (the reused query bod
 export class MoveController {
   constructor(player) {
     this.p = player; this.state = 'walk'; this.height = CAPSULE.walk.h; this.squeeze = 0; this.push = 0;
-    this.coyote = 0; this.jumpQ = 0; this.mantle = null; this.mantleWait = 0; this.crouchToggle = false;
+    this.coyote = 0; this.jumpQ = 0; this.jumpVel = MOVE.jumpV; this.mantle = null; this.mantleWait = 0; this.stance = 0; // phone stance: 0 stand, 1 crouch, 2 prone
   }
   body() { BODY.r = this.p.radius; BODY.h = CAPSULE.crawl.h; return BODY; }
-  get wantsCrouch() { return this.p.keys.has('KeyC') || this.crouchToggle; }
-  jump() { this.jumpQ = MOVE.buffer; }
+  get wantsCrouch() { return this.p.keys.has('KeyC') || this.stance >= 1; }
+  get wantsProne() { return this.stance >= 2; }
+  /** desktop Space: the full jump (about 1.2 m) */
+  jump(v = MOVE.jumpV) { this.jumpQ = MOVE.buffer; this.jumpVel = v; }
+  /** phone jump button: lower one stance level if crouched or prone, else a half-height hop */
+  hop() { if (this.stance > 0) this.stance--; else this.jump(MOVE.hopV); }
+  /** phone crouch button, tapped: crouch from standing; one level up from crouch or prone */
+  crouchTap() { this.stance = this.stance > 0 ? this.stance - 1 : 1; }
+  /** phone crouch button, held ~2 s: prone */
+  goProne() { this.stance = 2; }
 
-  /** read the phone's flicks (src/player/touch.js writes player.touch.jump / player.touch.crouchFlick) */
+  /** read the phone's buttons (src/player/touch.js writes player.touch.jump / .crouch / .prone) */
   input(dt) {
     const t = this.p.touch;
-    if (t.crouchFlick) { this.crouchToggle = !this.crouchToggle; t.crouchFlick = false; }
-    if (t.jump) { if (this.crouchToggle) this.crouchToggle = false; else this.jump(); t.jump = false; }
+    if (t.crouch) { this.crouchTap(); t.crouch = false; }
+    if (t.prone) { this.goProne(); t.prone = false; }
+    if (t.jump) { this.hop(); t.jump = false; }
     this.jumpQ = Math.max(0, this.jumpQ - dt);
   }
 
@@ -50,7 +60,7 @@ export class MoveController {
     const p = this.p, P = p.position;
     this.coyote = p.grounded ? MOVE.coyote : Math.max(0, this.coyote - dt);
     if (this.jumpQ > 0 && this.coyote > 0 && p.collision.clearanceAbove(P.x, P.y, P.z, this.height + 0.4) > this.height + 0.25) {
-      p.vy = MOVE.jumpV; p.grounded = false; this.coyote = 0; this.jumpQ = 0;
+      p.vy = this.jumpVel; p.grounded = false; this.coyote = 0; this.jumpQ = 0;
     }
   }
 
@@ -131,7 +141,7 @@ export class MoveController {
   updateHeight(dt) {
     const p = this.p, P = p.position;
     const room = p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05;
-    const want = Math.max(CAPSULE.crawl.h, Math.min(this.wantsCrouch ? CAPSULE.crouch.h : CAPSULE.walk.h, room));
+    const want = Math.max(CAPSULE.crawl.h, Math.min(this.wantsProne ? CAPSULE.crawl.h : this.wantsCrouch ? CAPSULE.crouch.h : CAPSULE.walk.h, room));
     this.height += (want - this.height) * Math.min(1, dt * (want < this.height ? 9 : 4.5)); // (~120 ms down)
     if (this.height > room) this.height = Math.max(CAPSULE.crawl.h, room);
     this.applyEye();
@@ -147,7 +157,7 @@ export class MoveController {
 
   /** Player.teleport: drop everything ongoing */
   reset() {
-    this.mantle = null; this.squeeze = 0; this.push = 0; this.jumpQ = 0; this.crouchToggle = false; this.coyote = 0;
+    this.mantle = null; this.squeeze = 0; this.push = 0; this.jumpQ = 0; this.stance = 0; this.coyote = 0;
     const p = this.p, P = p.position;
     p.radius = CAPSULE.walk.r;
     this.height = Math.max(CAPSULE.crawl.h, Math.min(CAPSULE.walk.h, p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05));

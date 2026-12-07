@@ -27,8 +27,8 @@ export class Player {
     addEventListener('blur', () => this.keys.clear());
     document.addEventListener('mousemove', (e) => { if (!this.locked || !this.enabled) return; this.lookSmooth.x += e.movementX; this.lookSmooth.y += e.movementY; });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; });
-    // touch input is written here by TouchControls (src/player/touch.js): analog move + run flag, flicks
-    this.touch = { mv: new THREE.Vector2(), run: false, jump: false, crouchFlick: false };
+    // touch input is written here by TouchControls (src/player/touch.js): analog move + run flag, jump / crouch / prone button presses
+    this.touch = { mv: new THREE.Vector2(), run: false, jump: false, crouch: false, prone: false };
   }
 
   get state() { return this.ctl.state; }
