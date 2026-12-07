@@ -130,6 +130,19 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
   ok('yardLandsStandable', b.rest && b.sleeping && Math.abs(b.bottom) < 0.02 && Math.abs(b.top - 0.45) < 0.02 && Math.abs(b.mesh.position.y) < 0.02, [b.bottom, b.top, b.mesh.position.y]);
   W.remove(b); ok('yardRemoved', b.removed === true && !b.mesh.parent, { removed: b.removed, parent: !!b.mesh.parent });
 }
+{ // the world's solids (the car, the altar, a stone): a dropped prop lands on the top, a thrown one bumps off the side (it used to fall through)
+  const { W, collision, run } = world();
+  collision.addObstacle({ x: 0, z: 0, r: 1.05, top: 1.5, kind: 'car' }); // the car roof
+  const drop = W.add(box(0.3, 3.0, 0.2)); W.wake(drop); run(2.5);
+  ok('solidDropRestsOnTop', Math.abs(drop.bottom - 1.5) < 0.03 && drop.sleeping, [drop.bottom, drop.state]);
+  const side = W.add(box(3.2, 0.25, 0)); W.wake(side); side.vel.set(-6, 0.5, 0); run(1.5);
+  const d = Math.hypot(side.center.x, side.center.z);
+  ok('solidSideBumpsOff', d > 1.05 + 0.2 && side.vel.x > -0.5 && side.bottom < 1.0, [d, side.vel.x, side.bottom]);
+  const hit = []; const w2 = world(); w2.collision.addObstacle({ x: 0, z: 0, r: 1.05, top: 1.5 }); const s2 = w2.W.add(box(1.5, 0.25, 0)); w2.W.on('impact', (_, i) => hit.push(i.speed)); w2.W.wake(s2); s2.vel.set(-8, 0, 0); w2.run(0.8);
+  ok('solidImpactEvent', hit.some((v) => v > 2), hit);
+  const tall = world(); tall.collision.addObstacle({ x: 0, z: 0, r: 0.55, top: 0.7, kind: 'altar' }); const t2 = tall.W.add(box(0.1, 2.0, 0)); tall.W.wake(t2); tall.run(2);
+  ok('solidAltarHoldsAStool', Math.abs(t2.bottom - 0.7) < 0.03, t2.bottom);
+}
 const fails = Object.entries(res).filter(([, r]) => !r.ok);
 console.log(JSON.stringify(res, null, 1));
 console.log(fails.length ? `FAIL ${fails.length}/${Object.keys(res).length}: ${fails.map(([n]) => n).join(', ')}` : `PASS ${Object.keys(res).length}/${Object.keys(res).length}`);

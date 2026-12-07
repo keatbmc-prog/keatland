@@ -15,7 +15,8 @@
 // One overlay owns every touch (multi-touch by identifier), with touch-action none + preventDefault so the page never
 // scrolls, zooms or refreshes. Desktop is untouched (Space, hold C, E / click).
 const R = 58;           // joystick radius (px)
-const LOOK = 2.6;       // look sensitivity (px -> player look units; the player turns 0.0022 rad per unit)
+const LOOK = 3.25;      // look sensitivity (px -> player look units; the player turns 0.0022 rad per unit). +25% on the first phone build (2.6)
+const LOOK_HOLD = 1.15; // a little quicker still while carrying something (nothing damps the look while you hold)
 const TAP_MS = 280, TAP_PX = 12;
 const HIT_PAD = 12;     // a button's hit area reaches this far past its drawn circle (thumb-sized: >= 56 px across)
 const PRONE_MS = 2000;  // hold the crouch button this long for prone
@@ -85,7 +86,7 @@ export class TouchControls {
   actCenter() { const r = this.act.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }
   onAct(t) { const c = this.actCenter(); return Math.hypot(t.clientX - c.x, t.clientY - c.y) < c.r + HIT_PAD + 10; }
 
-  lookBy(dx, dy) { this.player.lookSmooth.x += dx * LOOK; this.player.lookSmooth.y += dy * LOOK; }
+  lookBy(dx, dy) { const k = LOOK * (this.holding?.() ? LOOK_HOLD : 1); this.player.lookSmooth.x += dx * k; this.player.lookSmooth.y += dy * k; }
 
   start(e) {
     if (e.cancelable) e.preventDefault();
@@ -226,12 +227,12 @@ export const TOUCH_CSS = `
   #touch-ui.ready .t-crouch.prone { background: rgba(225,220,205,.2); opacity: .85; }
   #touch-ui .t-prog { position: absolute; inset: -5px; width: 70px !important; height: 70px !important; transform: rotate(-90deg); }
   #touch-ui .t-prog circle { fill: none; stroke: rgba(235,230,215,.85); stroke-width: 1.8; stroke-linecap: round; }
-  #touch-ui .t-throw { left: auto; right: calc(var(--edge) + 50px); top: 38%; opacity: 0; visibility: hidden; transform: scale(.8); }
+  #touch-ui .t-throw { left: auto; right: calc(var(--edge) + 50px); top: calc(env(safe-area-inset-top, 0px) + 156px); opacity: 0; visibility: hidden; transform: scale(.8); }
   #touch-ui.ready .t-throw.show { visibility: visible; opacity: .85; transform: scale(1); }
   #touch-ui.ready .t-throw.show.down { opacity: 1; transform: scale(.94); }
   @media (orientation: landscape) and (max-height: 520px) {
     #touch-ui .t-act { left: auto; right: calc(var(--edge) + 112px); top: 62%; margin-right: 0; }
-    #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: 24%; }
+    #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 150px); }
     #touch-ui .t-btn { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
   }
   body.touch #hint { display: none; }

@@ -233,9 +233,30 @@ export class GrabbableWorld {
     this.emit('impact', b, { speed: Math.min(8, w * b.ext.y) });
   }
   /** floor under (x, z) for the bodies' own physics: the world's grounds plus the tops of other (standable) bodies */
+  /** the world's standable solids (the car, the altar, standing stones, the log...): static obstacles that carry a `top`. Cached per obstacle count. */
+  solids() {
+    const all = this.collision.obstacles;
+    if (this._solidsN !== all.length) { this._solidsN = all.length; this._solids = all.filter((o) => o.top !== undefined); }
+    return this._solids;
+  }
   _groundAt(x, z, nearY, step) {
-    const g = this.collision.groundAt(x, z, nearY, step), s = this.surfaceY(x, z);
+    let g = this.collision.groundAt(x, z, nearY, step); const s = this.surfaceY(x, z);
+    // the tops of the world's solids (a car roof, an altar, a stone): props rest on them (the plain floor lookup does not offer them)
+    const S = this.solids(), maxY = nearY + step;
+    for (let i = 0; i < S.length; i++) { const o = S[i]; if (o.off || o.top > maxY || (g !== null && o.top <= g)) continue; if (Math.hypot(x - o.x, z - o.z) < (o.standR ?? o.r)) g = o.top; }
     return s !== null && s <= nearY + step && (g === null || s > g) ? s : g;
+  }
+  /** a body that is below a solid's top is against its side: slide out along the circle and bounce a little (a car, an altar, a stone) */
+  bumpSolids(b) {
+    const S = this.solids(), c = b.center, rb = (b.ext.x + b.ext.z) * 0.5;
+    for (let i = 0; i < S.length; i++) {
+      const o = S[i]; if (o.off || b.bottom >= o.top - 0.1 || (o.bottom !== undefined && b.top <= o.bottom)) continue;
+      const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz), reach = o.r + rb;
+      if (d >= reach || d < 1e-5) continue;
+      const nx = dx / d, nz = dz / d; c.x = o.x + nx * reach; c.z = o.z + nz * reach;
+      const vn = b.vel.x * nx + b.vel.z * nz;
+      if (vn < 0) { b.vel.x -= (1 + 0.35) * vn * nx; b.vel.z -= (1 + 0.35) * vn * nz; if (-vn > 2.2) this.emit('impact', b, { speed: -vn }); }
+    }
   }
   /** the support height under a body (terrain and other bodies), sampled at its centre and four inset corners */
   supportUnder(b, out = null, reach = 0.35) {
@@ -277,6 +298,7 @@ export class GrabbableWorld {
     v.y -= G * dt;
     const ox = c.x, oz = c.z;
     c.x += v.x * dt; c.z += v.z * dt; c.y += v.y * dt;
+    this.bumpSolids(b);
     // the rock: no floor where the body now is = a wall (or the edge of the world): back out, bounce
     this._exclude = b; const gc = this._groundAt(c.x, c.z, c.y + 0.3, 50); this._exclude = null;
     if (gc === null && this._groundAt(ox, oz, Infinity, 0) !== null) { c.x = ox; c.z = oz; v.x *= -0.35; v.z *= -0.35; }
