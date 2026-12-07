@@ -63,18 +63,18 @@ async function open(opts, query) {
     K.teleport(car.x - 3.2, 0, car.z - 1.4, Math.atan2(-(car.x - (car.x - 3.2)), -(car.z - (car.z - 1.4))), -0.1); K.advance(0.3, 1 / 30);
     const disp = K.fun.discover.oddities.byKind('dispenser'); K.teleport(disp.podium.x, disp.podium.y + 1, disp.podium.z + 0.01, 0, 0); K.advance(0.2, 1 / 30); disp.target('poke').onPoke(); for (let i = 0; i < 60; i++) K.advance(0.05, 1 / 30);
     const b = K.fun.discover.oddities.grabbables.bodies[0]; b.center.set(car.x + 0.05, car.top + 1.7, car.z - 0.1); b.vel.set(0, 0, 0); b.state = 'awake'; b.still = 0; b.syncToObject?.(); window.__stool = b;
-    K.teleport(car.x - 3.2, 0, car.z - 1.4, Math.atan2(-(car.x - (car.x - 3.2)), -(car.z - (car.z - 1.4))), 0.05); K.advance(0.05, 1 / 30); });
-  await frame('propHeld'); await play(1.3, null, 'propFalling'); await play(1.0, null, 'propOnRoof');
+    K.teleport(car.x - 3.6, 0, car.z - 1.9, Math.atan2(3.6, 1.9), 0.12); K.advance(0.05, 1 / 30); });
+  await frame('propHeld'); const zlog = []; for (let i = 0; i < 24; i++) { await play(0.1, null, i === 20 ? 'propOnRoof' : undefined); zlog.push(await ev(() => +window.__stool.center.y.toFixed(2))); } notes.stoolY = zlog; notes.dbg = await ev(() => { const K = window.__keatland, W = K.fun.physics.world, b = window.__stool, c = window.__car; return { solids: W.solids().length, g: W._groundAt(b.center.x, b.center.z, c.top + 1, 0.5), bx: b.center.x, bz: b.center.z, cx: c.x, cz: c.z, state: b.state, enabled: W.enabled, bodyIn: W.bodies.includes(b), nb: W.bodies.length, held: !!W.holding }; });
   notes.prop = await ev(() => ({ bottom: +window.__stool.bottom.toFixed(2), roofTop: +window.__car.top.toFixed(2), sleeping: window.__stool.sleeping }));
 
   // --- 3. the stool podium, before and after a poke (the hand reaching)
   await ev(() => { const K = window.__keatland, o = K.fun.discover.oddities.byKind('dispenser'); K.fun.discover.oddities.grabbables.bodies.forEach((b) => b.center.set(0, -200, 0)); K.fun.physics.world.resetAll?.();
     const at = o.at, n = new (at.constructor)(0, 0, 1).applyQuaternion(o.group.getWorldQuaternion(new (o.group.quaternion.constructor)())); n.y = 0; n.normalize(); window.__pod = { at, n, yaw: Math.atan2(n.x, n.z) };
-    const x = at.x + n.x * 1.45, z = at.z + n.z * 1.45, y = K.collision.groundAt(x, z, at.y, 5) ?? 0; K.teleport(x, y, z, window.__pod.yaw, 0); const eye = K.player.position.y + K.player.eye; K.look(window.__pod.yaw, Math.atan2(at.y - eye, 1.45) - 0.05); K.advance(0.3, 1 / 30); });
+    const x = at.x + n.x * 1.7, z = at.z + n.z * 1.7, y = K.collision.groundAt(x, z, at.y, 5) ?? 0; K.teleport(x, y, z, window.__pod.yaw, 0); const eye = K.player.position.y + K.player.eye; K.look(window.__pod.yaw, Math.atan2(at.y - eye, 1.7) - 0.04); K.advance(0.3, 1 / 30); });
   await still('podium-1-before-poke');
   await fDown(1, B.act); await play(0.16); await still('podium-2-hand-at-button'); await fUp(1);
   await play(0.9);
-  await ev(() => { const K = window.__keatland, p = window.__pod; K.look(p.yaw, -0.45); });
+  await ev(() => { const K = window.__keatland, p = window.__pod; K.look(p.yaw, -0.32); });
   await play(1.3); await still('podium-3-after-poke-stool-beside');
   notes.podium = await ev(() => { const o = window.__keatland.fun.discover.oddities.byKind('dispenser'), b = window.__keatland.fun.discover.oddities.grabbables.bodies[0]; return { podium: o.podium, stool: b && [+b.center.x.toFixed(2), +b.center.z.toFixed(2)], dispensed: o.state.dispensed }; });
   // how to walk there from spawn: the stairs from the landing -> the grotto

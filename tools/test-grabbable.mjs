@@ -143,6 +143,13 @@ const box = (x, y, z, s = [0.5, 0.5, 0.5]) => { const m = new THREE.Mesh(new THR
   const tall = world(); tall.collision.addObstacle({ x: 0, z: 0, r: 0.55, top: 0.7, kind: 'altar' }); const t2 = tall.W.add(box(0.1, 2.0, 0)); tall.W.wake(t2); tall.run(2);
   ok('solidAltarHoldsAStool', Math.abs(t2.bottom - 0.7) < 0.03, t2.bottom);
 }
+{ // the whole car (bonnet, roof, boot circles): a prop dropped on the roof stays on the roof at any frame time (it used to be shoved off the side as it landed)
+  for (const dt of [1 / 60, 1 / 30, 1 / 24, 1 / 20]) {
+    const { W, collision } = world(); for (const [z, top] of [[0, 1.5], [1.5, 1.0], [-1.5, 1.0]]) collision.addObstacle({ x: 0, z, r: 1.05, top, kind: 'car' });
+    const b = W.add(box(0.05, 3.5, -0.1, [0.4, 0.45, 0.4])); W.wake(b); for (let t = 0; t < 2; t += dt) W.step(dt);
+    ok('carRoofHolds_dt' + Math.round(1 / dt), Math.abs(b.bottom - 1.5) < 0.03 && b.sleeping && Math.hypot(b.center.x - 0.05, b.center.z + 0.1) < 0.05, [b.bottom, b.center.x, b.center.z]);
+  }
+}
 const fails = Object.entries(res).filter(([, r]) => !r.ok);
 console.log(JSON.stringify(res, null, 1));
 console.log(fails.length ? `FAIL ${fails.length}/${Object.keys(res).length}: ${fails.map(([n]) => n).join(', ')}` : `PASS ${Object.keys(res).length}/${Object.keys(res).length}`);

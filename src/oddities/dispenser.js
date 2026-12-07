@@ -37,11 +37,11 @@ export function makeDispenser({ anchor, quality, sounds, grabbables, collision, 
   const yaw = Math.atan2(anchor.nx, anchor.nz); // local +Z faces out into the grotto
   const group = new THREE.Group(); group.name = 'oddity:dispenser'; group.position.set(px, fy, pz); group.rotation.y = yaw;
   const still = (geo, color, y) => { const m = new THREE.Mesh(lumpy(geo, 0.025, 11 + Math.round(y * 10)), stoneMat(quality, color)); m.position.y = y; m.userData.still = true; group.add(m); return m; };
-  still(new THREE.CylinderGeometry(0.34, 0.38, 0.14, seg), 0x3f352c, 0.07);       // plinth
-  still(new THREE.CylinderGeometry(0.235, 0.27, 0.64, seg, 3), 0x4a3e33, 0.46);   // the worn shaft
-  still(new THREE.CylinderGeometry(0.35, 0.27, 0.16, seg), 0x463a30, 0.84);       // capital, wider than the shaft
-  still(new THREE.CylinderGeometry(0.37, 0.35, 0.05, seg), 0x3b3128, 0.935);      // lid
-  const boss = still(new THREE.CylinderGeometry(0.1, 0.12, 0.07, mob ? 8 : 12), 0x5a4c3e, 0.5); boss.rotation.x = Math.PI / 2; boss.position.z = 0.25; // a ring of stone round the button
+  still(new THREE.CylinderGeometry(0.34, 0.38, 0.14, seg), 0x7d6d5b, 0.07);       // plinth
+  still(new THREE.CylinderGeometry(0.235, 0.27, 0.64, seg, 3), 0x8f7e69, 0.46);   // the worn shaft
+  still(new THREE.CylinderGeometry(0.35, 0.27, 0.16, seg), 0x86745f, 0.84);       // capital, wider than the shaft
+  still(new THREE.CylinderGeometry(0.37, 0.35, 0.05, seg), 0x76664f, 0.935);      // lid
+  const boss = still(new THREE.CylinderGeometry(0.1, 0.12, 0.07, mob ? 8 : 12), 0xa38f77, 0.5); boss.rotation.x = Math.PI / 2; boss.position.z = 0.25; // a ring of stone round the button
   const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), new THREE.MeshBasicMaterial({ color: 0x030202 }));
   slot.position.set(0, 0.84, 0.352); slot.userData.still = true; group.add(slot);
   const button = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.06, mob ? 8 : 14), stoneMat(quality, 0x8a7a64));
