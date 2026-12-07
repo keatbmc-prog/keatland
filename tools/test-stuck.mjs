@@ -55,12 +55,24 @@ const rub = await page.evaluate(() => { const C = window.__keatland.collision; c
   for (const o of C.obstacles) if (o.kind === 'rubble') { n++; const g = C.groundAt(o.x, o.z, o.top + 0.1, 0.2, { r: 0.28, h: 0.7 }); if (g !== null && Math.abs(g - o.top) < 0.01 && C.clearanceAbove(o.x, o.top, o.z, 3) < 0.78) bad.push([+o.x.toFixed(1), +o.z.toFixed(1)]); }
   return { n, bad }; });
 ok('rubble: no standable top without crawl room over it', rub.bad.length === 0 && rub.n > 20, rub);
-// the car takes props
-const car = await page.evaluate(() => { const K = window.__keatland, G = K.fun.physics.world, C = K.collision; const cars = C.obstacles.filter((o) => o.kind === 'car'); if (!cars.length) return { err: 'no car' };
-  const roof = cars.find((o) => o.top > 1.2 && Math.abs(o.top - Math.max(...cars.map((q) => q.top))) < 1e-6); const THREE = K.camera.position.constructor; K.setRealm?.('hub');
-  const mk = (x, y, z) => { const m = new (window.__THREE_Mesh ?? Object)(); return null; };
-  return { roof: [roof.x, roof.z, roof.top], n: cars.length, bodies: G?.bodies?.length ?? null }; });
+// the car takes props: dropped on the roof one rests on it; thrown at the side one bumps off (both used to fall straight through)
+const car = await page.evaluate(async () => { const K = window.__keatland, C = K.collision, G = K.fun.discover.oddities.grabbables; const cars = C.obstacles.filter((o) => o.kind === 'car');
+  const roofO = cars.reduce((a, b) => (b.top > a.top ? b : a)); const disp = K.fun.discover.oddities.byKind('dispenser'); K.teleport(disp.podium.x, disp.podium.y + 1, disp.podium.z, 0, 0); K.advance(0.2); disp.target('poke').onPoke(); for (let i = 0; i < 60; i++) K.advance(0.05);
+  const b = G.bodies[0]; const res = { n: cars.length, roofTop: roofO.top, haveStool: !!b };
+  if (!b) return res;
+  const mk = (x, y, z, vx, vz) => { b.center.set(x, y, z); b.vel.set(vx, 0, vz); b.state = 'awake'; b.still = 0; b.syncToObject?.(); return b; };
+  K.teleport(roofO.x + 5, 3, roofO.z + 5, 0, 0); K.advance(0.1);
+  const drop = mk(roofO.x + 0.1, roofO.top + 1.5, roofO.z, 0, 0); for (let i = 0; i < 60; i++) K.advance(0.05);
+  res.dropBottom = drop.bottom; res.dropSleeping = drop.sleeping;
+  const roofSeen = res.dropBottom;
+    const side = mk(roofO.x + 3.0, roofO.top - 0.8, roofO.z, -7, 0); // thrown straight at the car from the side
+  for (let i = 0; i < 40; i++) K.advance(0.05);
+  const d = Math.min(...cars.map((o) => Math.hypot(side.center.x - o.x, side.center.z - o.z) - o.r));
+  res.sideClear = d; res.sideBottom = side.bottom;
+  return res; });
 ok('car: three solids with tops (bonnet, roof, boot)', car.n === 3, car);
+ok('car: a prop dropped on the roof rests on it', Math.abs(car.dropBottom - car.roofTop) < 0.06 && car.dropSleeping, car);
+ok('car: a prop thrown at the side bumps off (stays outside the body)', car.sideClear > -0.05, car);
 console.log(fails ? `FAIL ${fails}` : 'PASS all');
 console.log(JSON.stringify(res).length > 0 ? '' : '');
 await browser.close(); process.exit(fails || errors.length ? 1 : 0);
