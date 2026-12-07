@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mulberry32, fbm3 } from '../core/noise.js';
 
 /** a canvas texture of hand-made lettering on weathered wood or stone; lines[0] is larger when there are 2+ lines */
-export function lettering(lines, { kind = 'wood', w = 512, h = 320, seed = 7 } = {}) {
+export function lettering(lines, { kind = 'wood', w = 512, h = 360, seed = 7 } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), r = mulberry32(seed);
   // the board: grain (wood) or pitted lichen (stone), darker at the edges, rain streaks
   const img = x.createImageData(w, h);
@@ -26,8 +26,11 @@ export function lettering(lines, { kind = 'wood', w = 512, h = 320, seed = 7 } =
     x.strokeStyle = 'rgba(35,25,15,.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(w * 0.62, 0); x.lineTo(w * 0.6, h * 0.3); x.lineTo(w * 0.64, h * 0.55); x.stroke();
   }
   // the lettering: every letter a little off (baseline, slant, size), painted twice so the edges are uneven
-  const n = lines.length, pad = 46, usable = h - pad * 2;
-  const sizes = lines.map((_, i) => (n > 1 && i === 0 ? 1.28 : 1)), tot = sizes.reduce((a, b) => a + b, 0);
+  // a long line wraps onto two (so the lettering stays big enough to read on a phone); the first line is a little larger
+  const rows = []; lines.forEach((t, i) => { if (i > 0 && t.length > 13 && t.includes(' ')) { const ws = t.split(' '); let a = ''; while (ws.length > 1 && (a + ' ' + ws[0]).length <= Math.ceil(t.length / 2) + 1) a = (a ? a + ' ' : '') + ws.shift(); if (!a) a = ws.shift(); rows.push([a, i]); rows.push([ws.join(' '), i]); } else rows.push([t, i]); });
+  lines = rows.map((r) => r[0]); const first = rows.map((r) => r[1] === 0);
+  const n = lines.length, pad = 40, usable = h - pad * 2;
+  const sizes = lines.map((_, i) => (first[i] && n > 1 ? 1.3 : 1)), tot = sizes.reduce((a, b) => a + b, 0);
   let y = pad;
   lines.forEach((text, li) => {
     const lh = usable * sizes[li] / tot; let fs = lh * 0.78;
@@ -44,7 +47,7 @@ export function lettering(lines, { kind = 'wood', w = 512, h = 320, seed = 7 } =
       cx += cw + fs * 0.03;
     }
     // a worn, uneven underline under the first line
-    if (n > 1 && li === 0) { x.strokeStyle = kind === 'stone' ? 'rgba(38,36,34,.7)' : 'rgba(48,26,12,.75)'; x.lineWidth = 3; x.beginPath(); x.moveTo(pad + 20, base + 12); for (let u = pad + 20; u < w - pad - 20; u += 24) x.lineTo(u + 24, base + 12 + (r() - 0.5) * 4); x.stroke(); }
+    if (n > 1 && first[li] && li === 0) { x.strokeStyle = kind === 'stone' ? 'rgba(38,36,34,.7)' : 'rgba(48,26,12,.75)'; x.lineWidth = 3; x.beginPath(); x.moveTo(pad + 20, base + 12); for (let u = pad + 20; u < w - pad - 20; u += 24) x.lineTo(u + 24, base + 12 + (r() - 0.5) * 4); x.stroke(); }
     y += lh;
   });
   // wear over the paint: scuffs and a few flakes that show the board again
@@ -54,14 +57,14 @@ export function lettering(lines, { kind = 'wood', w = 512, h = 320, seed = 7 } =
 }
 
 /** build one sign standing at world (x, y, z) facing `yaw` (local +Z toward the reader); -> { group, obstacle:{x,z,r}, lines } */
-export function buildSign({ lines, kind = 'wood', x, y, z, yaw = 0, width = 1.35, height = 0.84, quality }) {
+export function buildSign({ lines, kind = 'wood', x, y, z, yaw = 0, width = 1.35, height = 0.95, quality }) {
   const group = new THREE.Group(); group.name = 'cem-sign'; group.position.set(x, y, z); group.rotation.y = yaw;
   const stone = kind === 'stone', mobile = !!quality?.mobile;
   const tex = lettering(lines, { kind, seed: 3 + Math.round(Math.abs(x * 7 + z * 3)) % 40 });
   const board = new THREE.Mesh(new RoundedBoxGeometry(width, height, stone ? 0.14 : 0.055, 1, 0.02), new THREE.MeshLambertMaterial({ map: tex }));
   board.position.set(0, stone ? height / 2 : 1.12, 0); board.rotation.z = stone ? 0 : 0.025; board.rotation.x = stone ? -0.04 : -0.06; board.name = 'cem-sign-board'; group.add(board);
   if (!stone) { // two stakes behind the board, one a little shorter than the other, in dark weathered wood
-    const geo = new THREE.BoxGeometry(0.08, 1.45, 0.07); const g2 = geo.clone(); geo.translate(-0.42, 0.72, -0.06); g2.scale(1, 0.82, 1); g2.translate(0.44, 0.6, -0.06);
+    const geo = new THREE.BoxGeometry(0.08, 1.55, 0.07); const g2 = geo.clone(); geo.translate(-0.42, 0.77, -0.06); g2.scale(1, 0.8, 1); g2.translate(0.44, 0.62, -0.06);
     const post = new THREE.Mesh(mergeTwo(geo, g2), new THREE.MeshLambertMaterial({ color: 0x3a2a1c })); post.name = 'cem-sign-post'; group.add(post);
   }
   group.traverse((o) => { if (o.isMesh) o.castShadow = false; });
