@@ -1,6 +1,7 @@
-// Soundtrack check: the <audio> element waits for the first gesture, then streams, fades in, loops,
-// ducks under a spoken line, dips in transitions, pauses with the tab, and is never restarted by a
-// portal. Rough levels: RMS of the music bus vs. everything else at the master (AnalyserNodes).
+// Soundtrack check: the <audio> element waits for the first gesture, then streams, fades in, plays
+// keaten-01 then soundtrack.mp3 (advancing on ended, not looping one file), ducks under a spoken line,
+// dips in transitions, pauses with the tab, and is never restarted by a portal. Rough levels: RMS of
+// the music bus vs. everything else at the master (AnalyserNodes).
 //   node tools/test-music.mjs [desktop|mobile] [url]      (PW_DIR = a folder with playwright installed)
 import { createRequire } from 'module';
 const require = createRequire(process.env.PW_DIR || '/workspace/keatland/tests/');
@@ -66,10 +67,15 @@ await wait(600);
 R.duck = await ev(() => { const M = window.__keatland.music; return { gain: +M.gain.gain.value.toFixed(3), level: M.level, target: M._target, duckFor: +(M.duckUntil - M.E.ctx.currentTime).toFixed(2) }; });
 R.levels.push(await measure('hub, during a voice line (ambient column = voice + ambient)', 2500));
 await wait(6000);
-// loop: jump to the last second and watch it wrap
-await ev(() => { const el = window.__keatland.music.el; el.currentTime = el.duration - 1.2; });
-await wait(3000);
-R.loop = await ev(() => { const el = window.__keatland.music.el; return { t: +el.currentTime.toFixed(2), paused: el.paused, wrapped: el.currentTime < 3 }; });
+// playlist: this preview server does not honor Range, so a seek to the end resets to 0.
+// Fire the same 'ended' the element emits at a natural finish, and watch it advance to soundtrack.mp3.
+await ev(() => { window.__keatland.music.el.dispatchEvent(new Event('ended')); });
+await page.waitForFunction(() => /soundtrack\.mp3$/.test(window.__keatland?.music?.el?.currentSrc || ''), null, { timeout: 15000 });
+await page.waitForFunction(() => {
+  const el = window.__keatland?.music?.el;
+  return !!el && !el.paused && el.readyState >= 2 && el.currentTime > 0 && /soundtrack\.mp3$/.test(el.currentSrc);
+}, null, { timeout: 30000 });
+R.loop = await ev(() => { const el = window.__keatland.music.el; return { t: +el.currentTime.toFixed(2), paused: el.paused, src: el.currentSrc.replace(location.origin, ''), wrapped: el.currentTime < 8, advanced: /soundtrack\.mp3$/.test(el.currentSrc) }; });
 // portal into the gallery: same element, keeps playing, no restart, dips during the ride
 const t0 = await ev(() => window.__keatland.music.el.currentTime);
 await ev(() => { const K = window.__keatland; const c = K.cubeStand; K.teleport(c.x, c.y, c.z); K.portal(); });
@@ -95,7 +101,8 @@ await ev(() => { Object.defineProperty(document, 'hidden', { configurable: true,
 await wait(600);
 R.visibleAgain = await ev(() => ({ paused: window.__keatland.music.el.paused }));
 R.errors = errors;
-const ok = !R.beforeGesture.el && R.afterGesture.routed && R.afterGesture.loop && !R.playing.paused && R.playing.t > 1 && R.loop.wrapped && !R.loop.paused
+const first = /keaten-01\.mp3$/.test(R.afterGesture.src);
+const ok = !R.beforeGesture.el && R.afterGesture.routed && !R.afterGesture.loop && first && !R.playing.paused && R.playing.t > 1 && R.loop.wrapped && R.loop.advanced && !R.loop.paused
   && R.afterPortal.sameElement && !R.afterPortal.paused && R.afterPortal.noRestart && R.hidden.paused && !R.visibleAgain.paused && R.duck.gain < R.duck.level * 0.8 && !errors.length;
 R.ok = ok;
 console.log(JSON.stringify(R, null, 1));

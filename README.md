@@ -174,7 +174,7 @@ src/
                           fold(): through the door, carried up around the hub, back to the start.
                           storyIn()/storyOut(): the stolen car <-> the empty valet curb (story realm).
   audio/caveAudio.js      cemetery and cave ambience beds
-  audio/music.js          the soundtrack: one streamed, looping song on the master (ducks under voices)
+  audio/music.js          the soundtrack: a small streamed playlist on the master (ducks under voices)
   audio/storyAudio.js     story realm sound: desert wind, fluorescent hum, hold music, grinder, crashes,
                           doors, Dale's babble, Yesterkeat's PA
   story/                  the Keatland Reception story realm (see "The story portal" below)
@@ -186,7 +186,7 @@ tools/
   shoot-portal.mjs        portal verification shots (cube, transitions, gallery) -> screenshots/p*.png
   shoot-story.mjs         story portal shots (car, transition, lot, reception, backrooms, Dale) -> screenshots/s*.png
   fetch-instagram.mjs     refresh public/gallery/ from the public Instagram profile (no login)
-  test-music.mjs          soundtrack: gesture start, loop, ducking, survives portals, levels (RMS)
+  test-music.mjs          soundtrack: gesture start, playlist advance, ducking, survives portals, levels (RMS)
   test-cemetery.mjs       the arrival, the fall and the cavern hub end to end (+ screenshots)
   perf-hub.mjs            draw calls / triangles, cemetery and cavern, desktop and iPhone 13
   test-photos.mjs         photo uniqueness (cube stickers, gallery frames) + click/tap opens the post
@@ -202,14 +202,16 @@ fungus, debris) or merged into one geometry per material. Animation is in the sh
 
 ## The soundtrack
 
-One song (`public/audio/soundtrack.mp3`, about 1:57, 192 kbps) loops everywhere in the world: the hub, the
-gallery, the jungle, the story realm and the Works (`src/audio/music.js`). It is not positional. It is
-streamed through an `<audio>` element (nothing is decoded up front) into the WebAudio master gain, so it
+A two-song playlist plays everywhere in the world: the hub, the gallery, the jungle, the story realm and
+the Works (`src/audio/music.js`). `public/audio/keaten-01.mp3` (about 2:09, 192 kbps) is first, then
+`public/audio/soundtrack.mp3` (about 1:57, 192 kbps), then back to the start. It is not positional. It is
+streamed through one `<audio>` element (nothing is decoded up front) into the WebAudio master gain, so it
 follows the master level. It skips the shared reverb and compressor. It starts with the first click or tap
 (the same gesture that unlocks audio) and fades in over 2.5 s. Portals never restart it: it dips 2.5 dB
 during a transition, drops 6 dB under spoken lines (the forest voice, the PA), and pauses while the tab is
-hidden. To swap the song, replace the file. To change how loud it sits, change `level` in `Music` (0.6 now;
-the song averages about 5 dB above the hub and gallery ambience and about 17 dB above the quiet story realm).
+hidden. A failed load skips to the next track. To change the list, edit `TRACKS` in `music.js`. To change
+how loud it sits, change `level` in `Music` (0.6 now; the song averages about 5 dB above the hub and gallery
+ambience and about 17 dB above the quiet story realm).
 `PW_DIR=<folder with playwright> node tools/test-music.mjs [desktop|mobile]` checks it.
 
 ## The Instagram portal (photo cube and gallery)
