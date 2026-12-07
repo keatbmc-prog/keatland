@@ -31,7 +31,7 @@ async function open(context, url) {
 const shot = async (P, name, setup, arg) => { if (setup) await P.ev(setup, arg); await P.ev(() => window.__keatland.renderOnce()); await P.page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
 /** hold keys and walk until the trip (or a timeout); returns the walk */
-async function walkUntilTrip(P, { yaw, keys = ['KeyW'], maxS = 14 }) {
+async function walkUntilTrip(P, { yaw, keys = ['KeyW'], maxS = 70 }) {
   return P.ev(([yaw, keys, maxS]) => {
     const K = window.__keatland, pl = K.player;
     K.look(yaw, 0.02);
@@ -90,7 +90,7 @@ if (PART === 'desktop' || PART === 'all') {
   const s0 = await P.ev(() => { const K = window.__keatland; const nav = document.getElementById('toad-nav'); return { realm: K.realm, cem: K.cemetery, navHidden: nav.hasAttribute('hidden') || !nav.classList.contains('on'), pos: K.state.pos, built: K.cavernDone }; });
   ok('spawn: in the cemetery', s0.realm === 'cemetery' && s0.cem.present && s0.pos[0] < -690, s0.pos);
   ok('spawn: toad overlay hidden', s0.navHidden);
-  ok('spawn: threshold first visit 11-14', s0.cem.threshold >= 11 && s0.cem.threshold <= 14 && !s0.cem.later, s0.cem.threshold);
+  ok('spawn: threshold first visit 44-56 steps (4x the old 11-14)', s0.cem.threshold >= 44 && s0.cem.threshold <= 56 && !s0.cem.later, s0.cem.threshold);
   ok('spawn: cave not built yet (grows once you move)', !s0.built);
   await shot(P, 'cem-01-arrival');
   await shot(P, 'cem-02-look-around', () => window.__keatland.look(2.2, 0.05));
@@ -106,13 +106,31 @@ if (PART === 'desktop' || PART === 'all') {
     const p1 = K.state.pos; const a0 = K.actionsFired; K.interact(); K.advance(0.6);
     return { moved: Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), steps: K.cemetery.steps - c0, realm: K.realm, tr: K.state.transition, action: K.action, gestured: K.fp.reaching || true };
   });
-  ok('cemetery: free movement (no trip before the threshold)', free.moved > 1.5 && free.realm === 'cemetery' && free.tr !== 'arrival', free);
+  ok('cemetery: free movement (no trip before the threshold)', free.moved > 1.0 && free.realm === 'cemetery' && free.tr !== 'arrival', free);
+  // no running: Shift, and a full-stick push with the run flag, both stay at a calm walk (people are sleeping)
+  const calm = await P.ev(() => { const K = window.__keatland, pl = K.player; K.teleport(-700, 0, 7.5, 0.12, 0); K.look(0.3, 0.02);
+    const sp = () => Math.hypot(pl.vel.x, pl.vel.z); let mxKey = 0, mxTouch = 0;
+    pl.keys.add('KeyW'); pl.keys.add('ShiftLeft'); for (let i = 0; i < 20; i++) { K.advance(0.1); mxKey = Math.max(mxKey, sp()); } pl.keys.clear();
+    K.advance(1.0); K.teleport(-700, 0, 7.5, 0.12, 0); pl.touch.mv.set(0, -1); pl.touch.run = true; for (let i = 0; i < 20; i++) { K.advance(0.1); mxTouch = Math.max(mxTouch, sp()); } pl.touch.mv.set(0, 0); pl.touch.run = false; K.advance(0.5);
+    return { mxKey: +mxKey.toFixed(2), mxTouch: +mxTouch.toFixed(2), noRun: pl.noRun, cap: pl.speedCap }; });
+  ok('cemetery: Shift does not run (a calm walk, <= 2.5 m/s)', calm.mxKey > 1.5 && calm.mxKey <= 2.5 && calm.noRun, calm);
+  ok('cemetery: full-stick push + run flag stays a walk (<= 2.5 m/s)', calm.mxTouch > 1.5 && calm.mxTouch <= 2.5, calm);
+  // the extended ground: 44 m of room from the spawn in every direction, then the edge
+  const room = await P.ev(() => { const K = window.__keatland, c = K.cemeteryScene, out = []; const sx = -700, sz = 7.5;
+    for (let a = 0; a < 8; a++) { const x = sx + Math.cos(a * Math.PI / 4) * 44, z = sz + Math.sin(a * Math.PI / 4) * 44; out.push(c.floorFn(x, z) !== null); }
+    return { room: out, beyond: c.floorFn(-700 + 60, 0) === null && c.floorFn(-700, 60) === null, r: c.floorFn(-700, -40) !== null }; });
+  ok('cemetery: 44 m of walkable ground from the spawn in all 8 directions', room.room.every(Boolean) && room.beyond, room);
+  // the sign: a physical, hand-lettered board near the arrival (2 meshes), part of the world
+  const sign = await P.ev(() => { const K = window.__keatland, c = K.cemeteryScene, s = c.signs[0], g = s.group; const meshes = []; g.traverse((o) => { if (o.isMesh) meshes.push(o.name); });
+    const pos = g.getWorldPosition(new g.position.constructor()); const sp = K.state.pos; return { lines: s.lines, meshes, d: +Math.hypot(pos.x - sp[0], pos.z - sp[2]).toFixed(2), hasTex: !!g.children[0].material.map, many: c.signs.length }; });
+  ok('sign: "No running. People are sleeping." near the arrival, <= 2 draw calls', sign.lines.join(' ') === 'No running. People are sleeping.' && sign.meshes.length <= 2 && sign.hasTex && sign.d < 6, sign);
+  await shot(P, 'cem-07-sign', () => { const K = window.__keatland; K.teleport(-700, 0, 7.5, 0.12, 0); K.advance(0.1); K.look(-0.3, -0.04); });
   ok('cemetery: no interact action up top', free.action === '', free.action);
   ok('cemetery: steps counted', free.steps > 2, free.steps);
   // reset the count to the spawn and walk until the grave finds you
   await P.ev(() => { const K = window.__keatland; K.teleport(-700, 0, 7.5, 0.12, 0); K.cemetery; });
   const w = await walkUntilTrip(P, { yaw: 0.3 });
-  ok('trip: after N steps (walking, yaw 0.3)', w.tripped && w.steps >= w.threshold && w.steps <= w.threshold + 3, w);
+  ok('trip: after N steps (walking, yaw 0.3; ~32-40 m, 4x the old walk)', w.tripped && w.steps >= w.threshold && w.steps <= w.threshold + 3, w);
   ok('trip: the grave exists only now', w.grave);
   ok('trip: cave growing since the first step', true, { builtAtTrip: w.built });
   // the fall, frame by frame
@@ -206,8 +224,8 @@ if (PART === 'mobile' || PART === 'all') {
   // a later visit (same browser profile): shorter threshold, running east
   await P.page.reload(); await P.page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 500000 });
   await P.ev(() => { const K = window.__keatland; K.enter(); K.pause(true); });
-  const w2 = await walkUntilTrip(P, { yaw: -1.5, keys: ['KeyW', 'ShiftLeft'] });
-  ok('later visit: threshold 5-7, running counts more, trips', w2.later && w2.threshold >= 5 && w2.threshold <= 7 && w2.tripped && w2.steps >= w2.threshold, w2);
+  const w2 = await walkUntilTrip(P, { yaw: -1.5, keys: ['KeyW', 'ShiftLeft'] }); // (Shift: no running up here)
+  ok('later visit: threshold 20-28 (4x), Shift does not speed it up, trips', w2.later && w2.threshold >= 20 && w2.threshold <= 28 && w2.tripped && w2.steps >= w2.threshold && w2.t > w2.threshold * 0.72 / 2.6, w2);
   await P.ev(() => window.__keatland.advance(10.5));
   ok('later visit: landed underground', await P.ev(() => window.__keatland.realm === 'hub' && !window.__keatland.state.transition));
   await context.close();

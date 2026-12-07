@@ -92,7 +92,11 @@ export class CollisionWorld {
       const o = all[i];
       if (o.off || o.top === undefined || o.top > maxY || (best !== null && o.top <= best)) continue;
       if (all !== this.obstacles && i >= nStatic && floor === null) continue;
-      if (Math.hypot(x - o.x, z - o.z) < (o.standR ?? o.r)) { best = o.top; this._lastSolid = o; }
+      if (Math.hypot(x - o.x, z - o.z) >= (o.standR ?? o.r)) continue;
+      // no perch where there is no room to be on it: a bit of rubble jammed into the foot of a wall under the cave roof is a
+      // trap (you could climb up but not get off again), so a top only counts with at least crawl room over it
+      if (o.kind === 'rubble' && this.clearanceAbove(o.x, o.top, o.z, 0.8) < 0.78) continue;
+      best = o.top; this._lastSolid = o;
     }
     return best;
   }

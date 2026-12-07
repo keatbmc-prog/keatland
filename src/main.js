@@ -9,7 +9,7 @@ import { CollisionWorld } from './player/collision.js';
 import { Player } from './player/player.js';
 import { cavernBuilder } from './world/cavern/build.js';
 import { SPOTS } from './world/cavern/plan.js';
-import { buildCemetery } from './world/cemetery.js';
+import { buildCemetery, CEM_WALK } from './world/cemetery.js';
 import { createArrival } from './world/arrival.js';
 import { CaveAudio } from './audio/caveAudio.js';
 import { buildBelow } from './world/below.js';
@@ -196,7 +196,7 @@ async function boot() {
     diag.noteTransition(realm, r); // (two numbers per realm change, for the leak check)
     holdExp(false); // (before any realm saves the renderer's settings)
     if (r === 'hub' && build && !cavern.done) cavern.finish(); // (normally long since grown, during the cemetery)
-    realm = r; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery';
+    realm = r; player.noRun = r === 'cemetery'; player.speedCap = r === 'cemetery' ? CEM_WALK : 0; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery';
     hubRealm.forEach((o) => (o.visible = h)); if (gallery) gallery.root.visible = r === 'gallery'; if (jungle) jungle.root.visible = jg;
     if (cemetery) cemetery.root.visible = cm;
     sky.visible = !jg && !st && !wk && !cm && r !== 'encounters'; scene.background = jg ? jungleBg : cm ? cemBg : hubBg; scene.fog.color.copy(jg ? jungleFog : cm ? cemBg : hubFog);

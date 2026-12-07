@@ -1,5 +1,5 @@
-// The arrival: you start standing in the foggy cemetery and walk where you like. After a dozen or so
-// steps (running counts a little more) your foot finds an open grave that was not there a moment ago.
+// The arrival: you start standing in the foggy cemetery and walk where you like. After fifty or so
+// steps (a calm walk: there is no running here) your foot finds an open grave that was not there a moment ago.
 // You stumble, fall, tumble onto your back at the bottom and lie there looking up at a rectangle of
 // pale sky between dirt walls. Then it goes dark, there is a soft bump, and you are lying on the floor
 // of a warm cave under a shaft of daylight, and you get up. (The cave has been growing in slices since
@@ -17,7 +17,8 @@ const STRIDE = 0.72; // m per walking step
 export function createArrival({ camera, player, transitions, post, cemetery, cavern, setRealm, engine, sounds, onLanded, onFirstMove }) {
   let visits = 0; try { visits = +(localStorage.getItem(KEY) || 0); } catch { /* private mode */ }
   const later = visits > 0;
-  const threshold = later ? 5 + Math.floor(Math.random() * 3) : 11 + Math.floor(Math.random() * 4);
+  const WALK_X = 4; // the walk before the grave opens is 4x what it was (about 32-40 m the first time, 14-20 m later; nobody runs up there)
+  const threshold = WALK_X * (later ? 5 + Math.floor(Math.random() * 3) : 11 + Math.floor(Math.random() * 4));
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = { steps: 0, threshold, later, reduced, state: 'waiting', moved: false, tripAt: null, last: null };
   const lastStep = { n: 0 };

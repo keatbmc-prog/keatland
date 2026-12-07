@@ -28,6 +28,7 @@ export class Player {
     document.addEventListener('mousemove', (e) => { if (!this.locked || !this.enabled) return; this.lookSmooth.x += e.movementX; this.lookSmooth.y += e.movementY; });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; });
     // touch input is written here by TouchControls (src/player/touch.js): analog move + run flag, jump / crouch / prone button presses
+    this.noRun = false; this.speedCap = 0; // (the cemetery sets these: people are sleeping)
     this.touch = { mv: new THREE.Vector2(), run: false, jump: false, crouch: false, prone: false };
   }
 
@@ -64,7 +65,8 @@ export class Player {
     f -= this.touch.mv.y; s += this.touch.mv.x;
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || this.touch.run;
     const scale = M.speedScale();
-    let speed = (run && scale > 0.9 ? 7.2 : 3.8) * scale;
+    let speed = (run && !this.noRun && scale > 0.9 ? 7.2 : 3.8) * scale;
+    if (this.speedCap > 0) speed = Math.min(speed, this.speedCap); // the cemetery: a calm walk, never a run
     if (M.squeeze > 0.3) speed = Math.min(speed, MOVE.squeezeSpeed);
     FW.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(f);
     RT.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(s);
@@ -88,7 +90,14 @@ export class Player {
     const g = this.collision.groundAt(r.x, r.z, p.y, 0.8, body);
     // also probe the body edge so we don't stand half over the void
     if (g === null) return false;
-    if (this.collision.clearanceAbove(r.x, Math.max(g, p.y), r.z, CAPSULE.crawl.h + 0.05) < CAPSULE.crawl.h) return false; // room for a crawl at least
+    // room for a crawl at least. (Standing on a bit of rubble under a low roof, the floor beside you can be the lower one: what counts
+    // when you step down is the room down there; and you can always move to a spot that is no tighter than the one you are in - anywhere you
+    // were able to squeeze or hop into, you can crawl back out of.)
+    const room = this.collision.clearanceAbove(r.x, Math.max(g, p.y), r.z, CAPSULE.crawl.h + 0.05);
+    if (room < CAPSULE.crawl.h) {
+      const down = g < p.y - 0.05 ? this.collision.clearanceAbove(r.x, g, r.z, CAPSULE.crawl.h + 0.05) : 0;
+      if (down < CAPSULE.crawl.h && room < this.collision.clearanceAbove(p.x, p.y, p.z, CAPSULE.crawl.h + 0.05) - 0.02) return false;
+    }
     p.x = r.x; p.z = r.z;
     if (g > p.y - 0.01) { p.y = g; if (this.vy <= 0) { this.vy = 0; this.grounded = true; } } // step up / level / land
     else if (this.vy <= 0) this.grounded = p.y - g < 0.05;

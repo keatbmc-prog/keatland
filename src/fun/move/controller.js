@@ -27,6 +27,7 @@ export class MoveController {
   constructor(player) {
     this.p = player; this.state = 'walk'; this.height = CAPSULE.walk.h; this.squeeze = 0; this.push = 0;
     this.coyote = 0; this.jumpQ = 0; this.jumpVel = MOVE.jumpV; this.mantle = null; this.mantleWait = 0; this.stance = 0; // phone stance: 0 stand, 1 crouch, 2 prone
+    this.trail = []; this.stuck = 0; this.crumbD = 0; this.assist = false; // breadcrumbs of where you walked: the way out of a pocket
   }
   body() { BODY.r = this.p.radius; BODY.h = CAPSULE.crawl.h; return BODY; }
   get wantsCrouch() { return this.p.keys.has('KeyC') || this.stance >= 1; }
@@ -67,6 +68,7 @@ export class MoveController {
   /** after the move: pushing into something -> mantle onto it, else squeeze; then height, radius, state */
   afterMove(dt, wish, want, got) {
     const p = this.p;
+    if (this.watchPocket(dt, wish, want, got)) return;
     if (want > 1e-4 && got < want * 0.35) this.push += dt; else this.push = Math.max(0, this.push - dt * 2);
     this.mantleWait = Math.max(0, this.mantleWait - dt);
     if (this.push > MOVE.pushMantle && this.mantleWait === 0 && wish.lengthSq() > 0.25) {
@@ -77,6 +79,37 @@ export class MoveController {
     this.updateSqueeze(dt);
     this.updateHeight(dt);
     this.updateState();
+  }
+
+
+  /**
+   * Never trapped: drop a crumb every ~0.4 m of ground you walk; if you hold the stick for a moment in a cramped spot (rock
+   * low over you) and nothing moves, the way you came is walked back (slowly, at a crawl) until there is room again.
+   * Anywhere you can get into - squeezed, hopped, mantled, crawled - you can get out of with the stick alone.
+   * Returns true while it is moving you (the rest of afterMove is skipped).
+   */
+  watchPocket(dt, wish, want, got) {
+    const p = this.p, P = p.position, C = p.collision, T = this.trail;
+    const room = C.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1);
+    const open = room >= 1.4;
+    if (this.assist) {
+      const pushing = wish.lengthSq() > 0.04;
+      if (!pushing || open || !T.length) { this.assist = false; this.stuck = 0; return false; }
+      let c = T[T.length - 1], dx = c[0] - P.x, dz = c[2] - P.z, d = Math.hypot(dx, dz);
+      if (d < 0.12) { T.pop(); if (!T.length) { this.assist = false; return false; } c = T[T.length - 1]; dx = c[0] - P.x; dz = c[2] - P.z; d = Math.hypot(dx, dz); }
+      const stepD = Math.min(d, 1.1 * dt), k = d > 1e-5 ? stepD / d : 0;
+      P.x += dx * k; P.z += dz * k; P.y += (c[1] - P.y) * Math.min(1, dt * 6); p.vel.set(dx / (d || 1) * 1.1, 0, dz / (d || 1) * 1.1); p.vy = 0; p.grounded = true;
+      this.push = 0; this.squeeze = Math.max(0, this.squeeze - dt * 2); this.updateSqueeze(dt); this.updateHeight(dt); this.updateState();
+      return true;
+    }
+    if (p.grounded && !this.mantle) {
+      const last = T[T.length - 1];
+      if (!last || Math.hypot(P.x - last[0], P.z - last[2]) > 0.4) { T.push([P.x, P.y, P.z]); if (T.length > 60) T.shift(); }
+    }
+    const blocked = want > 1e-4 && got < want * 0.15 && wish.lengthSq() > 0.25;
+    if (blocked && room < 1.2 && p.grounded) this.stuck += dt; else this.stuck = Math.max(0, this.stuck - dt * 2);
+    if (this.stuck > 1.2 && T.length > 1) { this.assist = true; this.stuck = 0; T.pop(); } // (the crumb under your feet: start from the one before)
+    return false;
   }
 
   /** look for a top within reach just ahead; start a pull-up onto it */
@@ -157,7 +190,7 @@ export class MoveController {
 
   /** Player.teleport: drop everything ongoing */
   reset() {
-    this.mantle = null; this.squeeze = 0; this.push = 0; this.jumpQ = 0; this.stance = 0; this.coyote = 0;
+    this.mantle = null; this.squeeze = 0; this.push = 0; this.jumpQ = 0; this.stance = 0; this.coyote = 0; this.trail.length = 0; this.stuck = 0; this.assist = false;
     const p = this.p, P = p.position;
     p.radius = CAPSULE.walk.r;
     this.height = Math.max(CAPSULE.crawl.h, Math.min(CAPSULE.walk.h, p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05));

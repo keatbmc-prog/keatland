@@ -9,11 +9,17 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mulberry32, fbm3 } from '../core/noise.js';
 import { blobGeometry, sweepGeometry } from '../geometry/sweep.js';
 import { U } from '../materials/library.js';
+import { buildSign } from './graveSign.js';
 import { tileableHeight, heightToNormalTexture, canvasTexture } from '../materials/textures.js';
 
 export const CEM = new THREE.Vector3(-700, 0, 0);
 export const CEM_SPAWN = { x: 0, z: 7.5, yaw: 0.12 };   // local; facing north, into the stones
-export const CEM_R = 17;                                  // walkable radius (the fog hides the edge)
+export const CEM_R = 56;                                  // walkable radius (the fog hides the edge): room for the 4x arrival walk (~40 m) in any direction
+export const CEM_WALK = 2.4;                              // m/s: a calm walk, the most you move here (no running: people are sleeping)
+/** the signs standing in the cemetery (more can be added: short lines, wood or stone; yaw defaults to facing the spawn) */
+export const CEM_SIGNS = [
+  { at: [1.3, 4.4], kind: 'wood', lines: ['No running.', 'People are sleeping.'] },
+];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** local ground height (gentle swells) */
@@ -57,7 +63,7 @@ function holeMaterial(m, { sway = false } = {}) {
 }
 
 export function buildCemetery({ scene, quality, collision }) {
-  const mobile = !!quality.mobile, rng = mulberry32(1931);
+  const mobile = !!quality.mobile, rng = mulberry32(1931), xr = mulberry32(2718); // (xr: the extension, so the original layout stays as it was)
   const root = new THREE.Group(); root.name = 'cemetery'; root.position.copy(CEM); scene.add(root);
   const ground = (lx, lz) => cemHeight(lx, lz);
   const W = (lx, lz) => V(CEM.x + lx, CEM.y + ground(lx, lz), CEM.z + lz);
@@ -65,8 +71,8 @@ export function buildCemetery({ scene, quality, collision }) {
   const ob = (lx, lz, r) => { const o = { x: CEM.x + lx, z: CEM.z + lz, r }; obstacles.push(o); collision.addObstacle(o); };
 
   // ------------------------------------------------------------ the ground
-  const seg = mobile ? 56 : 90;
-  const gg = new THREE.PlaneGeometry(76, 76, seg, seg); gg.rotateX(-Math.PI / 2);
+  const seg = mobile ? 96 : 150;
+  const gg = new THREE.PlaneGeometry(130, 130, seg, seg); gg.rotateX(-Math.PI / 2);
   { const p = gg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i))); gg.computeVertexNormals(); }
   colorize(gg, (v, c) => {
     const k = fbm3(v.x * 0.18, 1.3, v.z * 0.18, 3) * 0.5 + 0.5, wet = fbm3(v.x * 0.5 + 9, 2.1, v.z * 0.5, 2);
@@ -78,7 +84,7 @@ export function buildCemetery({ scene, quality, collision }) {
     const r = mulberry32(77);
     for (let i = 0; i < 9000; i++) { const x = r() * W, y = r() * H, l = 3 + r() * 7, a = r() * 6.28, g = 70 + r() * 80; ctx.strokeStyle = `rgba(${g * 0.55 | 0},${g | 0},${g * 0.32 | 0},${0.35 + r() * 0.4})`; ctx.lineWidth = 1 + r(); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke(); }
     for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(40,30,20,${0.08 + r() * 0.1})`; ctx.beginPath(); ctx.arc(r() * W, r() * H, 2 + r() * 6, 0, 6.28); ctx.fill(); } // bare, wet patches
-  }, { repeat: [34, 34] });
+  }, { repeat: [58, 58] });
   const groundMat = holeMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, map: lawnTex }));
   const groundMesh = new THREE.Mesh(gg, groundMat); groundMesh.name = 'cem-ground'; groundMesh.receiveShadow = false; root.add(groundMesh);
   const floorFn = (x, z) => { const lx = x - CEM.x, lz = z - CEM.z; if ((lx * lx) / (CEM_R * CEM_R) + (lz * lz) / ((CEM_R - 1) * (CEM_R - 1)) > 1) return null; return CEM.y + ground(lx, lz); };
@@ -104,14 +110,16 @@ export function buildCemetery({ scene, quality, collision }) {
     };
     const mat = holeMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: true });
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V(1, 1, 1), P = V(0, 0, 0), col = new THREE.Color();
-    const fill = (geo, N, place, name) => {
+    const fill = (geo, N, place, name, rg = rng) => {
       const im = new THREE.InstancedMesh(geo, mat, N);
-      for (let i = 0; i < N; i++) { const [x, z, s, sy] = place(i); P.set(x, ground(x, z) - 0.01, z); Q.setFromAxisAngle(V(0, 1, 0), rng() * 6); S.set(s, s * sy, s); M.compose(P, Q, S); im.setMatrixAt(i, M); const k = 0.82 + rng() * 0.36; col.setRGB(k * (0.95 + rng() * 0.1), k, k * (0.9 + rng() * 0.15)); im.setColorAt(i, col); }
+      for (let i = 0; i < N; i++) { const [x, z, s, sy] = place(i); P.set(x, ground(x, z) - 0.01, z); Q.setFromAxisAngle(V(0, 1, 0), rg() * 6); S.set(s, s * sy, s); M.compose(P, Q, S); im.setMatrixAt(i, M); const k = 0.82 + rg() * 0.36; col.setRGB(k * (0.95 + rg() * 0.1), k, k * (0.9 + rg() * 0.15)); im.setColorAt(i, col); }
       im.frustumCulled = false; im.name = name; root.add(im); return im;
     };
     // the lawn: lots of low clumps, densest near where you stand
     const lawn = mk(14, 0.035, 0.085, 0.09);
     fill(lawn, mobile ? 9000 : 24000, () => { const a = rng() * Math.PI * 2, r = Math.pow(rng(), 0.75) * 25; return [Math.cos(a) * r, Math.sin(a) * r, 0.7 + rng() * 0.8, 0.7 + rng() * 0.7]; }, 'cem-grass');
+    // the far lawn: the same tufts, thinner and patchy, out to the edge of the walk (one more draw call)
+    fill(lawn, mobile ? 2400 : 5200, () => { const a = xr() * Math.PI * 2, r = 20 + Math.sqrt(xr()) * 36; const patch = fbm3(Math.cos(a) * r * 0.09, 4.2, Math.sin(a) * r * 0.09, 2); return [Math.cos(a) * r, Math.sin(a) * r, patch > 0.05 ? 1.0 + xr() * 0.9 : 0.6 + xr() * 0.5, 0.7 + xr() * 0.7]; }, 'cem-grass-far', xr);
     root.userData.longGrass = (pts) => {
       const tall = mk(12, 0.1, 0.24, 0.07);
       fill(tall, Math.min(pts.length, mobile ? 700 : 1600), (i) => { const [x, z] = pts[i % pts.length]; const a = rng() * 6.28, r = rng() * 0.25; return [x + Math.cos(a) * r, z + Math.sin(a) * r, 0.7 + rng() * 0.7, 0.8 + rng() * 0.6]; }, 'cem-grass-long');
@@ -183,13 +191,13 @@ export function buildCemetery({ scene, quality, collision }) {
   for (const k of KINDS) for (let v = 0; v < (k === 'marker' ? 1 : 2); v++) VARIANTS.push({ kind: k, geo: sculpt(k, srng) });
   const lists = VARIANTS.map(() => []);
   const tones = [[0.36, 0.37, 0.37], [0.58, 0.58, 0.56], [0.72, 0.71, 0.67], [0.22, 0.22, 0.23], [0.5, 0.48, 0.44]]; // dark granite .. pale limestone
-  const place = (vi, lx, lz, yaw, sc = 1, tilt = 0, roll = 0) => {
+  const place = (vi, lx, lz, yaw, sc = 1, tilt = 0, roll = 0, rg = rng) => {
     const kind = VARIANTS[vi].kind;
     const y = ground(lx, lz) - (kind === 'marker' ? 0.035 : 0.0);
     const m = new THREE.Matrix4().compose(V(lx, y, lz), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, yaw, roll, 'YXZ')), V(sc, sc, sc));
-    const t = tones[(rng() * tones.length) | 0], j = 0.9 + rng() * 0.2;
+    const t = tones[(rg() * tones.length) | 0], j = 0.9 + rg() * 0.2;
     lists[vi].push({ m, c: new THREE.Color(t[0] * j, t[1] * j, t[2] * j) });
-    if (kind !== 'marker') { ob(lx, lz, 0.36 * sc); for (let q = 0; q < 6; q++) longAt.push([lx + (rng() - 0.5) * 0.8, lz + (rng() - 0.5) * 0.5]); }
+    if (kind !== 'marker') { ob(lx, lz, 0.36 * sc); for (let q = 0; q < 6; q++) longAt.push([lx + (rg() - 0.5) * 0.8, lz + (rg() - 0.5) * 0.5]); }
   };
   const spawnClear = (x, z) => Math.hypot(x - CEM_SPAWN.x, z - CEM_SPAWN.z) > 3.2;
   const flowersAt = [];
@@ -200,7 +208,7 @@ export function buildCemetery({ scene, quality, collision }) {
     const z0 = -15 + row * 3.4;
     for (let x = -16; x <= 16; x += 1.7 + rng() * 0.9) {
       const lx = x + (rng() - 0.5) * 0.6, lz = z0 + (rng() - 0.5) * 0.8;
-      if (Math.hypot(lx, lz) > CEM_R + 6 || rng() < 0.28 || !spawnClear(lx, lz)) continue;
+      if (Math.hypot(lx, lz) > 23 || rng() < 0.28 || !spawnClear(lx, lz)) continue;
       if (Math.hypot(lx + 9, lz + 9) < 4.5 || Math.hypot(lx - 6.5, lz + 5.5) < 2.6) continue; // the old plot, the bench
       const vi = pick(), kind = VARIANTS[vi].kind;
       place(vi, lx, lz, Math.PI + (rng() - 0.5) * 0.25, 0.85 + rng() * 0.35, kind === 'marker' ? 0 : (rng() - 0.5) * 0.14, kind === 'marker' ? 0 : (rng() - 0.5) * 0.08);
@@ -211,6 +219,28 @@ export function buildCemetery({ scene, quality, collision }) {
   // the old plot: three weathered rounded stones in a clearing under tall mossy firs
   const oldV = VARIANTS.findIndex((v) => v.kind === 'old');
   place(oldV, -10.4, -8.6, Math.PI - 0.1, 1.0, -0.07, 0.03); place(oldV + 1, -9.0, -8.9, Math.PI + 0.05, 0.92, 0.05, -0.02); place(oldV, -7.6, -8.5, Math.PI + 0.12, 1.05, -0.1, 0.05);
+  // the far ground (beyond the first graves): sparse and uneven - a few loose plots where the old rows trail off, lone stones,
+  // wide gaps of plain grass between them. (Its own random stream, so the graves up by the spawn are as they were.)
+  {
+    const near = (lx, lz, m = 0.7) => obstacles.some((o) => Math.hypot(o.x - CEM.x - lx, o.z - CEM.z - lz) < o.r + m);
+    const inside = (lx, lz) => Math.hypot(lx / (CEM_R - 3), lz / (CEM_R - 4)) < 1;
+    const one = (lx, lz, yaw, sc) => { if (!inside(lx, lz) || !spawnClear(lx, lz) || near(lx, lz)) return false; const vi = pick2(); const kind = VARIANTS[vi].kind;
+      place(vi, lx, lz, yaw, sc, kind === 'marker' ? 0 : (xr() - 0.5) * 0.2, kind === 'marker' ? 0 : (xr() - 0.5) * 0.1, xr); if (kind !== 'marker' && xr() < 0.2) flowersAt.push([lx + (xr() - 0.5) * 0.3, lz + 0.3]); return true; };
+    const pick2 = () => { const r = xr(), k = r < 0.34 ? 'tablet' : r < 0.52 ? 'shoulder' : r < 0.64 ? 'gothic' : r < 0.78 ? 'old' : 'marker'; const L2 = byKind(k); return L2[(xr() * L2.length) | 0]; };
+    const plots = mobile ? 7 : 11;
+    for (let c = 0; c < plots; c++) {
+      // plots sit in a ring-ish band out from the rows, never evenly: random angle, random distance, random size
+      const a = xr() * Math.PI * 2, r = 19 + xr() * 31, cx = Math.cos(a) * r, cz = Math.sin(a) * r * 0.95;
+      const rad = 2 + xr() * 4.5, n = 3 + Math.floor(xr() * (mobile ? 6 : 9)), yaw0 = Math.PI + (xr() - 0.5) * 1.4, rowy = xr() < 0.5;
+      for (let i = 0; i < n; i++) {
+        let lx, lz;
+        if (rowy) { const u = (i / Math.max(1, n - 1) - 0.5) * rad * 2, v = (xr() - 0.5) * 0.9; lx = cx + Math.cos(yaw0) * u - Math.sin(yaw0) * v; lz = cz - Math.sin(yaw0) * u - Math.cos(yaw0) * v; }
+        else { const q = xr() * 6.28, d = Math.sqrt(xr()) * rad; lx = cx + Math.cos(q) * d; lz = cz + Math.sin(q) * d; }
+        if (xr() < 0.22) continue; one(lx, lz, yaw0 + (xr() - 0.5) * 0.5, 0.85 + xr() * 0.4);
+      }
+    }
+    for (let i = 0, lone = mobile ? 12 : 22; i < lone; i++) { const a = xr() * Math.PI * 2, r = 16 + xr() * 38; one(Math.cos(a) * r, Math.sin(a) * r * 0.95, xr() * 6.28, 0.8 + xr() * 0.5); }
+  }
   VARIANTS.forEach((v, t) => {
     const Ls = lists[t]; if (!Ls.length) return;
     const im = new THREE.InstancedMesh(v.geo, stoneMat, Ls.length);
@@ -352,13 +382,21 @@ export function buildCemetery({ scene, quality, collision }) {
     const nB = mobile ? 60 : 110;
     const firs = [fir(3, nB, 14), fir(8, nB, 12)], broads = [broad(5, 9), broad(9, 11)];
     const spotsF = [[-12.5, -11.5, 1.1, 0], [-7.5, -12.2, 1.0, 1], [-11, -5.8, 0.85, 0]], spotsB = [[12.5, -13, 1.0, 0], [15.5, 4, 0.9, 1], [-16, 6.5, 1.05, 0]];
-    const far = mobile ? 12 : 18;
+    const far = mobile ? 12 : 18, xs = [];
     for (let i = 0; i < far; i++) { const a = (i / far) * Math.PI * 2 + rng() * 0.3, r = 22 + rng() * 12; (i % 3 === 0 ? spotsB : spotsF).push([Math.cos(a) * r, Math.sin(a) * r, 0.85 + rng() * 0.45, i % 2]); }
+    { // the far ground: a few groves with plenty of open grass between them, and some lone trees (own random stream)
+      const groves = mobile ? 4 : 6;
+      for (let g = 0; g < groves; g++) { const a = xr() * Math.PI * 2, r = 26 + xr() * 26, cx = Math.cos(a) * r, cz = Math.sin(a) * r * 0.95, n = 3 + Math.floor(xr() * (mobile ? 3 : 5));
+        for (let i = 0; i < n; i++) { const q = xr() * 6.28, d = 1 + xr() * 4.5; xs.push([cx + Math.cos(q) * d, cz + Math.sin(q) * d, 0.8 + xr() * 0.55, (g + i) % 2]); } }
+      for (let i = 0, lone = mobile ? 5 : 9; i < lone; i++) { const a = xr() * Math.PI * 2, r = 22 + xr() * 32; xs.push([Math.cos(a) * r, Math.sin(a) * r * 0.95, 0.8 + xr() * 0.5, i % 2]); }
+      for (const t of xs) (xr() < 0.4 ? spotsB : spotsF).push(t);
+      // (the kind index above picks the instanced geometry: [0|1])
+    }
     const plant = (geos, spots, name, near, fmat) => geos.forEach((geo, gi) => {
       const sel = spots.filter((s) => s[3] === gi); if (!sel.length) return;
       const a = new THREE.InstancedMesh(geo.wood, woodMat, sel.length), b = new THREE.InstancedMesh(geo.fol, fmat, sel.length);
       sel.forEach(([x, z, s], i) => { const m = new THREE.Matrix4().compose(V(x, ground(x, z) - 0.2, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), rng() * 6), V(s, s * (0.9 + rng() * 0.25), s)); a.setMatrixAt(i, m); b.setMatrixAt(i, m);
-        if (near && Math.hypot(x, z) < 18) ob(x, z, 0.45 * s); const k = 0.8 + rng() * 0.35; b.setColorAt(i, new THREE.Color(k, k, k)); });
+        if (near && Math.hypot(x, z) < CEM_R) ob(x, z, 0.45 * s); const k = 0.8 + rng() * 0.35; b.setColorAt(i, new THREE.Color(k, k, k)); });
       a.name = name + 'wood-' + gi; b.name = name + gi; root.add(a, b);
     });
     plant(firs, spotsF, 'cem-firs-', true, firMat); plant(broads, spotsB, 'cem-broad-', true, leafMat);
@@ -496,10 +534,17 @@ export function buildCemetery({ scene, quality, collision }) {
     return grave;
   }
 
+  // ------------------------------------------------------------ signs (hand-lettered, part of the world): CEM_SIGNS above
+  const signs = CEM_SIGNS.map((d) => {
+    const yaw = d.yaw ?? Math.atan2(CEM_SPAWN.x - d.at[0], CEM_SPAWN.z - d.at[1]);
+    const s = buildSign({ lines: d.lines, kind: d.kind, x: d.at[0], y: ground(d.at[0], d.at[1]), z: d.at[1], yaw, quality });
+    root.add(s.group); ob(d.at[0], d.at[1], s.obstacle.r * 0.6); return s;
+  });
+
   root.userData.longGrass(longAt); // the longer grass the mower missed, round stones and trees
   const meshes = []; root.traverse((o) => { if (o.isMesh) meshes.push(o); });
   return {
-    root, center: CEM.clone(), floorFn, ground, openGrave, get grave() { return grave; }, sky, spawn: W(CEM_SPAWN.x, CEM_SPAWN.z), spawnYaw: CEM_SPAWN.yaw,
+    root, signs, center: CEM.clone(), floorFn, ground, openGrave, get grave() { return grave; }, sky, spawn: W(CEM_SPAWN.x, CEM_SPAWN.z), spawnYaw: CEM_SPAWN.yaw,
     /** is there room for the grave here (no stone/tree/bench in the way)? */
     clearAt(x, z, yaw) {
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
