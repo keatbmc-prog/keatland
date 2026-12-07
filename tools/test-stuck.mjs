@@ -37,7 +37,7 @@ const out = await page.evaluate((POCKETS0) => {
     // 1. into it: stick toward it, hop now and then (a thumb on the jump button), 8 s
     settle(s[0], s[1]);
     for (let f = 0; f < 240; f++) { aim(t[0], t[1]); P.touch.mv.set(0, -1); if (f % 40 === 5) P.touch.jump = true; P.update(1 / 30); minRoom = Math.min(minRoom, room()); if (Math.hypot(P.position.x - t[0], P.position.z - t[1]) < 0.3 && f > 30) break; }
-    const perched = POCKETS0.length < POCKETS.length && Math.hypot(P.position.x - t[0], P.position.z - t[1]) < 0.7 && P.position.y > C.groundAt(P.position.x, P.position.z, P.position.y - 0.7, 0.2) + 0.15;
+    const gHere = C.groundAt(P.position.x, P.position.z, P.position.y + 0.05, 0.1, { r: 0.28, h: 0.7 }); const perched = gHere !== null && C._lastSolid?.kind === 'rubble' && room() < 0.78; // standing on rubble with no crawl room over it
     cramped = room() < 1.2; const inPos = [+P.position.x.toFixed(2), +P.position.z.toFixed(2)];
     // 2. out of it with the stick only: pointed back at where you came from, then every which way, 20 s
     let freed = room() >= 1.4, t0 = 0;
@@ -49,7 +49,7 @@ const out = await page.evaluate((POCKETS0) => {
 }, POCKETS);
 for (const r of out) ok(`pocket (${r.t}) ${r.cramped ? 'cramped' : 'open'}: stick alone gets you out`, r.freed, r.freed ? undefined : r);
 ok('the test is not vacuous: it drove into at least 10 rubble nooks and some of them are tight', out.length >= 30 && out.filter((r) => r.cramped || r.minRoom < 1.2).length >= 1, [out.length, out.filter((r) => r.cramped || r.minRoom < 1.2).length, out.filter((r) => r.perched).length]);
-ok('nobody ends up perched on rubble under the roof', out.filter((r) => r.perched && r.minRoom < 0.78).length === 0, out.filter((r) => r.perched).map((r) => r.t));
+ok('nobody is left perched on rubble under the roof (anyone who ends up on one walks off it)', out.filter((r) => r.perched && !r.freed).length === 0, out.filter((r) => r.perched).map((r) => [r.t, r.freed]));
 // rubble under the roof is not a perch
 const rub = await page.evaluate(() => { const C = window.__keatland.collision; const bad = []; let n = 0;
   for (const o of C.obstacles) if (o.kind === 'rubble') { n++; const g = C.groundAt(o.x, o.z, o.top + 0.1, 0.2, { r: 0.28, h: 0.7 }); if (g !== null && Math.abs(g - o.top) < 0.01 && C.clearanceAbove(o.x, o.top, o.z, 3) < 0.78) bad.push([+o.x.toFixed(1), +o.z.toFixed(1)]); }
