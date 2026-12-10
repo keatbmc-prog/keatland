@@ -1,7 +1,7 @@
 import { BACKPACK, JOURNAL } from './fieldNotes.js';
-import { FUNGI } from './fungi.js';
 import './inventory.css';
 
+const SECTIONS = { mushroom: 'Fungi', plant: 'Plants' };
 const ITEMS = {
   [JOURNAL]: { label: 'Observation journal', view: 'journal' },
 };
@@ -71,7 +71,7 @@ export class Inventory {
       const recorded = this.notes.found.has(entry.id);
       body.append(this.control(recorded ? 'Open journal' : 'Record in journal', () => {
         this.notes.record(entry.id);
-        this.tab = 'Fungi';
+        this.tab = SECTIONS[entry.category] || 'Other';
         this.show('journal');
       }));
     }
@@ -86,7 +86,7 @@ export class Inventory {
   pages(body) {
     const groups = new Map([['Animals', []], ['Fungi', []], ['Plants', []]]);
     for (const entry of this.entries) {
-      const name = { mushroom: 'Fungi', plant: 'Plants' }[entry.category] ||
+      const name = SECTIONS[entry.category] ||
         (['bones', 'nest', 'galleries', 'person'].includes(entry.category) ? 'Other' : 'Animals');
       if (!groups.has(name)) groups.set(name, []);
       if (this.notes.found.has(entry.id)) groups.get(name).push(entry);
@@ -124,7 +124,7 @@ export class Inventory {
     const name = node('h3', entry.label);
     if (entry.scientificName) name.style.fontStyle = 'italic';
     card.append(name);
-    if (FUNGI.includes(entry)) card.append(node('small', 'Provisional identification'));
+    if (entry.provisional) card.append(node('small', 'Provisional identification'));
     if (entry.note) card.append(node('p', entry.note));
     if (entry.place || entry.year) card.append(node('small', [entry.place, entry.year].filter(Boolean).join(' · ')));
     parent.append(card);

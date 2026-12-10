@@ -12,6 +12,7 @@ import { mulberry32, fbm3 } from '../core/noise.js';
 import { leafTextures, leafGeometry, foliageMaterial } from './foliage.js';
 import { buildLeafPortal } from './leafPortal.js';
 import { placeFungus } from '../naturalist/fungi.js';
+import { jungleFieldGuide } from '../naturalist/batch2Habitats.js';
 
 export const J = new THREE.Vector3(-400, -400, 400);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -216,6 +217,8 @@ export function buildJungle({ scene, mats, quality, collision }) {
     specimens.push(placeFungus(root, 3, mount, { yaw, scale: 0.84 }));
   }
 
+
+  specimens.push(...jungleFieldGuide(root, { path, ground, trunks, collision, barkMaterial: barkMat, occupiedTrunk: nearPath }));
 
   return {
     root, exitPortal, path, trunks,

@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { part, mergeParts, critterMaterial, mulberry, V } from '../zones/encounters/kit.js';
+import { placeSpecimen } from './specimens.js';
+import { part, mergeParts, mulberry, V } from '../zones/encounters/kit.js';
 
 export const FUNGI = [
-  { id: 'trail-bolete', category: 'mushroom', label: 'Red-capped bolete', photo: 'fungi/01_red_cap_yellow_stem.jpeg', note: 'A wine-red dome above a vivid yellow stem. The underside is finely porous.' },
-  { id: 'trail-blewit', category: 'mushroom', label: 'Purple wood blewit', photo: 'fungi/02_lavender_gilled_mushroom.jpeg', note: 'Lilac gills run beneath a wavy cap, fading toward a buff center.' },
-  { id: 'trail-polypore', category: 'mushroom', label: 'Spongy toothed polypore', photo: 'fungi/03_golden_shelf_colony.jpeg', note: 'Overlapping ochre shelves climb the decaying oak. Ragged teeth hang beneath them.' },
-  { id: 'trail-pleurotus', category: 'mushroom', label: 'Pleurotus levis', scientificName: true, photo: 'fungi/04_cream_gilled_fan.jpeg', note: 'Pale gills radiate from the off-center stem across a broad, cream-colored fan.' },
+  { id: 'trail-bolete', category: 'mushroom', provisional: true, label: 'Red-capped bolete', photo: 'fungi/01_red_cap_yellow_stem.jpeg', note: 'A wine-red dome above a vivid yellow stem. The underside is finely porous.' },
+  { id: 'trail-blewit', category: 'mushroom', provisional: true, label: 'Purple wood blewit', photo: 'fungi/02_lavender_gilled_mushroom.jpeg', note: 'Lilac gills run beneath a wavy cap, fading toward a buff center.' },
+  { id: 'trail-polypore', category: 'mushroom', provisional: true, label: 'Spongy toothed polypore', photo: 'fungi/03_golden_shelf_colony.jpeg', note: 'Overlapping ochre shelves climb the decaying oak. Ragged teeth hang beneath them.' },
+  { id: 'trail-pleurotus', category: 'mushroom', provisional: true, label: 'Pleurotus levis', scientificName: true, photo: 'fungi/04_cream_gilled_fan.jpeg', note: 'Pale gills radiate from the off-center stem across a broad, cream-colored fan.' },
 ];
 
-const material = critterMaterial({ rim: 0xe7c9ad, rimK: 0.14, roughness: 0.79 });
 const geometry = new Map();
 
 function model(index) {
@@ -88,35 +88,8 @@ function model(index) {
   return mesh;
 }
 
-export function placeFungus(parent, index, position, { yaw = 0, scale = 1 } = {}) {
-  const mesh = new THREE.Mesh(model(index), material);
-  const entry = FUNGI[index];
-  mesh.name = entry.id;
-  mesh.position.copy(position);
-  mesh.rotation.y = yaw;
-  mesh.scale.setScalar(scale);
-  mesh.visible = false;
-  parent.add(mesh);
+export function placeFungus(parent, index, position, options) {
   const offset = [V(0.027, 0.39, 0), V(0, 0.16, 0), V(0, 0.86, 0.49), V(0, -0.02, 0.49)][index];
-  const target = offset.multiplyScalar(scale).applyAxisAngle(V(0, 1, 0), yaw).add(position);
-  return { mesh, entry, target, reach: [1.42, 1.26, 2.2, 1.65][index] };
-}
-
-export function fungusAction(specimens, camera, collision, inspect) {
-  const forward = camera.getWorldDirection(V());
-  const offset = V();
-  let best, score = Infinity;
-  for (const specimen of specimens) {
-    offset.copy(specimen.target).sub(camera.position);
-    const distance = offset.length();
-    if (distance > specimen.reach || distance < 0.05) continue;
-    const aim = offset.dot(forward) / distance;
-    const rank = distance + 2 * (1 - aim);
-    if (aim <= 0.92 || rank >= score) continue;
-    const blocked = collision.probe(camera.position, offset.divideScalar(distance), distance - 0.15);
-    if (blocked) continue;
-    best = specimen;
-    score = rank;
-  }
-  return best ? { label: 'observe', touchStyle: 'poke', run: () => inspect(best.entry) } : null;
+  const reach = [1.42, 1.26, 2.2, 1.65][index];
+  return placeSpecimen(parent, FUNGI[index], model(index), position, offset, reach, options);
 }

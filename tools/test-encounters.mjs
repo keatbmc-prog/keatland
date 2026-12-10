@@ -168,7 +168,7 @@ async function run(kind) {
   await shot('enc-journal');
   await close();
   step('journal reveals the four fungi', await ev(() => {
-    const all = window.__keatland.specimensHere();
+    const all = window.__keatland.specimensHere().filter((s) => s.entry.id.startsWith('trail-'));
     return all.length === 4 && all.every((s) => s.mesh.visible);
   }));
 
@@ -248,7 +248,7 @@ async function run(kind) {
   await ev(() => { const K = window.__keatland; K.toadGo('jungle'); K.advance(2); });
   step('jungle specimens become visible', await ev(() => {
     const K = window.__keatland;
-    return K.realm === 'jungle' && K.specimensHere().length === 2 && K.specimensHere().every((s) => s.mesh.visible);
+    return K.realm === 'jungle' && K.specimensHere().filter((s) => s.entry.id.startsWith('trail-')).length === 2 && K.specimensHere().every((s) => s.mesh.visible);
   }));
   await ev(() => { const K = window.__keatland; K.toadGo('encounters'); K.advance(2); });
 
@@ -268,6 +268,59 @@ async function run(kind) {
   await press(dialog.getByRole('button', { name: 'Fungi', exact: true }));
   step('backpack, journal and four records survive reload', await dialog.locator('article').count() === 4);
   await close();
+  // The new field guide covers both habitats, and recording a plant opens Plants.
+  let fieldCount = 0;
+  for (const realm of ['encounters', 'jungle']) {
+    const entries = await ev((realm) => {
+      const K = window.__keatland;
+      K.toadGo(realm);
+      K.advance(2);
+      return K.specimensHere().filter((s) => s.entry.id.startsWith('field2-'))
+        .map(({ entry }) => ({ id: entry.id, label: entry.label, category: entry.category }));
+    }, realm);
+    fieldCount += entries.length;
+    for (const entry of entries) {
+      const reachable = await ev((id) => {
+        const K = window.__keatland, { target } = K.specimensHere().find((s) => s.entry.id === id);
+        for (const stance of [0, 1, 2]) for (const distance of [1.10, 0.78, 0.52, 1.35]) for (let i = 0; i < 12; i++) {
+          const a = i * Math.PI / 6;
+          const x = target.x + Math.sin(a) * distance, z = target.z + Math.cos(a) * distance;
+          const floor = K.collision.groundAt(x, z, target.y + 0.8, 0);
+          if (floor === null || Math.abs(floor - target.y) > 1.9) continue;
+          const pos = K.collision.resolve(x, z, stance === 2 ? 0.38 : 0.45, floor, 1);
+          if (Math.hypot(x - pos.x, z - pos.z) > 0.12) continue;
+          K.teleport(x, floor, z, a, 0);
+          K.player.ctl.stance = stance;
+          K.advance(0.48);
+          const d = target.clone().sub(K.camera.position);
+          K.look(Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z)));
+          K.advance(0.05);
+          if (K.action === 'observe') return true;
+        }
+        return false;
+      }, entry.id);
+      if (!reachable) { step(`field guide reach ${entry.id}`, false); continue; }
+      await interact(() => window.__keatland.inventory.open);
+      const rightEntry = await dialog.getByRole('heading', { name: entry.label, exact: true }).count() === 1;
+      if (!rightEntry) {
+        step(`field guide entry ${entry.id}`, false, await dialog.locator('h3').allTextContents());
+        if (await dialog.isVisible()) await close();
+        continue;
+      }
+      const photo = await page.waitForFunction(() => {
+        const img = document.querySelector('.field-dialog article img');
+        return img?.complete && img.naturalWidth > 0 && img.src.includes('/field-guide-2/');
+      }, null, { timeout: 8000 }).then(() => true).catch(() => false);
+      await press(dialog.getByRole('button', { name: 'Record in journal' }));
+      const tab = entry.category === 'plant' ? 'Plants' : 'Fungi';
+      const section = await dialog.getByRole('button', { name: tab, exact: true }).getAttribute('aria-pressed');
+      const recorded = await ev((id) => window.__keatland.notes.found.has(id), entry.id);
+      step(`field guide photo and ${tab} record ${entry.id}`, photo && section === 'true' && recorded);
+      await close();
+      await ev(() => window.__keatland.advance(0.45));
+    }
+  }
+  step('19 new discoveries across both habitats', fieldCount === 19, fieldCount);
   res.ringMisses = ringMisses; res.errors = errors; res.ok = res.steps.every((s) => s.ok) && !errors.length;
   await context.close();
   return res;

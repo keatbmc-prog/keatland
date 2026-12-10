@@ -51,7 +51,9 @@ import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
 import { FieldNotes, JOURNAL } from './naturalist/fieldNotes.js';
 import { Inventory } from './naturalist/inventory.js';
-import { FUNGI, fungusAction, placeFungus } from './naturalist/fungi.js';
+import { FUNGI, placeFungus } from './naturalist/fungi.js';
+import { BATCH2 } from './naturalist/batch2.js';
+import { specimenAction } from './naturalist/specimens.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 import { createFun } from './fun/index.js';
 
@@ -353,7 +355,7 @@ async function boot() {
     if (notes.has(JOURNAL)) {
       const specimens = specimensHere();
       if (specimens.length) {
-        const observation = fungusAction(specimens, camera, collision, (entry) => inventory.show('specimen', entry));
+        const observation = specimenAction(specimens, camera, collision, (entry) => inventory.show('specimen', entry));
         if (observation) return observation;
       }
     }
@@ -448,7 +450,7 @@ async function boot() {
     },
   }) : null;
   const specimensHere = () => {
-    if (realm === 'encounters') return enc.departure.specimens;
+    if (realm === 'encounters') return enc.specimens;
     if (realm === 'hub') return hubSpecimens;
     if (realm === 'jungle') return jungle.specimens;
     return [];
@@ -470,7 +472,7 @@ async function boot() {
       if (relock) canvas.requestPointerLock?.()?.catch?.(() => {});
     },
   });
-  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI];
+  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2];
 
   const enter = () => {
     audio.start(); // inside the gesture: unlocks audio on iOS
