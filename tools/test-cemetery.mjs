@@ -28,7 +28,7 @@ async function open(context, url) {
   const ev = (f, a) => page.evaluate(f, a);
   return { page, errors, ev, loadS: (Date.now() - t0) / 1000 };
 }
-const shot = async (P, name, setup, arg) => { if (setup) await P.ev(setup, arg); await P.ev(() => window.__keatland.renderOnce()); await P.page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+const shot = async (P, name, setup, arg) => { if (setup) await P.ev(setup, arg); await P.ev(() => window.__keatland.renderOnce()); await P.page.screenshot({ path: `${SHOTS}/${name}.png`, timeout: 120000 }); };
 
 /** hold keys and walk until the trip (or a timeout); returns the walk */
 async function walkUntilTrip(P, { yaw, keys = ['KeyW'], maxS = 70 }) {
@@ -120,10 +120,11 @@ if (PART === 'desktop' || PART === 'all') {
     for (let a = 0; a < 8; a++) { const x = sx + Math.cos(a * Math.PI / 4) * 44, z = sz + Math.sin(a * Math.PI / 4) * 44; out.push(c.floorFn(x, z) !== null); }
     return { room: out, beyond: c.floorFn(-700 + 60, 0) === null && c.floorFn(-700, 60) === null, r: c.floorFn(-700, -40) !== null }; });
   ok('cemetery: 44 m of walkable ground from the spawn in all 8 directions', room.room.every(Boolean) && room.beyond, room);
-  // the sign: a physical, hand-lettered board near the arrival (2 meshes), part of the world
+  // the warning: a physical, chiselled headstone near the arrival (1 mesh), part of the world
   const sign = await P.ev(() => { const K = window.__keatland, c = K.cemeteryScene, s = c.signs[0], g = s.group; const meshes = []; g.traverse((o) => { if (o.isMesh) meshes.push(o.name); });
     const pos = g.getWorldPosition(new g.position.constructor()); const sp = K.state.pos; return { lines: s.lines, meshes, d: +Math.hypot(pos.x - sp[0], pos.z - sp[2]).toFixed(2), hasTex: !!g.children[0].material.map, many: c.signs.length }; });
-  ok('sign: "No running. People are sleeping." near the arrival, <= 2 draw calls', sign.lines.join(' ') === 'No running. People are sleeping.' && sign.meshes.length <= 2 && sign.hasTex && sign.d < 6, sign);
+  sign.text = sign.lines.map((l) => l.replace(/^\|/, '')).join(' ');
+  ok('warning stone: a headstone near the arrival reading exactly "slow your r0ll theres a h0le", 1 draw call', sign.text === 'slow your r0ll theres a h0le' && sign.meshes.length === 1 && sign.meshes[0] === 'cem-sign-headstone' && sign.hasTex && sign.d < 6, sign);
   await shot(P, 'cem-07-sign', () => { const K = window.__keatland; K.teleport(-700, 0, 7.5, 0.12, 0); K.advance(0.1); K.look(-0.3, -0.04); });
   ok('cemetery: no interact action up top', free.action === '', free.action);
   ok('cemetery: steps counted', free.steps > 2, free.steps);

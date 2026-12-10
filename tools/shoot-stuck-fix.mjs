@@ -99,12 +99,13 @@ async function open(opts, query) {
 }
 // ------------------------------------------------------------------ cemetery stills
 {
+  const ARRIVE_YAW = 0.121, CLOSE = [-0.147, 6.285, 0.021]; // facing the warning headstone at (-0.4, 4.2), 2.1 m back
   const { ctx, page, ev } = await open(iphone, '?q=mobile');
   await page.waitForTimeout(2500);
   const still = async (name) => { await ev(() => window.__keatland.renderOnce()); await page.waitForTimeout(300); await page.screenshot({ path: `${OUT}/${name}.png`, scale: 'css', timeout: 120000 }); jpg(`${OUT}/${name}.png`, `${name}.jpg`); fs.rmSync(`${OUT}/${name}.png`); };
   const at = (lx, lz, yaw, pitch = 0.02) => ev(([lx, lz, yaw, pitch]) => { const K = window.__keatland; K.teleport(-700 + lx, 0, lz, yaw, pitch); K.advance(0.2, 1 / 30); }, [lx, lz, yaw, pitch]);
-  await at(0, 7.5, 0.12); await ev(() => window.__keatland.look(-0.3, -0.02)); await still('cemetery-1-sign-at-arrival');
-  await at(0.2, 6.0, -0.2, 0.0); await still('cemetery-1b-sign-close');
+  await at(0, 7.5, ARRIVE_YAW, -0.05); await ev(() => window.__keatland.look(ARRIVE_YAW, -0.05)); await still('cemetery-1-sign-at-arrival');
+  await at(CLOSE[0], CLOSE[1], CLOSE[2], -0.22); await ev(() => window.__keatland.look(CLOSE[2], -0.22)); await still('cemetery-1b-sign-close');
   await at(-26, -30, 0.3); await still('cemetery-2-far-west-plot');
   await at(24, -34, -0.5); await still('cemetery-3-far-north-east');
   await at(10, 36, 2.8); await still('cemetery-4-far-south-looking-back');

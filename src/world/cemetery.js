@@ -15,10 +15,10 @@ import { tileableHeight, heightToNormalTexture, canvasTexture } from '../materia
 export const CEM = new THREE.Vector3(-700, 0, 0);
 export const CEM_SPAWN = { x: 0, z: 7.5, yaw: 0.12 };   // local; facing north, into the stones
 export const CEM_R = 56;                                  // walkable radius (the fog hides the edge): room for the 4x arrival walk (~40 m) in any direction
-export const CEM_WALK = 2.4;                              // m/s: a calm walk, the most you move here (no running: people are sleeping)
+export const CEM_WALK = 2.4;                              // m/s: a calm walk, the most you move here (no running)
 /** the signs standing in the cemetery (more can be added: short lines, wood or stone; yaw defaults to facing the spawn) */
 export const CEM_SIGNS = [
-  { at: [1.3, 4.4], kind: 'wood', lines: ['No running.', 'People are sleeping.'] },
+  { at: [-0.4, 4.2], kind: 'headstone', lines: ['slow your', '|r0ll', 'theres a', '|h0le'] },
 ];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
