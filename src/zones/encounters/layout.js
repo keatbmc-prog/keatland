@@ -17,6 +17,19 @@ export const KING = { x: 6.6, z: -12.2 }; // the toad king's stone, at the water
 export const OUTCROP = { x: -25, z: -3 };
 export const MEADOW = { x: 14, z: 17 };
 export const MOTT = { x: -6, z: 4 };
+export const DEPARTURE = new THREE.CatmullRomCurve3(
+  [[15, 17], [20, 14], [22, 9], [23.5, 3], [27.5, -1.4], [34, -2], [41, -5], [49, -5]]
+    .map(([x, z]) => V(x, 0, z))
+);
+const trailPoints = DEPARTURE.getSpacedPoints(100);
+export function trailDistance(x, z) {
+  if (x < 10 || z > 22 || z < -13) return Infinity;
+  let distance = Infinity;
+  for (const p of trailPoints) distance = Math.min(distance, (x - p.x) ** 2 + (z - p.z) ** 2);
+  return Math.sqrt(distance);
+}
+export const walkableGround = (x, z) => Math.hypot(x, z) <= boundR(Math.atan2(z, x)) || trailDistance(x, z) < 5.4;
+
 // the creek: out of the pond's south-west lip, winding off the south-west edge
 export const CREEK = new THREE.CatmullRomCurve3([[8.5, -5.5], [5, 0], [-1, 6], [-8, 9], [-13, 15], [-18, 22], [-26, 27], [-36, 30]].map(([x, z]) => V(x, 0, z)));
 const creekPts = CREEK.getSpacedPoints(160);
@@ -81,5 +94,10 @@ export function features(detail = 1) {
   for (let i = 0; i < trees.length && F.webs.length < 4; i += 7) { const a = trees[i]; const b = trees.filter((o) => o !== a).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d > 2.6 && d < 6) F.webs.push({ a, b }); }
   // the wildflower patch in the meadow
   for (let i = 0; i < 40; i++) { const a = rng() * 6.283, r = Math.sqrt(rng()) * 5; F.flowers.push({ x: MEADOW.x - 6 + Math.cos(a) * r, z: MEADOW.z - 3 + Math.sin(a) * r * 0.8, c: i % 3 }); }
+  // Trees along the extension keep the clearing around the departure arch small.
+  for (let i = 0; i < 8; i++) {
+    const [x, z] = [[38, -8], [40, -0.5], [43, -9], [44, -0.7], [47, -9], [47, -1.1], [51, -9], [52, -1.4]][i];
+    F.junipers.push({ x, z, s: 1.05 + rng() * 0.35, seed: rng() * 100 });
+  }
   return F;
 }

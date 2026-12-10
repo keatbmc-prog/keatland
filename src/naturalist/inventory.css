@@ -1,0 +1,68 @@
+.field-pack {
+  position: fixed;
+  z-index: 5;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #b9aa856b;
+  border-radius: 9px;
+  background: #211c17ed;
+  color: #eee0c1;
+  font: 14px Georgia, serif;
+  cursor: pointer;
+}
+.field-dialog {
+  box-sizing: border-box;
+  width: min(740px, calc(100% - 28px));
+  max-height: min(84dvh, 760px);
+  padding: 0;
+  border: 1px solid #b29366;
+  border-radius: 12px;
+  color: #35241b;
+  background: #eee1c4;
+  box-shadow: 0 0 0 5px #493027, 0 22px 90px #110a05bb;
+  font: 16px/1.4 Georgia, serif;
+  overflow: hidden;
+}
+.field-dialog[open] { display: flex; flex-direction: column; }
+.field-dialog[data-view="pack"], .field-dialog[data-view="specimen"] { max-width: 470px; }
+.field-dialog::backdrop { background: #100d0ad1; }
+.field-dialog header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ac9168;
+  background: #dac6a2;
+}
+.field-dialog h2 { flex: 1; margin: 0; font-size: clamp(17px, 4.3vw, 24px); }
+.field-dialog button {
+  min-height: 44px;
+  padding: 5px 12px;
+  color: #35241b;
+  background: #f5ead4;
+  border: 1px solid #9d805b;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.field-dialog button:hover, .field-dialog [aria-pressed="true"] { background: #543a2d; color: #fff0ce; }
+.field-dialog :focus-visible, .field-pack:focus-visible { outline: 2px solid #7d522f; outline-offset: 2px; }
+.field-pages { padding: 16px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+html:has(.field-dialog[open]), body:has(.field-dialog[open]) { touch-action: pan-y; }
+.field-pages nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.field-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr)); gap: 12px; }
+.field-dialog article { background: #f5ead3; border: 1px solid #b7a17c; border-radius: 6px; padding: 10px; }
+.field-dialog article img { width: 100%; max-height: 250px; object-fit: contain; background: #30291f; display: block; border-radius: 3px; }
+.field-dialog article h3 { margin: 6px 0 3px; }
+.field-dialog article p { margin: 5px 0; }
+.field-dialog[data-view="specimen"] article { margin-bottom: 12px; }
+@media (max-width: 930px) {
+  .field-pack { top: calc(env(safe-area-inset-top, 0px) + 138px); }
+}
+@media (max-width: 500px) {
+  .field-pack { top: calc(env(safe-area-inset-top, 0px) + 120px); }
+}

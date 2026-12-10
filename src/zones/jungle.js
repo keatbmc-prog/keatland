@@ -11,6 +11,7 @@ import { lightShaft } from '../entities/heart.js';
 import { mulberry32, fbm3 } from '../core/noise.js';
 import { leafTextures, leafGeometry, foliageMaterial } from './foliage.js';
 import { buildLeafPortal } from './leafPortal.js';
+import { placeFungus } from '../naturalist/fungi.js';
 
 export const J = new THREE.Vector3(-400, -400, 400);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -198,11 +199,28 @@ export function buildJungle({ scene, mats, quality, collision }) {
   const exitPortal = buildLeafPortal({ parent: root, mats, collision, base: exitBase, facing: 0, ground, glow: 0xffd88a, seed: 9, detail: D, leaves: 300 });
   const arrivalPos = path.getPointAt(0).clone(); arrivalPos.y = hAt(arrivalPos.x, arrivalPos.z);
   const arrivalFwd = path.getTangentAt(0.02);
+  const nearPath = [...trunks].filter((trunk) => {
+    const d = pathDist(trunk.x, trunk.z);
+    return d > 2.1 && d < 3.7 && trunk.z < J.z + 12 && trunk.z > J.z - 10;
+  }).sort((a, b) => a.z - b.z)[0];
+  const blewitSpot = path.getPointAt(0.18);
+  blewitSpot.x -= 1.2;
+  blewitSpot.y = hAt(blewitSpot.x, blewitSpot.z);
+  const specimens = [placeFungus(root, 1, blewitSpot, { scale: 0.96 })];
+  if (nearPath) {
+    const p = pathPts.reduce((best, point) =>
+      Math.hypot(point.x - nearPath.x, point.z - nearPath.z) < Math.hypot(best.x - nearPath.x, best.z - nearPath.z) ? point : best);
+    const yaw = Math.atan2(p.x - nearPath.x, p.z - nearPath.z);
+    const r = nearPath.r * 0.83;
+    const mount = V(nearPath.x + Math.sin(yaw) * r, hAt(nearPath.x, nearPath.z) + 0.93, nearPath.z + Math.cos(yaw) * r);
+    specimens.push(placeFungus(root, 3, mount, { yaw, scale: 0.84 }));
+  }
+
 
   return {
     root, exitPortal, path, trunks,
     arrival: { pos: arrivalPos, yaw: Math.atan2(-arrivalFwd.x, -arrivalFwd.z) },
-    ground, hAt, center: J.clone(), radius: RB,
+    specimens, ground, hAt, center: J.clone(), radius: RB,
     /** how much leaf cover there is around a point (0 = open, 1+ = dense) */
     coverAt(x, z) { const i = cIdx(x, z); return i < 0 ? 0 : cover[i] / 60; },
     pathDist,

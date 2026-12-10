@@ -49,6 +49,9 @@ import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
+import { FieldNotes, JOURNAL } from './naturalist/fieldNotes.js';
+import { Inventory } from './naturalist/inventory.js';
+import { FUNGI, fungusAction, placeFungus } from './naturalist/fungi.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 import { createFun } from './fun/index.js';
 
@@ -155,6 +158,12 @@ async function boot() {
   const LOG_FACING = Math.atan2(SPOTS.log.toward[0] - ENC_LOG.x, SPOTS.log.toward[1] - ENC_LOG.z);
   const hubLog = buildMossLog({ parent: scene, base: ENC_LOG, facing: LOG_FACING, ground: hubFloor, collision, seed: 5, detail: quality.detail });
   const hubLogStand = hubLog.center.clone().addScaledVector(hubLog.front, 2.2); hubLogStand.y = hubFloor(hubLogStand.x, hubLogStand.z) ?? 0;
+  const notes = new FieldNotes();
+  const hubFungi = new THREE.Group();
+  scene.add(hubFungi);
+  const hubBolete = hubLogStand.clone().add(new THREE.Vector3(-0.8, 0, -1.95));
+  hubBolete.y = hubFloor(hubBolete.x, hubBolete.z) ?? hubLogStand.y;
+  const hubSpecimens = [placeFungus(hubFungi, 0, hubBolete, { scale: 0.78 })];
   let encManifest = null; const encManifestP = fetch('./encounters/manifest.json').then((r) => r.json()).then((m) => (encManifest = m)).catch((e) => { console.warn('encounters manifest', e); return null; });
   const hubRealm = scene.children.filter((o) => !o.isLight && o !== sky);
   // --- the cemetery, where you arrive (dropped once you are underground)
@@ -175,8 +184,8 @@ async function boot() {
   let enc = null;
   const ensureEnc = () => {
     if (enc || !encManifest) return enc;
-    enc = buildEncounters({ scene, quality, collision, audio: ctx.audio, renderer, post: ctx.post, lights: { moon, hemi, rimLight }, camera, manifest: encManifest });
-    enc.onExit = () => encOut(); enc._player = ctx.player; enc.setActive(realm === 'encounters');
+    enc = buildEncounters({ scene, quality, collision, audio: ctx.audio, renderer, post: ctx.post, lights: { moon, hemi, rimLight }, camera, manifest: encManifest, mats, notes });
+    enc.onExit = () => encOut(); enc.setActive(realm === 'encounters');
     return enc;
   };
   let realm = cemetery ? 'cemetery' : 'hub';
@@ -314,6 +323,9 @@ async function boot() {
   const worksOut = () => transitions.worksOut({ story, works, setRealm });
   const encIn = () => { if (!ensureEnc()) return; logRide(transitions, { from: hubLog, to: enc.exitLog, toPos: enc.arrival, toYaw: enc.arrivalYaw, setRealm, realm: 'encounters', name: 'encIn' }); };
   const encOut = () => logRide(transitions, { from: enc.exitLog, to: hubLog, toPos: hubLogStand, toYaw: LOG_FACING + Math.PI, setRealm, realm: 'hub', name: 'encOut' });
+  const depart = () => transitions.fadeTo({
+    setRealm, realm: 'hub', pos: hubLogStand, yaw: LOG_FACING + Math.PI,
+  });
   const inLogMouth = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 0.9 && l.along < 0.6 && l.along > -1.2; };
   const nearPortal = (P, d) => { const l = P.local(player.position); return Math.abs(l.side) < 3 && l.along > -1 && l.along < d; };
   const throughPortal = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 1.6 && l.along < 0.9 && l.along > -0.6; };
@@ -331,13 +343,21 @@ async function boot() {
   // it, so the word on screen always matches the action that runs.
   const STORY_TOUCH = { valet: 'poke', exit: 'poke', 'try door': 'poke', enter: 'poke' }; // the lectern bell and the doors
   const currentAction = () => {
-    if (transitions.busy || !player.enabled || (fun && !fun.triggersOK())) return null; // FUN:escape (no E-portals from outside the map)
+    if (inventory.open || transitions.busy || !player.enabled || (fun && !fun.triggersOK())) return null; // FUN:escape (no E-portals from outside the map)
     const p = player.position;
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
     if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', touchStyle: 'slap', run: portalOut } : null; }
-    if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'story') { const h = story.hint(player); return h ? { label: h, touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
+    if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', touchStyle: 'poke', run: depart };
+    if (notes.has(JOURNAL)) {
+      const specimens = specimensHere();
+      if (specimens.length) {
+        const observation = fungusAction(specimens, camera, collision, (entry) => inventory.show('specimen', entry));
+        if (observation) return observation;
+      }
+    }
+    if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'encounters') return enc.action(player);
     if (realm === 'works') { const h = works.hint(player); return h ? { label: h, touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
     if (realm === 'cemetery') return null; // nothing to use up there (the hand still reaches: a slap, a poke)
@@ -374,7 +394,7 @@ async function boot() {
     return null;
   };
   player.onInteract = () => {
-    if (transitions.busy || !player.enabled) return;
+    if (inventory.open || transitions.busy || !player.enabled) return;
     if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
     let a = currentAction();
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
@@ -421,13 +441,37 @@ async function boot() {
     // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
     onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding,
     canGrab: () => !!fun.physics.canGrab?.() && !currentAction(), onThrow: () => fun.physics.throwHeld?.(),
-    onTap: (x, y) => { // tap a gallery photo to open it (in the woods: double-tap for the journal)
-      if (realm === 'encounters' && !transitions.busy && entered) { enc.onTap(); return; }
+    onTap: (x, y) => { // tap a gallery photo to open it
       if (realm !== 'gallery' || transitions.busy || !entered) return;
       const f = gallery.pickAt(camera, new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1));
       if (f) { fp.reach('open', 'poke'); openPost(f); }
     },
   }) : null;
+  const specimensHere = () => {
+    if (realm === 'encounters') return enc.departure.specimens;
+    if (realm === 'hub') return hubSpecimens;
+    if (realm === 'jungle') return jungle.specimens;
+    return [];
+  };
+  const inventory = new Inventory({
+    notes,
+    canOpen: () => entered && player.enabled && !transitions.busy,
+    suspend: () => {
+      const relock = player.locked;
+      if (relock) document.exitPointerLock();
+      player.keys.clear();
+      if (touchUI) { touchUI.reset(); touchUI.enabled = false; }
+      lastAction = null;
+      return relock;
+    },
+    resume: (relock) => {
+      player.keys.clear();
+      if (touchUI) touchUI.enabled = entered;
+      if (relock) canvas.requestPointerLock?.()?.catch?.(() => {});
+    },
+  });
+  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI];
+
   const enter = () => {
     audio.start(); // inside the gesture: unlocks audio on iOS
     music.start(); // the soundtrack fades in (play() must start inside the gesture on iOS)
@@ -495,7 +539,9 @@ async function boot() {
     playerUniform.value.copy(player.position);
     FOLIAGE.uPlayer.value.copy(player.position);
     fun?.pre?.(dt);
-    if (!transitions.update(dt) && !window.__keatland?.freeCam) player.update(dt);
+    if (!transitions.update(dt) && !inventory.open && !window.__keatland?.freeCam) player.update(dt);
+    inventory.refreshButton(entered);
+    for (const specimen of specimensHere()) specimen.mesh.visible = notes.has(JOURNAL);
     heart.update(dt, t);
     if (cavern.done && realm === 'hub') cavern.result.update(dt, t);
     below.update(dt, t);
@@ -507,7 +553,7 @@ async function boot() {
     enc?.update(dt, t, player, camera, { busy: transitions.busy });
     hubLog.update(dt, t);
     storyStyle?.update(dt, t, camera, realm);
-    { const free = !entered || !!window.__keatland?.freeCam; fp.update(dt, { show: !free && (!transitions.busy || fp.reaching) && !(realm === 'encounters' && enc?.journal.open), bodyShow: !free && !transitions.busy }); } // the reach plays out, then the rig tucks away for the ride
+    { const free = !entered || !!window.__keatland?.freeCam; fp.update(dt, { show: !free && (!transitions.busy || fp.reaching) && !inventory.open, bodyShow: !free && !transitions.busy }); } // the reach plays out, then the rig tucks away for the ride
     fun?.post?.(dt);
     cullStory(dt);
     let snap = null;
@@ -522,13 +568,16 @@ async function boot() {
     post.uniforms.uFlash.value = transitions.busy ? post.uniforms.uFlash.value : Math.max(0, post.uniforms.uFlash.value - dt * 0.3);
     sky.position.copy(camera.position);
     // triggers
-    if (!transitions.busy && player.enabled && fun.triggersOK()) {
+    if (!inventory.open && !transitions.busy && player.enabled && fun.triggersOK()) {
       const p = player.position;
       if (realm === 'gallery') { if (gallery.touchingExit(p)) portalOut(); }
       else if (realm === 'jungle') { if (throughPortal(jungle.exitPortal)) jungleOut(); }
       else if (realm === 'story') { /* the way out is the lectern or the EXIT door (interact) */ }
       else if (realm === 'works') { /* the way out is the foot of the spiral stair (interact) */ }
-      else if (realm === 'encounters') { if (enc.throughExit(p)) encOut(); }
+      else if (realm === 'encounters') {
+        if (throughPortal(enc.departure.portal)) depart();
+        else if (enc.throughExit(p)) encOut();
+      }
       else if (realm === 'cemetery') { /* the grave finds you (arrival.update) */ }
       else if (throughPortal(hubPortal)) jungleIn();
       else if (inLogMouth(hubLog)) encIn();
@@ -719,6 +768,7 @@ async function boot() {
     get pixelRatio() { return pr; }, touchUI, get actionsFired() { return actionsFired; }, interact() { player.onInteract(); }, get action() { return currentAction()?.label ?? ''; },
     /** teleport inside the story realm, in its local coordinates (see src/story/layout.js) */
     get works() { return works; }, worksIn() { worksIn(); }, worksOut() { worksOut(); },
+    inventory, notes, specimensHere,
     get enc() { return ensureEnc(); }, encIn() { encIn(); }, encOut() { encOut(); }, hubLog, hubLogStand,
     /** teleport inside the Encounters woods, local coords (src/zones/encounters/layout.js) */
     encGo(x, z, yaw = 0, pitch = 0) { ensureEnc(); if (realm !== 'encounters') setRealm('encounters'); player.teleport(new THREE.Vector3(900 + x, -300 + 4, z), yaw, pitch); },

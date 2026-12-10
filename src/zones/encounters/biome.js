@@ -8,7 +8,7 @@ import { sweepGeometry, blobGeometry, ensureAttrs } from '../../geometry/sweep.j
 import { organicMaterial, getTextures } from '../../materials/library.js';
 import { fbm3 } from '../../core/noise.js';
 import { V, mulberry, PAL, sstep } from './kit.js';
-import { EN, RB, boundR, hAt, POND, pondR, CREEK, CREEK_W, creekDist, features, STUMP, GROTTO, KING, MEADOW, OUTCROP } from './layout.js';
+import { EN, RB, walkableGround, trailDistance, hAt, POND, pondR, CREEK, CREEK_W, creekDist, features, STUMP, GROTTO, KING, MEADOW, OUTCROP } from './layout.js';
 
 const canon = (g) => { ensureAttrs(g); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aSway', 'aPhase', 'color'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); if (!g.index) { const n = g.attributes.position.count; g.setIndex([...Array(n).keys()]); } return g; };
 const tint = (g, fn) => { const p = g.attributes.position, n = p.count, c = new Float32Array(n * 3), col = new THREE.Color(), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); fn(v, col); c.set([col.r, col.g, col.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
@@ -18,7 +18,7 @@ export function buildBiome({ root, quality, collision }) {
   const D = quality.detail, mobile = !!quality.mobile, T = getTextures(), rng = mulberry(9);
   const F = features(D);
   const out = { F, meshes: {} };
-  const ground = (x, z) => { const lx = x - EN.x, lz = z - EN.z, a = Math.atan2(lz, lx); if (Math.hypot(lx, lz) > boundR(a)) return null; const h = hAt(lx, lz); if (h < POND.level - 0.12) return null; return EN.y + h; };
+  const ground = (x, z) => { const lx = x - EN.x, lz = z - EN.z; if (!walkableGround(lx, lz)) return null; const h = hAt(lx, lz); if (h < POND.level - 0.12) return null; return EN.y + h; };
   collision.addGround(ground); out.ground = ground;
 
   // ------------------------------------------------------------------ terrain (vertex-coloured litter, grass, mud, stone)
@@ -27,6 +27,7 @@ export function buildBiome({ root, quality, collision }) {
   { const p = tg.attributes.position, uv = tg.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, hAt(x, z)); uv.setXY(i, x / 4, z / 4); } }
   tg.computeVertexNormals();
   const cLit = new THREE.Color(0x6a4430), cLit2 = new THREE.Color(0x8a5a32), cGrass = new THREE.Color(0x6e7a3a), cMud = new THREE.Color(0x3a2a24), cStone = new THREE.Color(0xa89a80), cPlum = new THREE.Color(0x4a2438);
+  const cPath = new THREE.Color(0x9b7652);
   tint(tg, (v, c) => {
     const n = fbm3(v.x * 0.09, 0.2, v.z * 0.09, 3), m = fbm3(v.x * 0.5, 3.1, v.z * 0.5, 2);
     c.copy(cLit).lerp(cLit2, sstep(m, -0.2, 0.5));
@@ -37,6 +38,7 @@ export function buildBiome({ root, quality, collision }) {
     c.lerp(cMud, sstep(creekDist(v.x, v.z).d, CREEK_W * 1.6, CREEK_W * 0.6) * 0.8);
     c.lerp(cStone, sstep(Math.hypot(v.x - OUTCROP.x, v.z - OUTCROP.z), 9, 4) * 0.7);
     c.lerp(cPlum, 0.18 * sstep(n, -0.1, -0.5));
+    c.lerp(cPath, 0.8 * sstep(trailDistance(v.x, v.z) + m * 0.35, 1.6, 0.35));
   });
   canon(tg);
   const terrainMat = organicMaterial({ color: 0xffffff, color2: 0x3a2620, veinColor: 0xff7aa8, veinAmount: 0.1, veinScale: 0.35, breath: 0, roughness: 0.95, rim: 0.05, normalMap: T.fleshNormal, normalScale: 1.1, colorScale: 0.02 });
@@ -162,7 +164,7 @@ export function buildBiome({ root, quality, collision }) {
   const wood = new THREE.Mesh(mergeGeometries(woodG), woodMat); wood.position.copy(EN); wood.castShadow = wood.receiveShadow = true; root.add(wood); out.meshes.wood = wood;
 
   // ------------------------------------------------------------------ ground cover: grass clumps, leaf litter, wildflowers, lily pads, cattails (instanced)
-  const placeOK = (x, z, pad = 0.4) => { const r = Math.hypot(x, z); if (r > boundR(Math.atan2(z, x)) * 0.98) return false; const h = hAt(x, z); if (h < POND.level + 0.02) return false; if (creekDist(x, z).d < CREEK_W * 0.6) return false; return true; };
+  const placeOK = (x, z, pad = 0.4) => { if (!walkableGround(x, z) || trailDistance(x, z) < pad + 0.55) return false; const h = hAt(x, z); if (h < POND.level + 0.02) return false; if (creekDist(x, z).d < CREEK_W * 0.6) return false; return true; };
   { // grass: a clump of curved blades
     const bl = [];
     for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, L = 0.35 + (k % 3) * 0.12; const c = new THREE.CatmullRomCurve3([V(Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03), V(Math.cos(a) * 0.08, L * 0.6, Math.sin(a) * 0.08), V(Math.cos(a) * 0.2, L, Math.sin(a) * 0.2)]); bl.push(tint(canon(sweepGeometry(c, { tubular: 4, radial: 3, radius: (t) => 0.018 * (1 - t) + 0.002 })), (v, cc) => cc.setHex(0x4a5a28).lerp(new THREE.Color(0xc8b060), THREE.MathUtils.clamp(v.y / 0.5, 0, 1)))); }
