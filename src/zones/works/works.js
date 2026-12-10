@@ -6,6 +6,7 @@
 // the chain). main.js toggles it as the realm 'works'; transitions.js brings you in through the
 // steel door in the Backrooms and down the spiral stair, and back up.
 import * as THREE from 'three';
+import { worksFieldGuide } from '../../naturalist/batch3Habitats.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { WORKS, WL } from './layout.js';
 import { buildFactory } from './factory.js';
@@ -22,6 +23,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export function buildWorks({ scene, renderer, post, quality, collision, audio, voice, lights, transitions, player, camera }) {
   const root = new THREE.Group(); root.name = 'works'; root.position.copy(WORKS); scene.add(root);
   const factory = buildFactory({ root, quality, collision, WORKS });
+  const specimens = worksFieldGuide(root);
   const flood = buildFlood({ root, quality });
   const hold = buildHold({ root, quality });
   const cast = buildCast(root);
@@ -135,7 +137,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, v
   // ------------------------------------------------------------- api
   const near = (pl, p, r) => Math.hypot(pl.x - p.x, pl.z - p.z) < r;
   const api = {
-    root, factory, flood, hold, cast, director, speech, wAudio, env,
+    root, specimens, factory, flood, hold, cast, director, speech, wAudio, env,
     arrival: { pos: W(WL.arrival), yaw: WL.arrivalYaw },
     door: W(WL.door), stair: WL.stair,
     setActive,

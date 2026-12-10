@@ -4,6 +4,7 @@
 // no sun and yellow fluorescent haze in the back) and the interactions. main.js toggles it as the
 // realm 'story'; transitions.js carries the player in from the stolen car in the hub and back out.
 import * as THREE from 'three';
+import { receptionFieldGuide } from '../naturalist/batch3Habitats.js';
 import { S, SL, FLOOR } from './layout.js';
 import { V } from './kit.js';
 import { storySky, storyEnvironment, SUN_DIR } from './sky.js';
@@ -24,6 +25,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
   const env = storyEnvironment(renderer);
 
   const exterior = buildExterior({ root, mats, quality, collision });
+  const specimens = receptionFieldGuide(root, exterior.trees);
   const reception = buildReception({ root, collision, quality });
   const back = buildBackrooms({ root, collision, quality });
   const speech = new SpeechLayer(root);
@@ -136,7 +138,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
 
   // ------------------------------------------------------------- api
   const api = {
-    root, sky, env, exterior, reception, back, dale, yk, speech, sAudio, state,
+    root, specimens, sky, env, exterior, reception, back, dale, yk, speech, sAudio, state,
     arrival: { pos: W(SL.arrival), yaw: SL.arrivalYaw },
     emptySpot: W(SL.emptySpot), lectern: W(SL.lectern),
     setActive,

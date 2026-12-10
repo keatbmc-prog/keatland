@@ -22,6 +22,9 @@
     #enter .t { font-family: 'Rubik Wet Paint', serif; font-size: clamp(48px, 9vw, 120px); letter-spacing: .04em; color: #d9c98f; opacity: .82; text-shadow: 0 0 40px rgba(255,170,90,.25); }
     #enter .s { margin-top: 10px; font-family: 'Special Elite', monospace; font-size: 14px; letter-spacing: .3em; text-transform: lowercase; opacity: .5; text-align: center; }
     #enter .k { margin-top: 26px; font-family: 'Special Elite', monospace; font-size: 12px; letter-spacing: .14em; opacity: .32; text-align: center; line-height: 1.9; }
+    #startup-quote { max-width: min(36rem, 85vw); margin: 12px auto 0; color: #e2d7bf; text-align: center; text-wrap: pretty; font: clamp(15px, 3.6vw, 23px)/1.45 Georgia, serif; }
+    #enter:not(.loading) #startup-quote { display: none; }
+    #enter.loading:has(#startup-quote:not([hidden])) .s { display: none; }
     #enter.loading .s::after { content: ' \2026'; }
     /* the cemetery arrival: no title, and nothing written stays over the scene once you are in */
     #enter.quiet .t { display: none; }
@@ -47,9 +50,11 @@
     <div>
       <div class="t">Keatland</div>
       <div class="s" id="enter-status">it is growing</div>
+      <blockquote id="startup-quote" hidden></blockquote>
       <div class="k">mouse to look &middot; W A S D to walk &middot; shift to run &middot; E to touch things<br/>headphones help</div>
     </div>
   </div>
+  <script type="module" src="./src/ui/startupQuotes.js"></script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

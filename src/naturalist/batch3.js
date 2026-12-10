@@ -1,0 +1,24 @@
+import { fieldGuideBatch } from './fieldGuideBatch.js';
+
+const records = [
+  { key: 'orange-pin-caps', page: 2, label: 'Small orange mushrooms', note: 'Little orange caps rise on slender cream stems. The guide suggests a Conocybe-like mushroom; the identification is open.', form: 'pins', colors: [0xee9e3b, 0xc99455, 0xe7cc9b], size: [0.095, 0.30], aim: [0, 0.27, 0] },
+  { key: 'large-white-cap', page: 3, label: 'Large white mushroom', note: 'A broad white dome shades a thick pale stalk. The photo leaves the genus open.', form: 'flat', colors: [0xe8dfd3, 0xbfaaa0, 0xddccb5], size: [0.29, 0.33], aim: [0, 0.38, 0] },
+  { key: 'stump-ruffles', page: 4, label: 'Dark ruffles on a stump', note: 'Overlapping charcoal shelves with pale margins climb decayed wood. The guide notes a possible polypore.', form: 'ruffle-shelves', colors: [0x35333b, 0xb2aaa0], aim: [0.01, 0.17, 0.27], reach: 1.48 },
+  { key: 'small-pink-gill', page: 5, label: 'Small pinkish gilled mushroom', note: 'A pale cap shelters muted rose-colored gills above a narrow stem. The guide suggests a rose-gill type.', form: 'bell', colors: [0xd5b5a6, 0xb67d7d, 0xc3a690], size: [0.12, 0.22], aim: [0.01, 0.23, 0], reach: 1.08 },
+  { key: 'white-amanita', page: 6, label: 'White Amanita-like mushroom', note: 'A nearly flat white cap sits over a tall pale stem. The guide suggests an Amanita, with the species uncertain.', form: 'veil', colors: [0xe8e8df, 0xd1cbb8, 0xe2deca], size: [0.24, 0.42], aim: [0, 0.44, 0] },
+  { key: 'pale-fungal-growth', page: 7, label: 'Unusual pale fungal growth', note: 'Uneven pale lobes rise from the litter. The guide raises the possibility of a parasitized fungus; the cause is unclear.', form: 'pale-growth', aim: [0.01, 0.17, 0], reach: 1.28 },
+  { key: 'charcoal-rosette', page: 8, label: 'Charcoal ruffled rosette', note: 'Low, overlapping dark folds form a rosette with fine pale edges. The identification is open.', form: 'ruffle-rosette', colors: [0x3a3b44, 0xacadb0], aim: [0, 0.18, 0], reach: 1.25 },
+  { key: 'yellow-amanita', page: 10, label: 'Yellow Amanita-like mushroom', note: 'A bright yellow cap has small pale flecks over a cream stem. The guide suggests a yellow Amanita.', form: 'veil', flecks: true, colors: [0xf1cf39, 0xe4dba8, 0xe2d6a2], size: [0.25, 0.25], aim: [0, 0.28, 0] },
+  { key: 'orange-bracket', page: 11, label: 'Bright orange bracket', note: 'A vivid orange shelf projects from weathered wood. The guide suggests a Pycnoporus type.', form: 'bracket', colors: [0xf14513, 0xd06726], aim: [0, 0.11, 0.27], reach: 1.35 },
+  { key: 'dayflower', page: 12, plant: true, label: 'Dayflower', note: 'Two bright blue petals open above narrow leaves on a low, trailing stem. The guide suggests Commelina.', form: 'dayflower', aim: [0.02, 0.22, 0], reach: 1.28 },
+  { key: 'prickly-pear', page: 13, plant: true, label: 'Flowering prickly pear', note: 'A yellow cup opens above flattened green pads. The guide suggests Opuntia.', form: 'prickly-pear', aim: [0.06, 0.57, 0] },
+  { key: 'brown-gilled', page: 14, label: 'Large brown-gilled mushroom', note: 'Broad pale caps expose chocolate-colored gills. The guide suggests Agaricus.', form: 'flat', colors: [0xcec1af, 0x60433d, 0xbea386], size: [0.33, 0.22], aim: [0, 0.24, 0] },
+  { key: 'orange-red-bolete', page: 15, label: 'Orange-red bolete', note: 'An orange-red cap and pore surface sit above a stout yellow stalk with rusty streaks. The identification is open.', form: 'bolete', colors: [0xd76d3c, 0xbc4e25, 0xd9b657], size: [0.24, 0.35], aim: [0, 0.39, 0] },
+  { key: 'orange-milky', page: 16, label: 'Orange milkcap-like mushroom', note: 'Orange gills and an orange stem sit under a wide, shallowly depressed cap. The guide suggests a Lactarius type.', form: 'funnel', colors: [0xcf6d35, 0xe4924c, 0xba612b], size: [0.24, 0.31], aim: [0, 0.33, 0] },
+  { key: 'coneflower', page: 17, plant: true, label: 'Coneflower', note: 'Drooping pale rays surround a raised warm-brown cone. The guide suggests Echinacea.', form: 'coneflower', aim: [0, 0.76, 0] },
+  { key: 'purple-orange-pair', page: 18, label: 'Purple and orange mushrooms', note: 'The photo shows two mushrooms together, one with a broad purple cap and one with a smaller orange cap. Their identifications are open.', form: 'paired', colors: [0x916788, 0xdcc2a4, 0xc5aa82], size: [0.21, 0.29], aim: [0.10, 0.32, 0] },
+  { key: 'red-wild-plums', page: 19, plant: true, label: 'Small red wild plums', note: 'Small round fruits range from gold to dusky red. The guide suggests sand plum or Mexican plum.', form: 'plum', aim: [0.06, 1.12, 0] },
+  { key: 'candlesnuff', page: 20, label: 'Candlesnuff-like fungi', note: 'Thin dark clubs rise from a scrap of wood, each with a pale tip. The guide suggests Xylaria.', form: 'candlesnuff', aim: [0, 0.10, 0], reach: 1.12 },
+];
+
+export const { entries: BATCH3, place: placeBatch3Specimen } = fieldGuideBatch('field3-', 'field-guide-3', records);

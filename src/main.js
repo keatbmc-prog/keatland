@@ -53,6 +53,8 @@ import { FieldNotes, JOURNAL } from './naturalist/fieldNotes.js';
 import { Inventory } from './naturalist/inventory.js';
 import { FUNGI, placeFungus } from './naturalist/fungi.js';
 import { BATCH2 } from './naturalist/batch2.js';
+import { BATCH3 } from './naturalist/batch3.js';
+import { hubFieldGuide } from './naturalist/batch3Habitats.js';
 import { specimenAction } from './naturalist/specimens.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 import { createFun } from './fun/index.js';
@@ -103,8 +105,7 @@ async function boot() {
     pm.dispose();
   }
 
-  status.textContent = 'it is growing';
-  await new Promise((r) => setTimeout(r, 30));
+  await new Promise((r) => setTimeout(r, 0));
 
   const mats = makeMaterials();
   const collision = new CollisionWorld();
@@ -131,7 +132,6 @@ async function boot() {
   collision.addGround(hubFloor);
   const cavernHolder = new THREE.Group(); cavernHolder.name = 'cavern-holder'; scene.add(cavernHolder);
   const cavern = cavernBuilder({ parent: cavernHolder, quality, collision });
-  status.textContent = 'it is breathing';
   await new Promise((r) => setTimeout(r, 0));
   const below = buildBelow({ scene, mats, quality, collision });
   const heart = new Heart(scene, quality);
@@ -145,7 +145,6 @@ async function boot() {
   collision.addDynamic(() => flock.obstacles);
 
   // --- the Instagram portal: a self-twisting photo cube in the hub, a gallery inside it
-  status.textContent = 'it is remembering';
   const photos = await loadPhotos('./gallery/', quality.mobile ? { maxEdge: 320, atlasCell: 128 } : { maxEdge: 512, atlasCell: 256 }); // phones: smaller textures (GPU memory)
   const photoCube = new PhotoCube(photos, { size: 0.9, gap: 0.05, seed: 7 });
   const shrine = buildCubeShrine({ scene, mats, collision, cube: photoCube });
@@ -165,7 +164,7 @@ async function boot() {
   scene.add(hubFungi);
   const hubBolete = hubLogStand.clone().add(new THREE.Vector3(-0.8, 0, -1.95));
   hubBolete.y = hubFloor(hubBolete.x, hubBolete.z) ?? hubLogStand.y;
-  const hubSpecimens = [placeFungus(hubFungi, 0, hubBolete, { scale: 0.78 })];
+  const hubSpecimens = [placeFungus(hubFungi, 0, hubBolete, { scale: 0.78 }), ...hubFieldGuide(hubFungi, hubFloor)];
   let encManifest = null; const encManifestP = fetch('./encounters/manifest.json').then((r) => r.json()).then((m) => (encManifest = m)).catch((e) => { console.warn('encounters manifest', e); return null; });
   const hubRealm = scene.children.filter((o) => !o.isLight && o !== sky);
   // --- the cemetery, where you arrive (dropped once you are underground)
@@ -191,7 +190,7 @@ async function boot() {
     return enc;
   };
   let realm = cemetery ? 'cemetery' : 'hub';
-  if (!lazy) { ensureGallery(); status.textContent = 'it is overgrowing'; await new Promise((r) => setTimeout(r, 0)); ensureJungle(); }
+  if (!lazy) { ensureGallery(); await new Promise((r) => setTimeout(r, 0)); ensureJungle(); }
   const hubBg = scene.background, hubFog = scene.fog.color.clone();
   const jungleBg = new THREE.Color(0x020503), jungleFog = new THREE.Color(0x0a160c);
   const moonHome = moon.position.clone();
@@ -305,8 +304,8 @@ async function boot() {
     return story;
   };
   registerSlot('story:car', entrance.car);
-  if (!lazy) { status.textContent = 'it is parking'; await new Promise((r) => setTimeout(r, 0)); ensureStory(); }
-  await encManifestP; if (!lazy) { status.textContent = 'it is crawling'; await new Promise((r) => setTimeout(r, 0)); ensureEnc(); }
+  if (!lazy) { await new Promise((r) => setTimeout(r, 0)); ensureStory(); }
+  await encManifestP; if (!lazy) { await new Promise((r) => setTimeout(r, 0)); ensureEnc(); }
   loadManifest('./').then(() => applyOverrides('./'));
 
   heart.onBeat = () => audio.heartbeat(0.7 + heart.excite);
@@ -349,16 +348,16 @@ async function boot() {
     const p = player.position;
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
-    if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', touchStyle: 'slap', run: portalOut } : null; }
-    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
     if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', touchStyle: 'poke', run: depart };
-    if (notes.has(JOURNAL)) {
+    if (notes.has(JOURNAL) && !(realm === 'works' && works.director.gate === 'pull')) {
       const specimens = specimensHere();
       if (specimens.length) {
         const observation = specimenAction(specimens, camera, collision, (entry) => inventory.show('specimen', entry));
         if (observation) return observation;
       }
     }
+    if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', touchStyle: 'slap', run: portalOut } : null; }
+    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
     if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'encounters') return enc.action(player);
     if (realm === 'works') { const h = works.hint(player); return h ? { label: h, touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
@@ -408,7 +407,6 @@ async function boot() {
   };
   canvas.addEventListener('mousedown', () => {
     if (!player.locked || transitions.busy) return;
-    if (aimed) { if (fp.busyReaching) return; fp.reach('open', 'poke'); actionsFired++; openPost(aimed); return; }
     player.onInteract(); // a click is the same as E
   });
 
@@ -453,6 +451,9 @@ async function boot() {
     if (realm === 'encounters') return enc.specimens;
     if (realm === 'hub') return hubSpecimens;
     if (realm === 'jungle') return jungle.specimens;
+    if (realm === 'gallery') return gallery.specimens;
+    if (realm === 'story') return story.specimens;
+    if (realm === 'works') return works.specimens;
     return [];
   };
   const inventory = new Inventory({
@@ -472,7 +473,7 @@ async function boot() {
       if (relock) canvas.requestPointerLock?.()?.catch?.(() => {});
     },
   });
-  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2];
+  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2, ...BATCH3];
 
   const enter = () => {
     audio.start(); // inside the gesture: unlocks audio on iOS
@@ -797,4 +798,8 @@ async function boot() {
   };
 }
 
-boot().catch((e) => { console.error(e); status.textContent = 'something in the dark went wrong'; });
+boot().catch((e) => {
+  console.error(e);
+  status.textContent = 'something in the dark went wrong';
+  enterEl.classList.remove('loading');
+});

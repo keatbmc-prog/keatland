@@ -8,6 +8,7 @@
 // Per-piece trimmings (mats, washes, light cones, lamp glows) are merged into a handful of meshes,
 // so a wider room costs one draw call per photo and not five.
 import * as THREE from 'three';
+import { galleryFieldGuide } from '../naturalist/batch3Habitats.js';
 import { sweepGeometry, blobGeometry } from '../geometry/sweep.js';
 import { merge, tendrilTree, vertebraGeometry, vertebraeAlong } from '../geometry/generators.js';
 import { organicMaterial, getTextures, U } from '../materials/library.js';
@@ -269,11 +270,12 @@ export function buildGallery({ scene, mats, quality, collision, photos }) {
   const cold = new THREE.PointLight(0x7fd6c8, 6, R * 1.6, 1.8); cold.position.copy(G).add(V(0, 0.6, 0)); root.add(cold);
   const domeGlow = glowSprite(0xffb070, 5, 0.25); domeGlow.position.copy(warm.position); root.add(domeGlow);
 
+  const specimens = galleryFieldGuide(root, G, R);
   const arrival = { pos: G.clone().add(V(0, 0, 4.2)), yaw: 0 };
   const ray = new THREE.Raycaster(); ray.far = 6.5;
   let hover = null;
   return {
-    root, frames, exitCube, radius: R, arrival,
+    root, frames, exitCube, radius: R, arrival, specimens,
     update(dt, t) { updaters.forEach((f) => f(dt, t)); },
     /** The framed piece in the middle of the view (within reach), or null. */
     /** the photo under a screen point (normalised device coords), for taps on touch screens */

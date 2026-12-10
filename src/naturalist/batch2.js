@@ -1,6 +1,4 @@
-import { V } from '../zones/encounters/kit.js';
-import { fieldModel } from './fieldModels.js';
-import { placeSpecimen } from './specimens.js';
+import { fieldGuideBatch } from './fieldGuideBatch.js';
 
 const records = [
   { key: 'blazing-star', page: 2, plant: true, label: 'Blazing star', note: 'Purple florets crowd narrow spikes above grasslike leaves. The guide suggests Liatris.', form: 'spike', aim: [0, 0.70, 0] },
@@ -24,19 +22,4 @@ const records = [
   { key: 'orange-lacquered', page: 21, label: 'Orange cap with a pale rim', note: 'The rounded orange cap has a light margin and a curved stalk. The guide suggests Ganoderma, though the growth surface is unclear in the photo.', form: 'lacquered', colors: [0xd47528, 0xeac98a, 0xa0502b], size: [0.21, 0.18], aim: [0, 0.24, 0.08] },
 ];
 
-export const BATCH2 = records.map((record) => ({
-  ...record,
-  id: 'field2-' + record.key,
-  category: record.plant ? 'plant' : 'mushroom',
-  photo: 'field-guide-2/' + record.key + '.jpg',
-  place: 'North Texas',
-  provisional: true,
-}));
-const byKey = new Map(BATCH2.map((entry) => [entry.key, entry]));
-const models = new Map();
-
-export function placeFieldGuideSpecimen(parent, key, position, options) {
-  const entry = byKey.get(key);
-  if (!models.has(key)) models.set(key, fieldModel(entry));
-  return placeSpecimen(parent, entry, models.get(key), position, V(...entry.aim), entry.reach ?? 1.55, options);
-}
+export const { entries: BATCH2, place: placeFieldGuideSpecimen } = fieldGuideBatch('field2-', 'field-guide-2', records);

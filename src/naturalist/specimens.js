@@ -6,12 +6,14 @@ const material = critterMaterial({ rim: 0xe7c9ad, rimK: 0.14, roughness: 0.79 })
 export function placeSpecimen(parent, entry, geometry, position, offset, reach, { yaw = 0, scale = 1 } = {}) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = entry.id;
+  mesh.userData.noWarp = true; // The marked inspection point stays aligned with the specimen.
   mesh.position.copy(position);
   mesh.rotation.y = yaw;
   mesh.scale.setScalar(scale);
   mesh.visible = false;
   parent.add(mesh);
-  const target = offset.clone().multiplyScalar(scale).applyAxisAngle(V(0, 1, 0), yaw).add(position);
+  const target = parent.localToWorld(offset.clone().multiplyScalar(scale)
+    .applyAxisAngle(V(0, 1, 0), yaw).add(position));
   return { mesh, entry, target, reach };
 }
 
