@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildLeafPortal } from '../leafPortal.js';
 import { organicMaterial, getTextures } from '../../materials/library.js';
 import { placeFungus } from '../../naturalist/fungi.js';
+import { vergePoint } from './trailSurface.js';
 import { EN, DEPARTURE, STUMP, hAt } from './layout.js';
 import { critterMaterial, V, part, mergeParts, ell, cap, mulberry } from './kit.js';
 
@@ -63,21 +64,40 @@ export function buildDeparture({ root, ground, collision, quality, mats }) {
     collision.addObstacle({ x: branch.x + i, z: branch.z - 0.43 - i * 0.14, r: 0.33, top: branch.y + 0.06 });
   }
 
-  const litter = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 5).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), quality.mobile ? 120 : 260);
+  const stonePatches = [[0.044, 1], [0.195, -1], [0.328, 1], [0.468, 1], [0.563, -1], [0.737, -1], [0.937, 1]];
+  const stonesPerPatch = 7;
+  const gravel = new THREE.IcosahedronGeometry(1, 0);
+  const stones = new THREE.InstancedMesh(gravel,
+    new THREE.MeshStandardMaterial({ roughness: 0.94, flatShading: true }), stonePatches.length * stonesPerPatch);
+  const leaf = new THREE.CircleGeometry(0.1, 5).rotateX(-Math.PI / 2);
+  const litter = new THREE.InstancedMesh(leaf,
+    new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), quality.mobile ? 150 : 300);
   const dummy = new THREE.Object3D(), color = new THREE.Color();
-  for (let i = 0; i < litter.count; i++) {
-    const t = random();
-    const p = DEPARTURE.getPointAt(t), d = DEPARTURE.getTangentAt(t);
-    const side = (random() < 0.5 ? -1 : 1) * (0.68 + 2.7 * random());
-    dummy.position.copy(woodlandPoint(p.x + d.z * side, p.z - d.x * side, 0.027));
+  let i = 0;
+  // Small clusters of exposed limestone sit where runoff has washed the edges of the tread.
+  for (const [t, side] of stonePatches) {
+    for (let j = 0; j < stonesPerPatch; j++) {
+      const p = vergePoint(t + (random() - 0.5) * 0.055, side * (1.30 + random() * 1.05));
+      const size = 0.055 + 0.19 * random() ** 2;
+      dummy.position.copy(woodlandPoint(p.x, p.z, 0.015));
+      dummy.rotation.set((random() - 0.5) * 0.5, random() * Math.PI * 2, 0);
+      dummy.scale.set(size * 1.5, size * 0.57, size);
+      dummy.updateMatrix();
+      stones.setMatrixAt(i, dummy.matrix);
+      stones.setColorAt(i++, color.setHSL(0.087 + 0.03 * random(), 0.15 + 0.13 * random(), 0.24 + 0.19 * random()));
+    }
+  }
+  for (let j = 0; j < litter.count; j++) {
+    const side = (random() < 0.5 ? -1 : 1) * (1.32 + 1.8 * random() ** 2);
+    const p = vergePoint(random(), side);
+    dummy.position.copy(woodlandPoint(p.x, p.z, 0.027));
     dummy.rotation.set((random() - 0.5) * 0.25, random() * Math.PI * 2, 0);
     dummy.scale.set(1.4 * random() + 0.4, 1, random() + 0.3);
     dummy.updateMatrix();
-    litter.setMatrixAt(i, dummy.matrix);
-    litter.setColorAt(i, color.setHSL(0.055 + 0.085 * random(), 0.31, 0.16 + 0.27 * random()));
+    litter.setMatrixAt(j, dummy.matrix);
+    litter.setColorAt(j, color.setHSL(0.055 + 0.085 * random(), 0.31, 0.16 + 0.27 * random()));
   }
-  root.add(litter);
+  root.add(stones, litter);
 
   const end = DEPARTURE.getPoint(1);
   const towardPath = DEPARTURE.getTangent(1).negate();

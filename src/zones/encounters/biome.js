@@ -8,6 +8,7 @@ import { sweepGeometry, blobGeometry, ensureAttrs } from '../../geometry/sweep.j
 import { organicMaterial, getTextures } from '../../materials/library.js';
 import { fbm3 } from '../../core/noise.js';
 import { V, mulberry, PAL, sstep } from './kit.js';
+import { shadeTrail, trailWear, VERGE_PATCHES, vergePoint } from './trailSurface.js';
 import { EN, RB, walkableGround, trailDistance, hAt, POND, pondR, CREEK, CREEK_W, creekDist, features, STUMP, GROTTO, KING, MEADOW, OUTCROP } from './layout.js';
 
 const canon = (g) => { ensureAttrs(g); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aSway', 'aPhase', 'color'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); if (!g.index) { const n = g.attributes.position.count; g.setIndex([...Array(n).keys()]); } return g; };
@@ -27,7 +28,6 @@ export function buildBiome({ root, quality, collision }) {
   { const p = tg.attributes.position, uv = tg.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, hAt(x, z)); uv.setXY(i, x / 4, z / 4); } }
   tg.computeVertexNormals();
   const cLit = new THREE.Color(0x6a4430), cLit2 = new THREE.Color(0x8a5a32), cGrass = new THREE.Color(0x6e7a3a), cMud = new THREE.Color(0x3a2a24), cStone = new THREE.Color(0xa89a80), cPlum = new THREE.Color(0x4a2438);
-  const cPath = new THREE.Color(0x9b7652);
   tint(tg, (v, c) => {
     const n = fbm3(v.x * 0.09, 0.2, v.z * 0.09, 3), m = fbm3(v.x * 0.5, 3.1, v.z * 0.5, 2);
     c.copy(cLit).lerp(cLit2, sstep(m, -0.2, 0.5));
@@ -38,11 +38,11 @@ export function buildBiome({ root, quality, collision }) {
     c.lerp(cMud, sstep(creekDist(v.x, v.z).d, CREEK_W * 1.6, CREEK_W * 0.6) * 0.8);
     c.lerp(cStone, sstep(Math.hypot(v.x - OUTCROP.x, v.z - OUTCROP.z), 9, 4) * 0.7);
     c.lerp(cPlum, 0.18 * sstep(n, -0.1, -0.5));
-    c.lerp(cPath, 0.8 * sstep(trailDistance(v.x, v.z) + m * 0.35, 1.6, 0.35));
   });
   canon(tg);
   const terrainMat = organicMaterial({ color: 0xffffff, color2: 0x3a2620, veinColor: 0xff7aa8, veinAmount: 0.1, veinScale: 0.35, breath: 0, roughness: 0.95, rim: 0.05, normalMap: T.fleshNormal, normalScale: 1.1, colorScale: 0.02 });
   terrainMat.vertexColors = true;
+  shadeTrail(terrainMat, mobile);
   const terrain = new THREE.Mesh(tg, terrainMat); terrain.position.copy(EN); terrain.receiveShadow = true; root.add(terrain); out.meshes.terrain = terrain;
 
   // ------------------------------------------------------------------ water: the farm pond and the creek
@@ -170,8 +170,37 @@ export function buildBiome({ root, quality, collision }) {
     for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, L = 0.35 + (k % 3) * 0.12; const c = new THREE.CatmullRomCurve3([V(Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03), V(Math.cos(a) * 0.08, L * 0.6, Math.sin(a) * 0.08), V(Math.cos(a) * 0.2, L, Math.sin(a) * 0.2)]); bl.push(tint(canon(sweepGeometry(c, { tubular: 4, radial: 3, radius: (t) => 0.018 * (1 - t) + 0.002 })), (v, cc) => cc.setHex(0x4a5a28).lerp(new THREE.Color(0xc8b060), THREE.MathUtils.clamp(v.y / 0.5, 0, 1)))); }
     const gGeo = mergeGeometries(bl); const n = Math.round((mobile ? 700 : 2400) * Math.max(0.5, D));
     const gMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-    const grass = new THREE.InstancedMesh(gGeo, gMat, n); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); let k = 0;
-    for (let t = 0; k < n && t < n * 6; t++) { let x, z; if (rng() < 0.55) { const a = rng() * 6.28, r = Math.sqrt(rng()) * 15; x = MEADOW.x + Math.cos(a) * r; z = MEADOW.z + Math.sin(a) * r * 0.9; } else { x = (rng() - 0.5) * RB * 2; z = (rng() - 0.5) * RB * 2; } if (!placeOK(x, z)) continue; const sc = 0.7 + rng() * 0.9; q.setFromEuler(new THREE.Euler(0, rng() * 6.28, 0)); s.set(sc, sc * (0.8 + rng() * 0.6), sc); m.compose(V(EN.x + x, EN.y + hAt(x, z) - 0.02, EN.z + z), q, s); grass.setMatrixAt(k++, m); }
+    const vergeCount = VERGE_PATCHES.reduce((total, [, , count]) => total + count, 0);
+    const grass = new THREE.InstancedMesh(gGeo, gMat, n + vergeCount);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    let k = 0;
+    for (let t = 0; k < n && t < n * 6; t++) {
+      let x, z;
+      if (rng() < 0.55) {
+        const a = rng() * 6.28, r = Math.sqrt(rng()) * 15;
+        x = MEADOW.x + Math.cos(a) * r; z = MEADOW.z + Math.sin(a) * r * 0.9;
+      } else {
+        x = (rng() - 0.5) * RB * 2; z = (rng() - 0.5) * RB * 2;
+      }
+      if (!placeOK(x, z)) continue;
+      const sc = 0.7 + rng() * 0.9, wear = trailWear(x, z);
+      q.setFromEuler(new THREE.Euler(0, rng() * 6.28, 0));
+      s.set(sc, sc * (0.8 + rng() * 0.6), sc).multiplyScalar(1 - wear * 0.96);
+      m.compose(V(EN.x + x, EN.y + hAt(x, z) - 0.02, EN.z + z), q, s);
+      grass.setMatrixAt(k++, m);
+    }
+
+    const vergeRandom = mulberry(142);
+    for (const [t, side, count] of VERGE_PATCHES) {
+      for (let i = 0; i < count; i++) {
+        const p = vergePoint(t + (vergeRandom() - 0.5) * 0.042, side * (1.58 + vergeRandom() * 1.08));
+        const spread = 0.75 + vergeRandom() * 1.15, height = 0.48 + vergeRandom() * 0.59;
+        q.setFromEuler(new THREE.Euler(0, vergeRandom() * 6.28, 0));
+        s.set(spread, height, spread);
+        m.compose(W(p.x, hAt(p.x, p.z) - 0.035, p.z), q, s);
+        grass.setMatrixAt(k++, m);
+      }
+    }
     grass.count = k; grass.computeBoundingSphere(); grass.receiveShadow = true; root.add(grass);
   }
   { // leaf litter: oak and juniper debris, rust / amber / plum
