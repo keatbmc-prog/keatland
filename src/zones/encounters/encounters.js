@@ -1,7 +1,7 @@
 // The Encounters woods: Keaten's photographed critters (and a few placeholders) living where they were
 // found - frogs at the pond edge, snakes in the leaf litter, spiders in their webs, a toad king on his
 // stone - in dusky central-Texas woods reached by crawling through the mossy log in the hub. Touch a
-// critter and its photo rises out of it in a dewdrop; the field journal on the stump keeps count.
+// critter and its photo rises out of it in a dewdrop; the field journal keeps the observations.
 // Data: public/encounters/manifest.json (one entry per encounter; see README for adding photos).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,14 +11,14 @@ import { buildBiome } from './biome.js';
 import { buildMossLog } from './mossLog.js';
 import { critterGeometry, touchStyleFor, decorMushrooms } from './critters.js';
 import { Reveal } from './reveal.js';
-import { Journal } from './journal.js';
+import { BACKPACK, JOURNAL } from '../../naturalist/fieldNotes.js';
+import { buildBackpack, buildDeparture } from './departure.js';
 import { EncountersAudio } from './encAudio.js';
 
-const STORE = 'keatland.encounters.found.v1';
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const up = V(0, 1, 0);
 
-export function buildEncounters({ scene, quality, collision, audio, renderer, post, lights, camera, manifest, base = './encounters/' }) {
+export function buildEncounters({ scene, quality, collision, audio, renderer, post, lights, camera, manifest, mats, notes, base = './encounters/' }) {
   const mobile = !!quality.mobile, root = new THREE.Group(); root.name = 'encounters'; root.visible = false; scene.add(root);
   const B = buildBiome({ root, quality, collision });
   const F = B.F;
@@ -31,6 +31,9 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
   // ------------------------------------------------------------------ the way back: the twin log by the arrival
   const exitLog = buildMossLog({ parent: root, base: toW(V(ARRIVAL.x, gy(ARRIVAL.x, ARRIVAL.z + 1.6), ARRIVAL.z + 1.6)), facing: Math.PI, ground: B.ground, collision, seed: 11, detail: quality.detail });
   const arrival = toW(V(ARRIVAL.x, gy(ARRIVAL.x, ARRIVAL.z - 0.4), ARRIVAL.z - 0.4));
+
+  const departure = buildDeparture({ root, ground: B.ground, collision, quality, mats });
+  const backpack = buildBackpack(root);
 
   // the field journal, closed, on the stump
   const stumpBook = new THREE.Mesh(mergeParts([part(ell(V(0, 0.03, 0), 0.17, 1.0, 0.18, 1.3, { seg: 14 }), 0x5a2438), part(ell(V(0.01, 0.034, 0), 0.155, 0.98, 0.17, 1.26, { seg: 14 }), 0xe8dcc0), part(ell(V(0, 0.07, 0), 0.165, 1.0, 0.06, 1.28, { seg: 14 }), 0x5a2438), part(ell(V(0.05, 0.085, 0.1), 0.02, 1, 0.3, 2.2), 0xffb050)]), critterMaterial({ rim: 0xffb050, rimK: 0.5 }));
@@ -116,7 +119,7 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
   const baseMat = critterMaterial({ rim: 0xff7aa8, rimK: 0.32, roughness: 0.55 });
   const entries = manifest.entries;
   const crits = [];
-  let found = new Set(); try { found = new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch (e) { /* private mode */ }
+  const found = notes.found;
   for (const e of entries) {
     if (e.behavior === 'puppy' || e.behavior === 'hide') continue; // Little Bit and Keaten have their own logic
     const { geo, look } = critterGeometry(e, hash(e.id));
@@ -158,15 +161,13 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
 
   // ------------------------------------------------------------------ reveal, journal, sound
   const reveal = new Reveal({ root, mobile });
-  const journal = new Journal({ camera, entries, mobile }); journal.setFound(found);
   const eAudio = new EncountersAudio(audio);
   const rattler = crits.find((c) => c.e.kind === 'rattlesnake');
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify([...found])); } catch (e) { /* ignore */ } };
-  let revealFrom = null, journalAt = null, lastReveal = null;
+  let revealFrom = null;
   function doReveal(e, worldFrom, onDone) {
-    if (!found.has(e.id)) { found.add(e.id); save(); journal.setFound(found); }
+    notes.record(e.id);
     reveal.show(e, { from: worldFrom, camera, base, onPhoto: onDone });
-    revealFrom = camera.position.clone(); lastReveal = e.id;
+    revealFrom = camera.position.clone();
   }
 
   // ------------------------------------------------------------------ behaviour
@@ -279,6 +280,7 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
   function update(dt, t, player, cam, { busy = false } = {}) {
     if (!active) { eAudio.update(dt, { on: false }); return; }
     B.update(dt, t); B.sky.position.copy(cam.position); exitLog.update(dt, t);
+    departure.portal.update(dt, t);
     plLocal.copy(player.position).sub(EN);
     cullT -= dt; const doCull = cullT <= 0; if (doCull) cullT = 0.2;
     let gi = 0;
@@ -291,22 +293,30 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
     if (lb) { const d = Math.hypot(lb.pos.x - plLocal.x, lb.pos.z - plLocal.z); puppy(dt, t, plLocal, d); gOn[gi] = found.has(lb.e.id) ? 0 : 1; gPos.set([lb.pos.x + EN.x, lb.pos.y + EN.y + 0.75, lb.pos.z + EN.z], gi * 3); gi++; }
     if (kn) { keaten(dt, t, plLocal); gOn[gi] = 0; gi++; }
     gGeo.attributes.position.needsUpdate = true; gGeo.attributes.aOn.needsUpdate = true; gMat.uniforms.uTime.value = t;
-    // the reveal fades when you walk away (or after a while); the journal closes when you walk off
+    // the reveal fades when you walk away (or after a while)
     reveal.update(dt, t, cam);
     if (reveal.g.visible && !reveal.done && revealFrom && (cam.position.distanceTo(revealFrom) > 3.2 || reveal.life > 20)) reveal.hide();
-    if (journal.open && journalAt && player.position.distanceTo(journalAt) > 1.6) journal.toggle(false);
-    journal.update(dt, cam);
     eAudio.update(dt, { on: true, pond: toW(V(POND.x, POND.level + 0.3, POND.z)), rattle: rattler?.mesh.visible ? rattler.alarm : 0, rattleAt: rattler ? toW(rattler.pos) : null, birdsAt: B.oakPerches.slice(0, 4).map(toW) });
   }
 
   // what touching does here (main.js currentAction asks first)
   function action(player) {
     const p = player.position; const l = exitLog.local(p);
-    if (journal.open) return { label: 'close', touchStyle: 'poke', run: () => journal.toggle(false) };
     if (Math.abs(l.side) < 2.2 && l.along > -1 && l.along < 3.2) return { label: 'crawl back', touchStyle: 'slap', run: () => api.onExit?.() };
     const lp = V().copy(p).sub(EN); const fw = camera.getWorldDirection(fwd).setY(0).normalize();
-    if (Math.hypot(lp.x - B.stumpTop.x, lp.z - B.stumpTop.z) < 2.0) return { label: 'journal', touchStyle: 'poke', run: () => openJournal(player) };
     const front = (q, slack = 0.35) => { tmp.set(q.x - lp.x, 0, q.z - lp.z); const d = tmp.length(); return d < 0.9 || tmp.dot(fw) / d > slack; };
+    const pickup = (mesh, id, label) => {
+      const q = tmp.copy(mesh.position).sub(p).setY(0);
+      if (q.length() > 1.9 || q.dot(fw) < 0.54 * q.length()) return null;
+      return { label, touchStyle: 'poke', run: () => { notes.acquire(id); syncItems(); } };
+    };
+    if (!notes.has(BACKPACK)) {
+      const bag = pickup(backpack, BACKPACK, 'take backpack');
+      if (bag) return bag;
+    } else if (!notes.has(JOURNAL)) {
+      const book = pickup(stumpBook, JOURNAL, 'take journal');
+      if (book) return book;
+    }
     if (lb?.catchable && front(lb.pos, 0.2)) return { label: 'boop', touchStyle: 'poke', run: () => { lb.mode = 'caught'; lb.sitT = 3; doReveal(lb.e, lb.mesh.position.clone().add(V(0, 0.5, 0))); } };
     if (kn?.mesh.visible && kn.out > 0.5 && Math.hypot(kn.pos.x - lp.x, kn.pos.z - lp.z) < 2.8 && front(kn.pos)) return { label: 'slap', touchStyle: 'slap', run: () => { doReveal(kn.e, kn.mesh.position.clone().add(V(0, 1.5, 0))); kn.dur = Math.min(kn.dur, kn.show + 2.5); } };
     let best = null, bd = 1e9;
@@ -321,10 +331,11 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
     const c = best, label = c.style ?? 'touch';
     return { label, touchStyle: c.style, run: () => { doReveal(c.e, c.mesh.position.clone().add(V(0, Math.max(0.2, c.size * 0.6), 0))); c.alarm = 2.5; } };
   }
-  function openJournal(player) { journal.toggle(true); journalAt = player.position.clone(); }
-  let lastTap = 0;
-  function onTap() { const n = performance.now(); if (n - lastTap < 340) { journal.open ? journal.toggle(false) : (journal.toggle(true), journalAt = api._player?.position.clone()); lastTap = 0; } else lastTap = n; }
-  addEventListener('keydown', (ev) => { if (!active || ev.repeat || ev.code !== 'KeyJ') return; if (journal.open) journal.toggle(false); else { journal.toggle(true); journalAt = api._player?.position.clone() ?? null; } });
+  function syncItems() {
+    backpack.visible = !notes.has(BACKPACK);
+    stumpBook.visible = !notes.has(JOURNAL);
+    for (const specimen of departure.specimens) specimen.mesh.visible = notes.has(JOURNAL);
+  }
 
   // ------------------------------------------------------------------ realm switch: dusk light, haze, bloom
   const saved = {}; const fogCol = new THREE.Color(0x8a6878);
@@ -336,28 +347,30 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
       scene.fog.color.copy(fogCol);
     }
     if (on && !was) {
+      syncItems();
       Object.assign(saved, { exp: renderer.toneMappingExposure, bs: post.bloom?.strength, bt: post.bloom?.threshold, envI: scene.environmentIntensity });
       renderer.toneMappingExposure = 1.5; scene.environmentIntensity = 0.7;
       if (post.bloom) { post.bloom.strength = 0.35; post.bloom.threshold = 0.78; }
     } else if (!on && was) {
       renderer.toneMappingExposure = saved.exp; scene.environmentIntensity = saved.envI;
       if (post.bloom) { post.bloom.strength = saved.bs; post.bloom.threshold = saved.bt; }
-      journal.toggle(false); journal.update(1, camera); reveal.hide();
+      reveal.hide();
     }
   }
 
   const api = {
-    root, biome: B, exitLog, arrival, arrivalYaw: ARRIVAL.yaw, crits, reveal, journal, update, action, onTap, setActive,
+    root, biome: B, exitLog, departure, arrival, arrivalYaw: ARRIVAL.yaw, crits, reveal, update, action, setActive,
+    backpack, stumpBook,
     get fogDensity() { return -0.015; },
     get found() { return found; },
     /** walked into the exit log's mouth */
     throughExit(p) { const l = exitLog.local(p); return Math.abs(l.side) < 0.9 && l.along < 0.6 && l.along > -1.2; },
-    onExit: null, _player: null,
+    onExit: null,
     // test hooks
     critter(id) { return crits.find((c) => c.e.id === id) || (lb?.e.id === id ? lb : kn?.e.id === id ? kn : null); },
     littleBitSit() { if (lb) { lb.mode = 'sit'; lb.sitT = 30; } return lb; },
     keatenPeek() { if (kn) kn.next = kn.t; return kn; },
-    resetFound() { found.clear(); save(); journal.setFound(found); },
+    resetFound() { notes.resetFound(); },
     get littleBit() { return lb; }, get keaten() { return kn; },
   };
   return api;

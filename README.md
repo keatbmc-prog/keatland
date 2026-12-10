@@ -542,14 +542,18 @@ Small ones are scaled up so you can see them at arm's length.
 - **The rattlesnake** lies coiled by the outcrop and buzzes when you come within a few metres.
 - **Plants and mushrooms** are placeholders: food plants near the arrival, useful plants by the
   creek, medicinal plants by the oaks, plus four mushroom patches.
-- **The field journal** is on the stump by the arrival log (touch it), or press **J** (double-tap on
-  phones). Every encounter has a silhouette that fills in once you find it, plus a found/total count.
-  Progress is saved in localStorage.
-- **The way back**: walk into the arrival log's mouth or touch it ("crawl back").
+- **Backpack and observation journal** sit by the stump near the arrival log. Take the backpack,
+  then take the journal. Tap Backpack or press **I** to see what you carry. **J** opens the journal
+  directly. Both items and existing animal observations persist in the same browser.
+- **Departure trail** starts at the east edge of the meadow and loops around the end of the
+  pasture fence. Look closely at fungi to observe them, then record them with their reference
+  photos in the journal. With the journal in your backpack, fungi also become visible in the
+  hub and jungle. The identifications are provisional.
+- **Ways back**: follow the departure trail to the leaf arch or crawl back through the arrival log.
 
 ### Data and photos
 
-Everything comes from one manifest: `public/encounters/manifest.json`. There is one entry per
+The original encounters come from `public/encounters/manifest.json`. There is one entry per
 encounter, with id, category, kind, label, year, place, photo, habitat, behaviour and an optional
 note. Photos live in `public/encounters/photos/` (640 px) and `photos/m/` (360 px, phones), EXIF
 stripped. No GPS is published.
@@ -559,7 +563,7 @@ drop a JPEG named `<id>.jpg` into `public/encounters/photos/`, e.g. `photos/ratt
 optionally a smaller copy at `photos/m/rattlesnake.jpg`). An entry whose `photo` is null tries
 `photos/<id>.jpg` first, and shows the marked "photo to come" placeholder if that file is missing.
 You can also set `"photo": "rattlesnake.jpg"` and give it a real `label` / `year` / `note`, and
-set `"placeholder": false` so the journal drops its asterisk. Strip EXIF/GPS first (e.g.
+set `"placeholder": false`. Strip EXIF/GPS first (e.g.
 `exiftool -all= file.jpg`).
 
 Code: `src/zones/encounters/` contains these modules:
@@ -570,8 +574,13 @@ Code: `src/zones/encounters/` contains these modules:
 - `critters`: procedural body plans.
 - `encounters`: placement, behaviours, Little Bit, Keaten and actions.
 - `reveal`: the dewdrop.
-- `journal`.
+- `departure`: trail details, backpack, fungal habitats and return arch.
 - `encAudio`: crickets, frogs, birds and the rattle.
+
+Shared inventory, journal UI and fungal models live in `src/naturalist/`. Add carryable item IDs to
+the inventory catalog and use the field notes store for ownership. New field notes use stable
+observation IDs. The four fungal references live in `public/encounters/photos/fungi/` at their
+original resolution with EXIF removed.
 
 Test: `node tools/test-encounters.mjs [desktop|mobile|both] [--shots]`.
 
