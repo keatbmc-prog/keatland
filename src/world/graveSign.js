@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mulberry32, fbm3 } from '../core/noise.js';
 
 /** a canvas texture of hand-made lettering on weathered wood or stone; lines[0] is larger when there are 2+ lines */
-export function lettering(lines, { kind = 'wood', w = 512, h = 360, seed = 7, chiselled = false, plain = false, top = 0, band = 0 } = {}) {
+export function lettering(lines, { kind = 'wood', w = 512, h = 360, seed = 7, chiselled = false, plain = false, top = 0, band = 0, side = 0 } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), r = mulberry32(seed);
   // the board: grain (wood) or pitted lichen (stone), darker at the edges, rain streaks
   const img = x.createImageData(w, h);
@@ -31,14 +31,14 @@ export function lettering(lines, { kind = 'wood', w = 512, h = 360, seed = 7, ch
   const rows = []; const explicit = lines.some((t) => t.startsWith('|'));
   lines.forEach((t, i) => { if (t.startsWith('|')) { rows.push([t.slice(1).trim(), -1]); return; } if (!explicit && i > 0 && t.length > 13 && t.includes(' ')) { const ws = t.split(' '); let a = ''; while (ws.length > 1 && (a + ' ' + ws[0]).length <= Math.ceil(t.length / 2) + 1) a = (a ? a + ' ' : '') + ws.shift(); if (!a) a = ws.shift(); rows.push([a, i]); rows.push([ws.join(' '), i]); } else rows.push([t, i]); });
   lines = rows.map((r) => r[0]); const first = rows.map((r) => r[1] === 0);
-  const n = lines.length, pad = 40, usable = (h - pad * 2) * (band || 1);
+  const n = lines.length, pad = 40, usable = (h - pad * 2) * (band || 1), padX = side ? w * side : pad; // side: fraction of the width kept clear on each side
   const sizes = lines.map((_, i) => (first[i] && n > 1 ? 1.3 : 1)), tot = sizes.reduce((a, b) => a + b, 0);
   let y = top ? h * top : pad;
   lines.forEach((text, li) => {
     const lh = usable * sizes[li] / tot; let fs = lh * 0.78;
     const font = (s) => chiselled ? `600 ${s}px "DejaVu Sans Mono", "Nimbus Mono PS", monospace` : `700 ${s}px "Bradley Hand", "Segoe Print", "Marker Felt", "Comic Sans MS", Georgia, "DejaVu Serif", serif`;
     x.font = font(fs); const widthOf = () => { let t = 0; for (const ch of text) t += x.measureText(ch).width + fs * 0.03; return t; };
-    while (widthOf() > w - pad * 2 && fs > 14) { fs -= 2; x.font = font(fs); }
+    while (widthOf() > w - padX * 2 && fs > 14) { fs -= 2; x.font = font(fs); }
     let cx = (w - widthOf()) / 2; const base = y + lh * 0.74;
     x.textBaseline = 'alphabetic';
     for (const ch of text) {
@@ -106,7 +106,7 @@ function buildHeadstone({ lines, x, y, z, yaw, group, quality }) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const aspect = (xHi - xLo) / (yHi - yLo);
-  const tex = lettering(lines, { kind: 'stone', chiselled: true, plain: true, top: 0.07, band: 0.6, w: 512, h: Math.round(512 / aspect), seed: 11 });
+  const tex = lettering(lines, { kind: 'stone', chiselled: true, plain: true, top: 0.07, band: 0.6, side: 0.17, w: 512, h: Math.round(512 / aspect), seed: 11 });
   const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }));
   mesh.name = 'cem-sign-headstone'; mesh.castShadow = false; group.add(mesh);
   group.rotation.x = -0.035; // settled, leaning back a touch
