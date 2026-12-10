@@ -54,7 +54,7 @@ const ring = async () => ev(() => { const a = document.querySelector('#touch-ui 
 const tapRing = async () => { const r = await ring(); await touch('touchStart', [[r.x, r.y, 9]]); await touch('touchEnd', []); return r; };
 const info = async () => ev(() => { const K = window.__keatland; K.renderOnce(); const i = K.renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs.length }; });
 const zones = {};
-const shot = async (n) => { await ev(() => window.__keatland.renderOnce()); if (MODE === 'mobile') await page.screenshot({ path: `${OUT}/${n}.png` }); else await page.screenshot({ path: `${OUT}/d-${n}.png` }); };
+const shot = async (n) => { await ev(() => window.__keatland.renderOnce()); if (MODE === 'mobile') await page.screenshot({ path: `${OUT}/${n}.png`, timeout: 150000 }); else await page.screenshot({ path: `${OUT}/d-${n}.png`, timeout: 150000 }); };
 await ev(() => { const K = window.__keatland; K.enter(); K.pause(true); K.ensureZones(); });
 // hub
 await ev(() => { const K = window.__keatland; K.setRealm('hub'); K.teleport(K.cubeStand.x, K.cubeStand.y, K.cubeStand.z, 0, 0); const c = K.cubeCenter(); const p = K.camera.position; K.look(Math.atan2(-(c[0] - p.x), -(c[2] - p.z)), 0.05); K.advance(1); });
