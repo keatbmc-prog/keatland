@@ -107,11 +107,12 @@ async function desktop() {
     const K = window.__keatland, S = K.smithy, w = S.work, Wd = K.fun.physics.world, bar = w.pieces[2], SM = S.site.position;
     bar.reset(); K.smithyGo(2.95, -2.4, 0, -0.1); K.advance(0.1); __sm.put(bar.body, 2.95, 1.2, -3.0, 0); Wd.grab(bar.body); K.advance(0.2);
     const tgt = [SM.x + 2.95, SM.y + 1.17, SM.z - 3.635];
-    for (let it = 0; it < 10; it++) { __sm.run(0.3); const c = bar.ringWorld(bar.n >> 1, bar.mesh.position.clone()); const P = K.player.position; K.teleport(P.x + tgt[0] - c.x, P.y, P.z + tgt[2] - c.z, K.player.yaw, K.player.pitch + (tgt[1] - c.y) * 0.9); }
+    for (let it = 0; it < 10; it++) { __sm.run(0.3); const c = bar.ringWorld(bar.n >> 1, bar.mesh.position.clone()); const P = K.player.position; P.x += tgt[0] - c.x; P.z += tgt[2] - c.z; K.look(K.player.yaw, K.player.pitch + (tgt[1] - c.y) * 0.9); }
+    const held = Wd.holding === bar.body;
     const sw = S.action(() => {}); const pol0 = bar.polish.reduce((a, b) => a + b, 0); w.grindT = 0;
     S.stations.toggleGrinder(true); __sm.run(2); const pol1 = bar.polish.reduce((a, b) => a + b, 0); S.stations.toggleGrinder(false);
     const c = bar.ringWorld(bar.n >> 1, bar.mesh.position.clone()); Wd.release(0); K.fp.setHold(null);
-    return { at: [c.x - tgt[0], c.y - tgt[1], c.z - tgt[2]].map((v) => +v.toFixed(3)), grindT: +w.grindT.toFixed(2), pol0: +pol0.toFixed(2), pol1: +pol1.toFixed(2) };
+    return { held, at: [c.x - tgt[0], c.y - tgt[1], c.z - tgt[2]].map((v) => +v.toFixed(3)), grindT: +w.grindT.toFixed(2), pol0: +pol0.toFixed(2), pol1: +pol1.toFixed(2) };
   });
   ok('grinder_polishesAndSparks', gr.grindT > 0.5 && gr.pol1 > gr.pol0 + 1, gr);
   const sw = await ev(() => { const K = window.__keatland; K.smithyGo(3.4, -3.0, 0, 0); K.advance(0.05); const S = K.smithy, a = S.stations.aims.find((x) => x.id === 'switch'), p = a.at.clone().add(S.site.position); __sm.lookAt(p.x, p.y, p.z); K.advance(0.05); const act = K.action; const on0 = S.stations.grinderOn; K.interact(); __sm.run(0.6); return { act, on0, on1: S.stations.grinderOn }; });
