@@ -33,7 +33,7 @@ void main(){
   col += vec3(1.0, 0.45, 0.08) * coals * 1.4;
   float shimmer = fbm(iq * 4.0 + vec2(0.0, -t * 2.0));
   col *= 0.75 + 0.5 * shimmer;
-  col += vec3(1.0, 0.62, 0.22) * rim * (1.4 + 0.6 * sin(t * 6.0 + q.y * 9.0)) + vec3(1.0, 0.9, 0.6) * smoothstep(0.9, 1.0, e) * smoothstep(1.06, 1.0, e) * 1.2;
+  col += vec3(1.0, 0.55, 0.18) * rim * (1.1 + 0.5 * sin(t * 6.0 + q.y * 9.0)) + vec3(1.0, 0.85, 0.55) * smoothstep(0.9, 1.0, e) * smoothstep(1.06, 1.0, e) * 0.9;
   // the hairline crack before it opens
   float crack = smoothstep(0.03, 0.0, abs(q.x + 0.04 * sin(q.y * 9.0 + 1.3))) * step(abs(q.y - 0.0), H * 0.55) * (1.0 - smoothstep(0.3, 0.7, o)) * step(0.01, uOpen);
   // embers climbing off the rim
@@ -48,7 +48,7 @@ void main(){
     emb += dd * (0.6 + 0.4 * sin(t * 9.0 + r * 40.0));
   }
   float around = smoothstep(1.7, 0.95, e) * smoothstep(0.55, 1.0, e + (p.y - cy) / H * 0.4) * o;
-  vec3 c = col * body * o + vec3(1.0, 0.55, 0.15) * emb * around * 1.6 + vec3(1.0, 0.7, 0.3) * crack * 1.8;
+  vec3 c = col * body * o * 0.62 + vec3(1.0, 0.55, 0.15) * emb * around * 1.3 + vec3(1.0, 0.7, 0.3) * crack * 1.8;
   float a = clamp(body * o * 0.96 + emb * around + crack, 0.0, 1.0);
   if (a < 0.003) discard;
   gl_FragColor = vec4(c, a);

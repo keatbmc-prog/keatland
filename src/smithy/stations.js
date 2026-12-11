@@ -78,9 +78,9 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
   { const lb = new Bin(); lb.add(cyl(0.004, 0.004, 0.88, 0, -0.44, 0, 4), C(0x1a1a1a)); lb.add(cyl(0.025, 0.16, 0.1, 0, -0.92, 0, mob ? 10 : 16, 0, 0, 0, true), C(0x5a6a5a));
     out.bulb = lb.mesh(M.tin, 'smithy:lamp'); out.bulb.position.set(SPOTS.bulb.x, 3.45, SPOTS.bulb.z); site.add(out.bulb);
     const glass = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.8) })); glass.position.y = -0.96; out.bulb.add(glass);
-    out.bulbLight = new THREE.PointLight(0xffc488, 3.2, 9, 1.6); out.bulbLight.position.y = -1.0; out.bulb.add(out.bulbLight); out.bulbA = 0; out.bulbV = 0.05; }
+    out.bulbLight = new THREE.PointLight(0xffdcb0, 4.6, 10, 1.5); out.bulbLight.position.y = -1.0; out.bulb.add(out.bulbLight); out.bulbA = 0; out.bulbV = 0.05; }
   // ---- lights: the fire, and whichever steel is hottest
-  out.forgeLight = new THREE.PointLight(0xff7a30, 6, 11, 1.7); out.forgeLight.position.set(f.x, 1.15, f.z + 0.35); site.add(out.forgeLight);
+  out.forgeLight = new THREE.PointLight(0xff9450, 6, 11, 1.7); out.forgeLight.position.set(f.x, 1.15, f.z + 0.35); site.add(out.forgeLight);
   out.hotLight = new THREE.PointLight(0xff6a20, 0, 4, 2); site.add(out.hotLight);
   // a caged trouble light clipped to the purlin over the maker's wall (it lights the frames)
   { const g = SPOTS.gallery, bin = new Bin(); const lx = g.x + 1.3, lz = (g.z0 + g.z1) / 2, ly = 2.45;
@@ -118,7 +118,7 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
     out.boost = Math.max(0, out.boost - dt * 0.07);
     const k = out.intensity(); out.heatU && (out.heatU.value = k); out.flameMat.uniforms.uHeat.value = k;
     out.flames.scale.y = 0.75 + 0.6 * k; out.flames.position.y = (1 - out.flames.scale.y) * (b.y + 0.04);
-    out.forgeLight.intensity = (3.5 + 9 * k) * (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 5.3 + 1));
+    out.forgeLight.intensity = (2.6 + 7 * k) * (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 5.3 + 1));
     // the crank spins down; the belt runs while the motor does
     const sp = Math.min(out.crankSpin, dt * 14); out.crankSpin -= sp; out.crank.rotation.z -= sp;
     out.beltSpeed = THREE.MathUtils.damp(out.beltSpeed, out.grinderOn ? 1 : 0, out.grinderOn ? 2.2 : 0.9, dt); out.beltTex.offset.y -= out.beltSpeed * dt * 9;

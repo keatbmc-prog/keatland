@@ -60,11 +60,11 @@ export function textures(quality) {
   const S = quality?.mobile ? 256 : 512, R = mulberry32(77);
   const speck = (ctx, n, cols, rmin, rmax, a = 1) => { for (let i = 0; i < n; i++) { ctx.globalAlpha = a * (0.3 + R() * 0.7); ctx.fillStyle = cols[Math.floor(R() * cols.length)]; const r = rmin + R() * (rmax - rmin); ctx.beginPath(); ctx.ellipse(R() * S, R() * S, r, r * (0.4 + R() * 0.8), R() * 3, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; };
   const rust = canvasTexture(S, S, (ctx) => {
-    ctx.fillStyle = '#8e8b83'; ctx.fillRect(0, 0, S, S); // old galvanized tin
+    ctx.fillStyle = '#9c9a93'; ctx.fillRect(0, 0, S, S); // old galvanized tin
     speck(ctx, 260, ['#a9a69c', '#77746c', '#9b988e', '#6a6862'], S * 0.01, S * 0.05, 0.45); // the spangle, gone dull
-    for (let b = 0; b < 3; b++) { const y0 = R() * S; const g = ctx.createLinearGradient(0, y0 - S * 0.12, 0, y0 + S * 0.12); g.addColorStop(0, 'rgba(140,72,30,0)'); g.addColorStop(0.5, 'rgba(140,72,30,0.55)'); g.addColorStop(1, 'rgba(140,72,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, y0 - S * 0.12, S, S * 0.24); } // where the water sat
-    speck(ctx, 700, ['#9a5226', '#7a3c1a', '#b4662e', '#5e2e14', '#c07a3a'], S * 0.003, S * 0.022, 0.75); // rust blooms
-    for (let i = 0; i < 90; i++) { const x = R() * S, y = R() * S, l = S * (0.1 + R() * 0.45); const g = ctx.createLinearGradient(x, y, x, y + l); g.addColorStop(0, 'rgba(150,74,28,0.75)'); g.addColorStop(1, 'rgba(150,74,28,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, 1 + R() * S * 0.008, l); } // streaks down from the nail holes
+    for (let b = 0; b < 3; b++) { const y0 = R() * S; const g = ctx.createLinearGradient(0, y0 - S * 0.12, 0, y0 + S * 0.12); g.addColorStop(0, 'rgba(140,72,30,0)'); g.addColorStop(0.5, 'rgba(140,80,40,0.28)'); g.addColorStop(1, 'rgba(140,72,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, y0 - S * 0.12, S, S * 0.24); } // where the water sat
+    speck(ctx, 380, ['#9a5a2e', '#7a4424', '#b4703a', '#6a3c22', '#c08448'], S * 0.003, S * 0.016, 0.6); // rust blooms
+    for (let i = 0; i < 90; i++) { const x = R() * S, y = R() * S, l = S * (0.1 + R() * 0.45); const g = ctx.createLinearGradient(x, y, x, y + l); g.addColorStop(0, 'rgba(150,84,40,0.55)'); g.addColorStop(1, 'rgba(150,74,28,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, 1 + R() * S * 0.008, l); } // streaks down from the nail holes
     speck(ctx, 900, ['#3a1c0c', '#4a240e', '#2a1408'], 0.4, 1.8, 0.85); // pits
   });
   const wood = canvasTexture(S, S, (ctx) => {

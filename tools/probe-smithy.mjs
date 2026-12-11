@@ -27,6 +27,9 @@ for (const s of steps) {
       if (s === 'pull') { const ph = K.leverPull(); for (let i = 0; i < 90; i++) K.advance(1 / 30); K.look(K.player.yaw, K.player.pitch); return { ph, now: g.state.phase, open: g.state.open, smithy: !!K.smithy }; }
       K.advance(0.2); return { action: K.action };
     }
+    if (s === 'front') { const f = g.pos.clone().addScaledVector(g.normal, 3.4); const lp = g.lever.position; const side = lp.clone().sub(g.pos).setY(0).normalize(); f.addScaledVector(side, 0.9); K.teleport(f.x, K.collision.groundAt(f.x, f.z, 50, 100), f.z); K.advance(0.1); g.forceOpen(); K.advance(0.5); lookAt((g.pos.x * 0.7 + lp.x * 0.3), g.pos.y + 1.1, (g.pos.z * 0.7 + lp.z * 0.3)); return { open: g.state.open }; }
+    if (s === 'leverclose') { const lp = g.lever.position, d = [lp.x - b[0], lp.z - b[2]], n = Math.hypot(...d); const st = [lp.x + d[0] / n * 1.3 - d[1] / n * 0.5, lp.z + d[1] / n * 1.3 + d[0] / n * 0.5]; K.teleport(st[0], K.collision.groundAt(st[0], st[1], 50, 100), st[1]); K.advance(0.1); lookAt(lp.x, lp.y + 0.1, lp.z); K.advance(0.1); return {}; }
+    if (s === 'tex') { K.ensureSmithy(); const t = K.smithy.shop.textures.rust; return t.image.toDataURL ? t.image.toDataURL().slice(0, 30) : typeof t.image; }
     if (s === 'in') { K.smithyIn(); for (let i = 0; i < 150; i++) K.advance(1 / 30); return { realm: K.realm, pos: K.state.pos, tr: K.state.transition }; }
     if (s === 'overview') { K.smithyGo(3.5, 4.2, 0.5, -0.12); K.advance(0.5); return { realm: K.realm }; }
     if (s === 'forge') { K.smithyGo(-2.6, -1.6, 0.85, -0.42); K.advance(0.3); return {}; }
