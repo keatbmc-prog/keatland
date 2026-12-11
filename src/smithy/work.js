@@ -161,13 +161,18 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     canTurn: () => !!clamp,
   });
   // ---- the off hand's tongs over the anvil or the fire: where the steel lies (null: low on the left, in the air)
-  let onSurf = null; const _qT = new THREE.Quaternion(), _rel = new THREE.Vector3(), _M = new THREE.Vector3(), _eu = new THREE.Euler();
+  let onSurf = null; const lastForge = new THREE.Vector3(), forgeDir = new THREE.Vector3(0, 0, -1); const _qT = new THREE.Quaternion(), _rel = new THREE.Vector3(), _M = new THREE.Vector3(), _eu = new THREE.Euler();
   const surfaceAim = () => {
-    const o = camera.position, d = camera.getWorldDirection(_d); if (d.y > -0.05) return null;
-    const hit = (r, y, m) => { const t = (SM.y + y - o.y) / d.y; if (t < 0 || t > 2.5) return null; const l = local(_v.copy(o).addScaledVector(d, t)); return inRect(l, r, m) ? l.clone() : null; };
+    const o = camera.position, d = camera.getWorldDirection(_d);
+    const hit = (r, y, m) => { if (d.y > -0.05) return null; const t = (SM.y + y - o.y) / d.y; if (t < 0 || t > 2.5) return null; const l = local(_v.copy(o).addScaledVector(d, t)); return inRect(l, r, m) ? l.clone() : null; };
     const F = SPOTS.forge.bed;
     let l = hit(onFace, onFace.y, onSurf === 'anvil' ? 0.4 : 0.25); if (l) return { at: 'anvil', l };
     l = hit(F, F.y, onSurf === 'forge' ? 0.35 : 0.2); if (l) return { at: 'forge', l };
+    // in the fire, it stays in the fire while you turn to the blower's crank (or glance about): until you look well away or walk off
+    if (onSurf === 'forge') {
+      const cx = SM.x + (F.x0 + F.x1) / 2, cz = SM.z + (F.z0 + F.z1) / 2, dx = cx - o.x, dz = cz - o.z, dist = Math.hypot(dx, dz), h = Math.hypot(d.x, d.z);
+      if (dist < 2.3 && h > 1e-3 && (dx * d.x + dz * d.z) / (dist * h) > Math.cos(1.35)) return { at: 'forge', l: lastForge, stay: true };
+    }
     return null;
   };
   /** the tongs' pose so that the clamped bar's middle sits at world point M, the bar running along the horizontal dir */
@@ -176,11 +181,11 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     const wp = clamp.wp, mid = wp.n >> 1, F = SPOTS.forge.bed;
     const dir = _ax;
     if (s.at === 'anvil') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
-    else camera.getWorldDirection(dir).setY(0).normalize();
+    else if (s.stay) dir.copy(forgeDir); else forgeDir.copy(camera.getWorldDirection(dir).setY(0).normalize());
     _qT.setFromEuler(_eu.set(0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT);
     const r = clamp.rollTo, half = Math.abs(Math.cos(r)) * wp.t[mid] / 2 + Math.abs(Math.sin(r)) * wp.w[mid] / 2;
     if (s.at === 'anvil') _M.set((onFace.x0 + onFace.x1) / 2, onFace.y + half + 0.003, (onFace.z0 + onFace.z1) / 2);
-    else _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.03, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); // down in the coals
+    else { if (s.l !== lastForge) lastForge.copy(s.l); _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.03, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); } // down in the coals
     _M.add(SM);
     // object position X: jaw = X + qT*jawLocal; bar = jaw - qB*grip; mid = X + qT*jawLocal + qB*(c[mid] - grip). The body centre = X + qT*offset
     const qB = _q.copy(_qT).multiply(clamp.grip === 0 ? relA : relB).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), clamp.roll));
