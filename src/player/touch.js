@@ -71,7 +71,8 @@ export class TouchControls {
 
   /** drop every touch (orientation change, pause, transitions) */
   reset() {
-    this.move = null; // (what you hold stays held: a grab is a toggle, and the next tap on X puts it down) this.look = null; this.press = null; this.taps.clear();
+    this.move = null; // (what you hold stays held: a grab is a toggle, and the next tap on X puts it down)
+    this.look = null; this.press = null; this.taps.clear();
     this.player.touch.mv.set(0, 0); this.player.touch.run = false;
     this.base.classList.remove('on', 'run');
     for (const k in this.btn) this.btn[k].classList.remove('down');
