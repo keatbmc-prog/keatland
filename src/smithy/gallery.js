@@ -1,6 +1,9 @@
 // The maker's wall: frames and shelves on the barn boards, filled from gallery.config.js. Empty slots are
 // veiled (a cloth over a frame, a covered shape on a shelf). Photos load as textures, models as glTF.
 // Frames, shelves and veils are merged (three draws for the whole wall); each real piece adds its own.
+// Up to 5 photos hang in the top row of frames (the old wall: 3 frames over 3 shelves). More than 5 photos
+// turns the shelf row into a second row of frames (5 over 4 for nine), with a low row of shelves beneath
+// kept for models (a couple of veiled spots when there are none yet).
 import * as THREE from 'three';
 import { GALLERY } from './gallery.config.js';
 import { SPOTS } from './layout.js';
@@ -11,13 +14,29 @@ const url = (src) => (/^(https?:|data:|blob:|\/)/.test(src) ? src : base() + src
 
 export function layoutSlots(pieces, minSlots = 6) {
   const photos = pieces.filter((p) => p.kind === 'photo'), models = pieces.filter((p) => p.kind === 'model');
-  const cols = Math.min(5, Math.max(Math.ceil(minSlots / 2), photos.length, models.length));
-  const g = SPOTS.gallery, span = g.z1 - g.z0, step = span / cols, slots = [];
-  for (let c = 0; c < cols; c++) {
-    const z = g.z0 + step * (c + 0.5);
-    slots.push({ kind: 'photo', row: 0, col: c, z, y: g.y1 - 0.38, w: Math.min(0.8, step * 0.78), h: 0.6, piece: photos[c] ?? null });
-    slots.push({ kind: 'model', row: 1, col: c, z, y: g.y0 + 0.05, w: Math.min(0.7, step * 0.8), piece: models[c] ?? null });
+  const g = SPOTS.gallery, span = g.z1 - g.z0, slots = [];
+  if (photos.length <= 5) { // the original wall: frames on top, shelves below
+    const cols = Math.min(5, Math.max(Math.ceil(minSlots / 2), photos.length, models.length));
+    const step = span / cols;
+    for (let c = 0; c < cols; c++) {
+      const z = g.z0 + step * (c + 0.5);
+      slots.push({ kind: 'photo', row: 0, col: c, z, y: g.y1 - 0.38, w: Math.min(0.8, step * 0.78), h: 0.6, piece: photos[c] ?? null });
+      slots.push({ kind: 'model', row: 1, col: c, z, y: g.y0 + 0.05, w: Math.min(0.7, step * 0.8), piece: models[c] ?? null });
+    }
+    return slots;
   }
+  const rows = []; for (let i = 0; i < photos.length; i += 5) rows.push(photos.slice(i, i + 5));
+  const top = 2.5, bottom = rows.length > 2 ? 0.98 : 1.0, band = (top - bottom) / rows.length;
+  rows.forEach((row, r) => {
+    const step = span / Math.max(row.length, rows.length > 1 && r === 0 ? 5 : row.length), off = (span - step * row.length) / 2;
+    row.forEach((p, c) => {
+      const a = p.aspect ?? 0.75, maxH = Math.min(0.7, band - 0.1), maxW = Math.min(0.8, step * 0.86);
+      let h = maxH, w = h * a; if (w > maxW) { w = maxW; h = w / a; }
+      slots.push({ kind: 'photo', row: r, col: c, z: g.z0 + off + step * (c + 0.5), y: top - band * (r + 0.5) + 0.01, w, h, fixed: true, piece: p });
+    });
+  });
+  const n = Math.max(2, models.length), step = span / Math.max(n, 3), off = (span - step * n) / 2;
+  for (let c = 0; c < n; c++) slots.push({ kind: 'model', row: rows.length, col: c, z: g.z0 + off + step * (c + 0.5), y: 0.6, w: Math.min(0.7, step * 0.8), piece: models[c] ?? null });
   return slots;
 }
 
@@ -28,12 +47,12 @@ export function buildGallery({ site, materials, quality, config = GALLERY }) {
   const api = { group, slots: [], loaded: 0, failed: 0 };
   function build(cfg) {
     for (const o of built) { group.remove(o); o.geometry?.dispose(); }
-    built = [];
+    built = []; api.loaded = 0; api.failed = 0;
     const slots = layoutSlots(cfg.pieces ?? [], cfg.minSlots ?? 6);
     const frames = new Bin(), veils = new Bin(), iron = new Bin();
     for (const s of slots) {
       if (s.kind === 'photo') {
-        const w = s.w, h = s.piece?.aspect ? Math.min(0.72, w / s.piece.aspect) : s.h; s.h = h;
+        const w = s.w; let h = s.fixed ? s.h : s.piece?.aspect ? Math.min(0.72, w / s.piece.aspect) : s.h; s.h = h;
         const t = 0.045;
         for (const [dy, dz, ww, hh] of [[h / 2, 0, w + t, t], [-h / 2, 0, w + t, t], [0, w / 2, t, h], [0, -w / 2, t, h]]) frames.add(box(0.035, hh, ww, X + 0.018, s.y + dy, s.z + dz), C(0x4a3624).multiplyScalar(0.8 + Math.random() * 0.3), 1);
         iron.add(box(0.012, 0.012, 0.012, X + 0.04, s.y + h / 2 + 0.09, s.z), C(0x222222)); // the nail
@@ -56,8 +75,11 @@ export function buildGallery({ site, materials, quality, config = GALLERY }) {
   function hangPhoto(s) {
     new THREE.TextureLoader().load(url(s.piece.src), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = mob ? 1 : 4;
-      const a = s.piece.aspect ?? tex.image.width / tex.image.height; let w = s.w - 0.02, h = w / a; if (h > 0.72) { h = 0.72; w = h * a; }
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mob ? new THREE.MeshLambertMaterial({ map: tex }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }));
+      const a = s.piece.aspect ?? tex.image.width / tex.image.height; let w = s.w - 0.01, h = w / a; const maxH = s.fixed ? s.h - 0.01 : 0.72; if (h > maxH) { h = maxH; w = h * a; }
+      // a print under glass: lit by the wall lamp, lifted a little so the knives read in the dusk shop
+      const mat = mob ? new THREE.MeshLambertMaterial({ map: tex }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 });
+      mat.emissive = new THREE.Color(0xffffff); mat.emissiveMap = tex; mat.emissiveIntensity = mob ? 0.32 : 0.28;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.rotation.y = Math.PI / 2; m.position.set(X + 0.03, s.y, s.z); m.name = 'smithy:work'; m.userData.title = s.piece.title ?? ''; group.add(m); built.push(m); api.loaded++;
     }, undefined, () => { api.failed++; });
   }
