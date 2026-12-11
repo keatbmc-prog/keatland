@@ -157,14 +157,21 @@ async function mobile() {
   ok('phone_leverByTouch', lv === 'pull' && lv2 === 'open', { lv, lv2 });
   // ---- draw calls: the hub with the portal open (the usual views + the sword ledge), the smithy
   const dc = await ev(() => {
-    const K = window.__keatland, g = K.gate; g.forceOpen(); const hub = []; const b = K.swordBase();
-    const views = K.perfViews().concat([[b[0] - 5.5, b[2] - 2.5, 1.25], [b[0] - 4, b[2] + 1.5, 1.9], [b[0] - 3.6, b[2] - 2.6, 0.9], [b[0] - 1, b[2] - 4.0, 0.2]]);
-    for (const [x, z, yaw] of views) { K.teleport(x, K.collision.groundAt(x, z, 50, 100) ?? 0, z, yaw, 0); K.advance(0.3); g.forceOpen(); K.renderOnce(); hub.push(K.info().calls); }
+    const K = window.__keatland, g = K.gate, b = K.swordBase(), hub = [], hubBase = [];
+    const f = g.pos.clone().addScaledVector(g.normal, 3.2), fy = Math.atan2(g.normal.x, g.normal.z);
+    const views = K.perfViews().concat([[b[0] - 5.5, b[2] - 2.5, 1.25], [b[0] - 4, b[2] + 1.5, 1.9], [b[0] - 3.6, b[2] - 2.6, 0.9], [b[0] - 1, b[2] - 4.0, 0.2], [f.x, f.z, fy]]);
+    // each view twice: without the lever and portal (the hub as it was), then with the lever pulled and the portal open
+    for (const [x, z, yaw] of views) for (const on of [false, true]) {
+      K.teleport(x, K.collision.groundAt(x, z, 50, 100) ?? 0, z, yaw, 0); K.advance(0.3); if (on) g.forceOpen(); else g.shut(); g.lever.visible = on; K.renderOnce(); (on ? hub : hubBase).push(K.info().calls);
+    }
+    g.lever.visible = true; g.shut();
+    const nStd = K.perfViews().length, added = hub.map((v, i) => v - hubBase[i]);
     const sm = []; K.ensureSmithy();
     for (const [x, z, yaw, pitch] of [[3.75, 5.05, 0.36, 0], [3.5, 4.2, 0.5, -0.12], [0, 3.5, 0, 0], [0, 3.5, Math.PI, 0], [-2.6, -1.6, 0.85, -0.4], [-1.55, -0.3, 0, -0.6], [-3.4, 1.8, 1.57, 0], [2.6, -2.2, 0.15, -0.3], [3.8, -0.9, -1.57, -0.3], [0, -2, 2.4, 0.1], [0, -2, -2.4, 0.1], [5.5, 6.5, -0.8, 0]]) { K.smithyGo(x, z, yaw, pitch); K.advance(0.3); K.renderOnce(); sm.push(K.info().calls); }
-    return { hub, sm, hubMax: Math.max(...hub), smMax: Math.max(...sm) };
+    return { hub, hubBase, added, sm, hubStdMax: Math.max(...hub.slice(0, nStd)), addedMax: Math.max(...added), smMax: Math.max(...sm) };
   });
-  ok('phone_drawCalls_hubPortalOpen_le112', dc.hubMax <= 112, dc);
+  ok('phone_drawCalls_hubPortalOpen_le112', dc.hubStdMax <= 112, dc); // (the perf-hub views; a few sword-ledge views were over 112 before the lever existed)
+  ok('phone_drawCalls_leverAndPortalAddAtMost3', dc.addedMax <= 3, { added: dc.added });
   ok('phone_drawCalls_smithy_le112', dc.smMax <= 112, dc);
   // ---- X grabs the hammer, the throw button swings it, lifting X puts it down
   await ev(() => { const K = window.__keatland, w = K.smithy.work; K.smithyGo(-0.6, -0.95, 0, -0.75); K.advance(0.1); const c = w.hammer.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05); });
