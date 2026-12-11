@@ -92,7 +92,7 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
     bin.add(box(0.018, 0.09, 0.05, lx + 0.05, ly + 0.09, lz, 0, 0, 0.4), C(0x3a3a3c)); bin.add(box(0.06, 0.012, 0.05, lx + 0.06, ly + 0.15, lz), C(0xa03a20)); // the clamp, its red grip
     bin.add(cyl(0.0035, 0.0035, 0.75, lx + 0.12, ly - 0.3, lz + 0.02, 4, 0, 0, 0.15), C(0x111111)); // the cord down the wall
     const m = bin.mesh(M.iron, 'smithy:clamp-lamp'); if (m) site.add(m);
-    out.wallLight = new THREE.PointLight(0xffd8a0, mob ? 2.6 : 3.4, 5.5, 1.5); out.wallLight.position.set(lx - 0.1, ly - 0.15, lz); site.add(out.wallLight); }
+    out.wallLight = new THREE.PointLight(0xffd8a0, mob ? 3.6 : 4.4, 6.5, 1.35); out.wallLight.position.set(lx - 0.1, ly - 0.15, lz); site.add(out.wallLight); }
 
   // ---- the work lights: two 4-ft single-tube shop lights hung on chains under the purlins (over the anvil and tool
   // table; between the grinder and the bench), one switched pair: a pull chain hangs from each. Off, they are dead

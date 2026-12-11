@@ -32,11 +32,11 @@ export function layoutSlots(pieces, minSlots = 6) {
     row.forEach((p, c) => {
       const a = p.aspect ?? 0.75, maxH = Math.min(0.7, band - 0.1), maxW = Math.min(0.8, step * 0.86);
       let h = maxH, w = h * a; if (w > maxW) { w = maxW; h = w / a; }
-      slots.push({ kind: 'photo', row: r, col: c, z: g.z0 + off + step * (c + 0.5), y: top - band * (r + 0.5) + 0.01, w, h, fixed: true, piece: p });
+      slots.push({ kind: 'photo', row: r, col: c, z: g.z1 - off - step * (c + 0.5), y: top - band * (r + 0.5) + 0.01, w, h, fixed: true, piece: p });
     });
   });
   const n = Math.max(2, models.length), step = span / Math.max(n, 3), off = (span - step * n) / 2;
-  for (let c = 0; c < n; c++) slots.push({ kind: 'model', row: rows.length, col: c, z: g.z0 + off + step * (c + 0.5), y: 0.6, w: Math.min(0.7, step * 0.8), piece: models[c] ?? null });
+  for (let c = 0; c < n; c++) slots.push({ kind: 'model', row: rows.length, col: c, z: g.z1 - off - step * (c + 0.5), y: 0.6, w: Math.min(0.7, step * 0.8), piece: models[c] ?? null });
   return slots;
 }
 
