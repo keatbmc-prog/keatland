@@ -68,7 +68,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   // ---------------------------------------------------------------- the hammer and the tongs
   const hammer = new THREE.Mesh(hammerGeometry(), tm); hammer.name = 'smithy:hammer'; hammer.castShadow = true;
   hammer.position.copy(W(-0.75, 0.78, -1.98)); hammer.rotation.set(0, 0.5, Math.PI / 2); root.add(hammer); hammer.updateMatrixWorld(true);
-  const hb = world.add(hammer, { mass: 1.0, metal: true, place: true, id: 'smithy:hammer', hold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.12 : 0.2, q: toolPose(0.95, 0.2, -0.15), pitch: 0.45, passive: true } }); settle(hb);
+  const hb = world.add(hammer, { mass: 1.0, metal: true, place: true, id: 'smithy:hammer', hold: { dist: 0.5, drop: 0.2, side: quality.touch ? 0.2 : 0.24, q: toolPose(0.35, 0.55, -0.1), pitch: 0.3, passive: true } }); settle(hb);
   const tongs = new THREE.Mesh(tongsGeometry(), tm); tongs.name = 'smithy:tongs'; tongs.castShadow = true;
   tongs.position.copy(W(-0.5, 0.76, -2.02)); tongs.rotation.set(0, -1.2, Math.PI / 2); root.add(tongs); tongs.updateMatrixWorld(true);
   const tb = world.add(tongs, { mass: 0.8, metal: true, place: true, id: 'smithy:tongs', hold: { dist: 0.58, drop: 0.3, side: 0.16, q: toolPose(0.1, 0, 0), pitch: 0.9, passive: true },
