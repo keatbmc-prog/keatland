@@ -57,7 +57,7 @@ const B = { act: await btn('act'), jump: await btn('jump'), crouch: await btn('c
   ok('X_nextTapPutsItDownInPlace_notThrown', !p.held && p.grip === 0 && p.cv < 3, { held: p.held, speed: p.cv }); }
 
 // ---- X with nothing to grab still pokes; a drag starting on X is a look
-{ await aim(); await ev(() => { const K = window.__keatland; K.look(K.player.yaw + 2.2, 0); K.advance(1 / 30, 1 / 30); }); const a = await S();
+{ await page.waitForTimeout(300); /* (X takes one action per 250 ms of real time) */ await aim(); await ev(() => { const K = window.__keatland; K.look(K.player.yaw + 2.2, 0); K.advance(1 / 30, 1 / 30); }); const a = await S();
   await down(2, B.act); await up(2, B.act); await run(0.3); const b = await S();
   ok('X_emptyHanded_tapStillGestures', b.gest > a.gest && !b.held, { before: a.gest, after: b.gest });
   await down(2, B.act); await moveTo(2, { x: B.act.x - 60, y: B.act.y }); await run(0.2); await up(2, { x: B.act.x - 60, y: B.act.y }); const c = await S();
