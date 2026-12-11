@@ -33,10 +33,10 @@ for (const mode of ['desktop', 'phone']) {
     return { held: W.holding?.id, grip: K.fp._grip, action: document.querySelector('#hint.on #hint-text')?.textContent, reach: (K.fp.lastGesture?.n ?? 0) - f0 }; }, mode === 'phone');
   ok(P('holdGrabs'), g.held === 'crate-a' && g.grip > 0.5 && g.reach === 0 && g.action === 'release', g);
   if (SHOTS && mode === 'desktop') { await ev(() => { const K = window.__keatland; K.look(K.player.yaw, -0.25); K.advance(0.3, 1 / 30); K.renderOnce(); }); await shot(page, `${SHOTS}/desktop-carry.jpg`); }
-  // carry it over to crate-b/c's stack and put it on top: walk (teleport) beside the stack, look at the top, drop
+  // carry it over to crate-b/c's stack and put it on top: walk (teleport) beside the stack, look at the top, drop (the next press: a toggle)
   const st = await ev(() => { const K = window.__keatland, b = K.fun.physics.world.bodies.find((x) => x.id === 'crate-c');
     K.player.position.set(b.center.x + 1.25, 0, b.center.z); K.look(Math.PI / 2, -0.35); /* (a teleport would drop it, by design) */ K.advance(0.8, 1 / 30);
-    const before = K.fun.physics.world.holding.center.toArray(); if (K.touchUI) K.touchUI.end({ changedTouches: [{ identifier: 7, clientX: 0, clientY: 0 }], cancelable: false }); else document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); K.advance(3, 1 / 30); const a = K.fun.physics.world.bodies.find((x) => x.id === 'crate-a');
+    const before = K.fun.physics.world.holding.center.toArray(); /* grab is a toggle (smithy-hands): put it down with the next press of X / E */ if (K.touchUI) { const r = K.touchUI.act.getBoundingClientRect(); K.touchUI.fire(); } else { document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); K.advance(0.05, 1 / 60); document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); } K.advance(3, 1 / 30); const a = K.fun.physics.world.bodies.find((x) => x.id === 'crate-a');
     return { before, bottom: a.bottom, ctop: b.top, state: a.state, held: !!K.fun.physics.world.holding, action: K.action }; });
   ok(P('dropStacksOrLands'), !st.held && st.state === 'sleep' && (Math.abs(st.bottom - st.ctop) < 0.02 || st.bottom < st.ctop), st);
   // stand on the slab / a crate: walk onto crate-a's spot from the side; feet end at its top

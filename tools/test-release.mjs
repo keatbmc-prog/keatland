@@ -1,8 +1,8 @@
-// Regression: "Release don't work" (hold-to-grab on touch).
-// After a 220 ms hold on the interact ring, the crate must drop when the finger lifts — even if the
-// finger slipped off the ring, another thumb is on the joystick, or Safari fired a visualViewport
-// resize (toolbar show/hide). A later tap on the ring (it says "release") must also drop, in case
-// the original press was lost. node tools/test-release.mjs [url]
+// Touch grab is a toggle (smithy-hands, Keaten: "grab and lock with one press and then release with another
+// press"; this replaces the lift-to-drop regression the file used to check). Pressing X on a crate grabs it
+// and it stays held when the finger lifts — even if the finger slipped off the button, another thumb is on
+// the joystick, or Safari fired a visualViewport resize. The next tap on X (it says "release") puts it down,
+// also in case the original press was lost. node tools/test-release.mjs [url]
 import { createRequire } from 'module';
 const require = createRequire('/workspace/keatland/tests/');
 const { chromium, devices } = require('playwright');
@@ -58,7 +58,7 @@ console.log('aimed', a0);
   await send('touchend', [], [{ id: 1, x: a0.x, y: a0.y }]);
   await run(0.2);
   const after = await snap();
-  ok('A_stillLiftDrops', mid.held === 'crate-a' && !after.held, { mid, after });
+  ok('A_stillLiftKeeps_toggle', mid.held === 'crate-a' && after.held === 'crate-a', { mid, after });
 }
 
 // B. grab, slip >12px, lift — expected user: drop; current: stuck
@@ -73,7 +73,7 @@ console.log('aimed', a0);
   await send('touchend', [], [{ id: 1, x: r.x - 40, y: r.y - 30 }]);
   await run(0.2);
   const after = await snap();
-  ok('B_moveThenLiftDrops', mid.held === 'crate-a' && !after.held, { mid, moved, after });
+  ok('B_moveThenLiftKeeps_toggle', mid.held === 'crate-a' && after.held === 'crate-a', { mid, moved, after });
 }
 
 // C. grab, window resize (Safari toolbar / visualViewport), lift
@@ -88,7 +88,7 @@ console.log('aimed', a0);
   await send('touchend', [], [{ id: 1, x: r.x, y: r.y }]);
   await run(0.2);
   const after = await snap();
-  ok('C_resizeThenLiftDrops', mid.held === 'crate-a' && !after.held, { mid, resized, after });
+  ok('C_resizeThenLiftKeeps_toggle', mid.held === 'crate-a' && after.held === 'crate-a', { mid, resized, after });
 }
 
 // D. the original hold press was lost (the old bug) but the ring still says "release": a tap must drop
@@ -120,7 +120,7 @@ console.log('aimed', a0);
   await send('touchend', [{ id: 8, x: joy.x + 20, y: joy.y - 40 }], [{ id: 1, x: r.x + 18, y: r.y - 18 }]);
   await run(0.2);
   const after = await snap();
-  ok('E_joystickSlipDrops', mid.held === 'crate-a' && !after.held, { mid, after });
+  ok('E_joystickSlipKeeps_toggle', mid.held === 'crate-a' && after.held === 'crate-a', { mid, after });
   await send('touchend', [], [{ id: 8, x: joy.x, y: joy.y }]);
 }
 
