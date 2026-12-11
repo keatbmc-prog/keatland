@@ -369,7 +369,8 @@ export class GrabbableWorld {
     T.copy(cam.position).addScaledVector(_v, d); T.y -= H.drop ?? 0.34;
     _v2.set(-_v.z, 0, _v.x).normalize(); T.addScaledVector(_v2, -(H.side ?? 0.2));
     if (P) T.y = Math.max(T.y, P.position.y + b.ext.y + 0.02);
-    _q.setFromEuler(_eu.set((P?.pitch ?? 0) * (H.pitch ?? 0.5), P?.yaw ?? 0, 0, 'YXZ')); // (it tips down as you look down, so it stays low in view) this.offQ.copy(_q); if (H.q) this.offQ.multiply(H.q);
+    _q.setFromEuler(_eu.set((P?.pitch ?? 0) * (H.pitch ?? 0.5), P?.yaw ?? 0, 0, 'YXZ')); // (it tips down as you look down, so it stays low in view)
+    this.offQ.copy(_q); if (H.q) this.offQ.multiply(H.q);
     b.opts.offAim?.(b, T, this.offQ);
     const k = Math.min(1, dt * 14);
     b.object.quaternion.slerp(this.offQ, k); b.updateExt();
