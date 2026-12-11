@@ -39,7 +39,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   const stone = new THREE.Group(); stone.position.copy(W(R.x, -0.05, R.z)); stone.rotation.y = ry; root.add(stone);
   for (const g of halves) { const m = new THREE.Mesh(g, stoneMat); m.castShadow = !mob; m.receiveShadow = true; stone.add(m); }
   const back = makePortal({ time, width: 1.05, height: 2.0, seed: 7.3 }); back.open = 1; back.mesh.position.set(0, 0.02, 0.05); stone.add(back.mesh);
-  for (const s of [-1, 1]) collision.addObstacle({ x: stone.position.x + tg.x * s * 0.78, z: stone.position.z + tg.z * s * 0.78, r: 0.62, kind: 'smithy-stone' });
+  for (const s of [-1, 1]) collision.addObstacle({ x: stone.position.x + tg.x * s * 0.85, z: stone.position.z + tg.z * s * 0.85, r: 0.5, kind: 'smithy-stone' });
   const portalPos = stone.position.clone();
   const atReturn = (p) => { const d = p.clone().sub(portalPos); d.y = 0; const along = d.dot(n), side = d.dot(tg); return along < 0.55 && along > -0.5 && Math.abs(side) < 0.42; };
 

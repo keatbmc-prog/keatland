@@ -55,7 +55,7 @@ export function buildShop({ site, quality }) {
   const roofY = (z) => BAY.back + (BAY.front - BAY.back) * ((z - BAY.z0) / (BAY.z1 - BAY.z0));
 
   // ---------------------------------------------------------------- tin: walls, roof, hood, drum
-  const rustC = () => { const k = rng(); const base = k < 0.35 ? C(0xd8d6ce) : k < 0.7 ? C(0xc9a088) : C(0xb07858); return base.multiplyScalar(0.82 + rng() * 0.3); };
+  const rustC = () => { const k = rng(); const base = k < 0.4 ? C(0xd0cfc8) : k < 0.75 ? C(0xbcae9c) : C(0xa88a6c); return base.multiplyScalar(0.82 + rng() * 0.3); };
   const sheet = (w, h, rows = 1) => corrugated(w, h, { rows, dent: rng() < 0.35 ? 1 : 0, seed: Math.floor(rng() * 1e6) });
   // back wall (z0), panels of 0.82 m with overlaps, each a little off
   for (let x = BAY.x0 + 0.4; x < BAY.x1; x += 0.78) {
@@ -216,7 +216,7 @@ export function buildShop({ site, quality }) {
       const cedar = rng() < 0.4, h = cedar ? 4 + rng() * 3 : 6 + rng() * 5, tr = cedar ? 0.14 + rng() * 0.08 : 0.16 + rng() * 0.16, lean = rnd(0.06);
       B.wood.add(cyl(tr * 0.6, tr, h * (cedar ? 0.5 : 0.75), x, gy + h * (cedar ? 0.25 : 0.37), z, 7, lean, 0, rnd(0.06)), C(cedar ? 0x4a3428 : 0x3a332c).multiplyScalar(0.8), 0.8);
       if (cedar) { for (let k = 0; k < 3; k++) B.leaves.add(lump(1.0 - k * 0.25, x, gy + 1.4 + k * h * 0.22, z, 0.3, made * 7 + k, 1, 1.6, 1, 1), C(0x1e2e24).multiplyScalar(0.7 + rng() * 0.3)); }
-      else { const nk = mob ? 4 : 7; for (let k = 0; k < nk; k++) { const a2 = (k / nk) * Math.PI * 2 + rng(), rr = k === 0 ? 0 : 0.9 + rng() * 1.1; B.leaves.add(lump(0.9 + rng() * 0.8, x + Math.cos(a2) * rr, gy + h * (0.62 + rng() * 0.28), z + Math.sin(a2) * rr, 0.28, made * 11 + k, 1.15, 0.7, 1.15, mob ? 1 : 2), C(0x2c3420).multiplyScalar(0.55 + rng() * 0.45)); }
+      else { const nk = mob ? 4 : 7; for (let k = 0; k < nk; k++) { const a2 = (k / nk) * Math.PI * 2 + rng(), rr = k === 0 ? 0 : 0.9 + rng() * 1.1; B.leaves.add(lump(0.9 + rng() * 0.8, x + Math.cos(a2) * rr, gy + h * (0.58 + rng() * 0.34), z + Math.sin(a2) * rr, 0.3, made * 11 + k, 1.1, 0.9, 1.1, mob ? 1 : 2), C(0x2c3420).multiplyScalar(0.55 + rng() * 0.45)); }
         B.wood.add(cyl(0.04, 0.07, 2.2, x + 0.6, gy + h * 0.58, z, 5, 0, 0, -0.9), C(0x3a332c), 0.8); }
     }
     for (let i = 0; i < (mob ? 18 : 40); i++) { const a = rng() * Math.PI * 2, r = 6.5 + rng() * 6, x = Math.cos(a) * r, z = 1.5 + Math.sin(a) * r; if (x > -7 && x < 7 && z > -5.5 && z < 8.2) continue; B.leaves.add(lump(0.35 + rng() * 0.4, x, 0.2, z, 0.4, 900 + i, 1.3, 0.7, 1.3, 1), C(0x34402a).multiplyScalar(0.7 + rng() * 0.4)); } // brush, greenbrier

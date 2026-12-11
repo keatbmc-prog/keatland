@@ -198,7 +198,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
         if (h && vel > 0.12) { const side = sideFacing(wp, wp.n >> 1, _up); wp.grind(wW.subarray(0, n + 1), side, dt, 0.3); whetT -= dt; if (whetT < 0) { whetT = 0.22; sounds.whet(wp.ringWorld(wp.n >> 1, _w), Math.min(1, vel)); } }
       }
     }
-    hiss = THREE.MathUtils.damp(hiss, Math.min(1, steamAll * 0.8), 8, dt); sounds.hiss(hissAt, hiss);
+    hiss = THREE.MathUtils.damp(hiss, Math.min(1, steamAll * 0.8), 8, dt); api.hissPeak = Math.max(api.hissPeak, hiss); if (load > 0) api.grindT += dt; sounds.hiss(hissAt, hiss);
     sounds.grinder(W(SPOTS.grinder.x, 1.1, -3.9), S.grinderOn, Math.max(load, api.demoLoad));
     if (hottest) { S.hotLight.position.copy(local(hottest.wp.ringWorld(hottest.k, _w))); S.hotLight.intensity = Math.pow((hotT - 500) / 800, 1.4) * 5; } else S.hotLight.intensity = 0;
   }
@@ -216,6 +216,6 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     if (!pieces.includes(wp)) pieces.push(wp); world.wake(body); return wp;
   }
   S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: 'take', touch: 'poke', run: restock });
-  const api = { demoLoad: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, get clamp() { return clamp; }, grip, letGo, pieceOf, toolMaterial: tm };
+  const api = { demoLoad: 0, hissPeak: 0, grindT: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, get clamp() { return clamp; }, grip, letGo, pieceOf, toolMaterial: tm };
   return api;
 }

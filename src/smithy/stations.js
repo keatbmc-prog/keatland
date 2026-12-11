@@ -82,6 +82,12 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
   // ---- lights: the fire, and whichever steel is hottest
   out.forgeLight = new THREE.PointLight(0xff7a30, 6, 11, 1.7); out.forgeLight.position.set(f.x, 1.15, f.z + 0.35); site.add(out.forgeLight);
   out.hotLight = new THREE.PointLight(0xff6a20, 0, 4, 2); site.add(out.hotLight);
+  // a caged trouble light clipped to the purlin over the maker's wall (it lights the frames)
+  { const g = SPOTS.gallery, bin = new Bin(); const lx = g.x + 1.3, lz = (g.z0 + g.z1) / 2, ly = 2.45;
+    bin.add(cyl(0.05, 0.035, 0.1, lx, ly, lz, 8), C(0x2a2a2a)); for (let i = 0; i < 4; i++) bin.add(box(0.004, 0.14, 0.004, lx + Math.cos(i * 1.57) * 0.045, ly - 0.1, lz + Math.sin(i * 1.57) * 0.045), C(0x1a1a1a));
+    bin.add(cyl(0.004, 0.004, 0.6, lx, ly + 0.35, lz, 4), C(0x111111));
+    const m = bin.mesh(M.iron, 'smithy:trouble-light'); if (m) site.add(m);
+    out.wallLight = new THREE.PointLight(0xffd8a0, mob ? 2.4 : 3.2, 5.5, 1.5); out.wallLight.position.set(lx, ly - 0.12, lz); site.add(out.wallLight); }
 
   const local = (p, o = new THREE.Vector3()) => o.copy(p).sub(SM);
   const _l = new THREE.Vector3(); const NONE = { forge: 0, water: false }, FIRE = { forge: 0, water: false }, WET = { forge: 0, water: true };
