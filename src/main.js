@@ -18,6 +18,7 @@ import { createSky } from './world/sky.js';
 import { L } from './world/layout.js';
 import { Heart } from './entities/heart.js';
 import { Congregation } from './entities/creatures.js';
+import { buildHubCast } from './characters/hubCast.js';
 import { Sword } from './entities/sword.js';
 import { buildGate } from './smithy/gate.js';
 import { buildSmithy, SM as SMITHY_AT } from './smithy/index.js';
@@ -140,6 +141,7 @@ async function boot() {
   const below = buildBelow({ scene, mats, quality, collision });
   const heart = new Heart(scene, quality);
   const flock = new Congregation(scene, quality);
+  const hubCast = buildHubCast(scene,hubFloor);
   const sword = new Sword(scene, { mats, ctx, collision });
   const eye = new SkyEye(scene, sky);
   const whispers = buildWhispers(scene, (x, z) => collision.groundAt(x, z, 50, 100));
@@ -260,6 +262,7 @@ async function boot() {
   // model registry slots (GLB overrides)
   registerSlot('sword', sword.swordG);
   registerSlot('heart', heart.group, [heart.body, heart.vessels]);
+  for (const { rig } of hubCast.residents) registerSlot('character:hub:' + rig.study.name.toLowerCase(), rig.root, [rig.mesh]);
   flock.creatures.forEach((c) => registerSlot('creature:' + c.name, c.body));
   
   // --- player, audio, post, transitions
@@ -600,6 +603,7 @@ async function boot() {
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
     if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery' && realm !== 'smithy') voice.update(t, realm, camera);
     flock.update(dt, t, ctx);
+    if (realm === 'hub') hubCast.update(dt);
     sword.update(dt, t, player.position);
     gate.update(dt); // (after the sword: it warms the stone's veins the sword has just set)
     if (realm === 'smithy') smithy?.update(dt, t);
@@ -755,6 +759,7 @@ async function boot() {
     sys('smithy', 'smithy', 'environment', () => smithy);
     sys('smithyGate', 'hub', 'environment', () => gate, () => gate.lever);
     // characters (procedural rigs: Keatland has no AnimationMixers)
+    sys('hubCast', 'hub', 'character', () => hubCast);
     sys('congregation', 'hub', 'character', () => flock, () => flock.creatures[0]?.root.parent ?? null);
     sys('stalker', 'jungle', 'character', () => stalker, () => stalker?.group);
     sys('moss', 'story', 'character', () => story?.exterior.moss, () => story?.exterior.moss.group);
@@ -767,7 +772,7 @@ async function boot() {
     sys('audio', null, 'audio', () => audio, () => null); sys('music', null, 'audio', () => music, () => null); sys('caveAudio', null, 'audio', () => caveAudio, () => null);
     sys('jungleAudio', null, 'audio', () => jAudio, () => null); sys('voice', null, 'audio', () => voice, () => null); sys('toadNav', null, 'ui', () => toadNav, () => null);
     const figs = (list) => list.filter((c) => c && c.obj);
-    diag.registerCharacters('hub', () => flock.creatures.map((c) => ({ name: c.name, obj: c.root })));
+    diag.registerCharacters('hub', () => [...flock.creatures.map((c) => ({ name: c.name, obj: c.root })), ...hubCast.residents.map(({rig}) => ({ name: rig.study.name, obj: rig.root }))]);
     diag.registerCharacters('jungle', () => figs([{ name: 'stalker', obj: stalker?.group }]));
     diag.registerCharacters('story', () => (story ? figs([{ name: 'moss', obj: story.exterior.moss.group }, { name: 'keaten (reception)', obj: story.reception.keaten.group }, { name: 'keaten (backrooms)', obj: story.back.keaten.group }, { name: 'dale', obj: story.dale.fig.group }]) : []));
     diag.registerCharacters('works', () => (works?.cast ? figs(['keaten', 'dale', 'worker'].map((w) => ({ name: w, obj: works.cast[w]?.fig?.group }))) : []));
@@ -800,6 +805,7 @@ async function boot() {
     get cavern() { return cavern.done ? cavern.result : null; }, get cavernDone() { return cavern.done; },
     /** viewpoints for tools/perf-hub.mjs: [x, z, yaw] */
     perfViews() { return [[0, 24, 0], [0, 10, 0], [-6, 0, 2.2], [-10, -7, 2.4], [12, 12, -2.4], [-13, 18, 0.9], [11, -6, -2.5], [0, -20, 0]]; },
+    get hubCast() { return hubCast; },
     get flock() { return flock; }, reactionAt() { return reactionAt()?.kind ?? null; }, player, caveAudio, LSPAWN: L.spawn,
     // (a teleport also forgets the last action, so the interact grace can't fire a portal you just left)
     teleport(x, y, z, yaw = player.yaw, pitch = 0) { lastAction = null; player.teleport(new THREE.Vector3(x, y, z), yaw, pitch); },

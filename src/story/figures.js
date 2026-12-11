@@ -1,12 +1,7 @@
-// Stand-in people for the story realm. Simple, readable, rigged-by-groups figures built from
-// primitives: proportions, silhouettes, clothes and the one or two things that make each person
-// recognisable (Moss's mechanical forearms and curls, Keaten's bald head and beard, the mop-head
-// wig, Dale's lawnmower wheel and copper wire). Each is registered as a GLB slot by the caller
-// ('character:moss', 'character:keaten', ...), so a real model can replace it with no code changes.
-//
 // A figure faces +Z with its feet at the origin. Joints are Groups, so poses are just rotations:
 // figure.pose = 'stand' | 'sit' | 'walk' | 'powerwalk' | 'hold' | 'floor' | 'pull' | 'swim' | 'ballet' | 'heave' | 'lounge'.
 import * as THREE from 'three';
+import { createHumanoid, poseHumanoid, studies } from '../characters/rig.js';
 import { canvasTexture } from '../materials/textures.js';
 import { mulberry32 } from '../core/noise.js';
 import { Eyeball } from './style/goop.js';
@@ -66,12 +61,42 @@ const SPECS = {
   dale: { height: 1.76, build: 0.95, skin: 0xd99068, shirt: '#e0642a', pants: 0x3a2a5a, shoes: 0x22142a, iris: 0x9dff3a, headScale: 1.55, eyeTall: 1.35, noseW: 1.15, hair: 'messy', beard: 'stubble', hairColor: 0x4a3420, open: 0.1, jacket: true },
 };
 
+const castStudies = new Map([
+  ['keaten','Keat'], ['moss','Moss'], ['dale','Dale'],
+  ['keatenHR','HR Keat'], ['wonka','Factory Keat'],
+].map(([kind,name]) => [kind,studies.find(study => study.name === name)]));
+
 export class Figure {
   constructor(kind, { seed = 1 } = {}) {
-    const S = SPECS[kind]; this.kind = kind; this.spec = S;
+    const S = SPECS[kind === 'wonka' ? 'keaten' : kind]; this.kind = kind; this.spec = S;
     const k = S.height / 1.8, b = S.build;
     this.group = new THREE.Group(); this.group.name = 'figure:' + kind;
     const body = new THREE.Group(); this.body = body; this.group.add(body); // procedural parts (hidden by GLB overrides)
+    const study = castStudies.get(kind);
+    if (study) {
+      const rig = this.rig = createHumanoid(study, { sceneProps:true });
+      const modelHeight = study.hip + study.chest + .11 + study.head[1]*1.52;
+      this.unit = S.height / modelHeight;
+      rig.root.scale.setScalar(this.unit);
+      body.add(rig.root);
+      this.pelvis = rig.pelvis;
+      this.spine = rig.spine;
+      this.head = rig.head;
+      this.head.userData.figure = this;
+      this.legs = rig.limbs.map(({side,thigh,shin,foot}) => ({ s:side, hip:thigh, knee:shin, ankle:foot }));
+      this.arms = rig.limbs.map(({side,upper,elbow,hand}) => ({ s:side, sh:upper, el:elbow, hand }));
+      // Speech bubbles and handheld props use the same animated joints as the skinned mesh.
+      this.mouthInner = new THREE.Mesh(new THREE.PlaneGeometry(.09,.037), new THREE.MeshBasicMaterial({color:0x412829}));
+      this.mouthInner.position.set(0,study.head[1]*.34,.157);
+      this.mouthInner.visible = false;
+      rig.head.add(this.mouthInner);
+      this.eyes = []; this.brows = [];
+      this.k = k;
+      this.t = 0; this.talkT = 0; this.talkLoud = false; this.squash = 0;
+      this.flinchT = -1; this.flinchDir = 1; this.onFlinch = null;
+      this.pose = 'stand'; this.speed = 0; this.lookAt = null; this.cur = new Map();
+      return;
+    }
     const skin = std(S.skin, { roughness: 0.6 });
     const pants = std(S.pants, { roughness: 0.9 });
     const shoes = std(S.shoes, { roughness: 0.55 });
@@ -271,57 +296,76 @@ export class Figure {
     const [L, R] = this.legs, [AL, AR] = this.arms;
     let pelvisY = 0.93 * this.k, spineX = 0, bob = 0;
     const set = (o, a, v) => this._set(o, a, v, r);
-    if (P === 'walk' || P === 'powerwalk') {
-      const pw = P === 'powerwalk';
-      const f = (pw ? 2.3 : 1.7) * Math.max(0.6, this.speed / (pw ? 1.6 : 1.3));
-      const ph = t * f * Math.PI;
-      const swing = pw ? 0.55 : 0.45;
-      [L, R].forEach((l, i) => { const p = ph + i * Math.PI; set(l.hip, 'x', -Math.sin(p) * swing); set(l.knee, 'x', Math.max(0, Math.sin(p + 1.4)) * (pw ? 0.9 : 0.7)); set(l.ankle, 'x', -Math.max(0, Math.sin(p + 2.2)) * 0.3); set(l.hip, 'z', 0); });
-      [AL, AR].forEach((a, i) => { const p = ph + i * Math.PI + Math.PI; set(a.sh, 'x', -Math.sin(p) * (pw ? 0.85 : 0.35)); set(a.el, 'x', pw ? -1.4 : -0.2 - Math.max(0, Math.sin(p)) * 0.3); set(a.sh, 'z', a.s * 0.08); });
-      bob = Math.abs(Math.sin(ph)) * 0.035; spineX = pw ? 0.12 : 0.04;
-      this.pelvis.rotation.y = Math.sin(ph) * (pw ? 0.18 : 0.08);
-    } else if (P === 'sit' || P === 'floor') {
-      const fl = P === 'floor';
-      [L, R].forEach((l) => { set(l.hip, 'x', fl ? -1.35 : -1.5); set(l.knee, 'x', fl ? 0.4 : 1.5); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * (fl ? 0.25 : 0.12)); });
-      [AL, AR].forEach((a) => { set(a.sh, 'x', fl ? 0.3 : -0.35); set(a.el, 'x', fl ? 0 : -0.9); set(a.sh, 'z', a.s * (fl ? 0.35 : 0.1)); });
-      pelvisY = fl ? 0.12 : 0.5 * this.k; spineX = fl ? -0.25 : -0.05 + Math.sin(t * 0.8) * 0.02;
-      this.pelvis.rotation.y = 0;
-    } else if (P === 'hold') {
-      [L, R].forEach((l) => { set(l.hip, 'x', 0); set(l.knee, 'x', 0.05); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.04); });
-      [AL, AR].forEach((a) => { set(a.sh, 'x', -0.55); set(a.el, 'x', -0.9); set(a.sh, 'z', -a.s * 0.18); });
-      spineX = 0.08 + Math.sin(t * 1.1) * 0.01; this.pelvis.rotation.y = 0;
-    } else if (P === 'pull') { // pulling a chair out: one arm forward, weight back
-      [L, R].forEach((l, i) => { set(l.hip, 'x', i ? -0.25 : 0.15); set(l.knee, 'x', i ? 0.35 : 0.05); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.05); });
-      set(AL.sh, 'x', 0.1); set(AL.el, 'x', -0.1); set(AL.sh, 'z', -0.12);
-      set(AR.sh, 'x', -0.9); set(AR.el, 'x', -0.4); set(AR.sh, 'z', 0.1);
-      spineX = 0.1; this.pelvis.rotation.y = -0.15;
-    } else if (P === 'swim') { // treading through the garbage tide: legs kick, arms sweep
-      [L, R].forEach((l, i) => { const p = t * 3.2 + i * Math.PI; set(l.hip, 'x', -0.5 + Math.sin(p) * 0.4); set(l.knee, 'x', 0.6 + Math.sin(p + 1) * 0.3); set(l.ankle, 'x', 0.3); set(l.hip, 'z', l.s * 0.15); });
-      [AL, AR].forEach((a, i) => { const p = t * 1.6 + i * Math.PI; set(a.sh, 'x', -0.9 + Math.sin(p) * 0.6); set(a.el, 'x', -0.4); set(a.sh, 'z', a.s * (0.9 + Math.cos(p) * 0.3)); });
-      spineX = 0.15; this.pelvis.rotation.y = Math.sin(t * 0.7) * 0.2;
-    } else if (P === 'ballet') { // perfect ballerina pose, arms over the head
-      [L, R].forEach((l, i) => { set(l.hip, 'x', i ? 0 : -0.15); set(l.knee, 'x', i ? 0 : 0.35); set(l.ankle, 'x', -0.6); set(l.hip, 'z', 0); });
-      [AL, AR].forEach((a) => { set(a.sh, 'x', 0); set(a.el, 'x', 0.2); set(a.sh, 'z', -a.s * 2.75); });
-      spineX = -0.05; this.pelvis.rotation.y = t * 0.9;
-    } else if (P === 'heave') { // hauling a chain hand over hand
-      const p = Math.sin(t * 2.6);
-      [L, R].forEach((l, i) => { set(l.hip, 'x', i ? -0.5 : 0.2); set(l.knee, 'x', i ? 0.7 : 0.2); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.1); });
-      [AL, AR].forEach((a, i) => { set(a.sh, 'x', -1.1 - p * (i ? 0.5 : -0.5)); set(a.el, 'x', -0.5); set(a.sh, 'z', -a.s * 0.1); });
-      spineX = -0.25 + p * 0.1; this.pelvis.rotation.y = 0;
-    } else if (P === 'lounge') { // in the executive chair, one ankle over one knee
-      set(L.hip, 'x', -1.5); set(L.knee, 'x', 1.45); set(L.ankle, 'x', 0); set(L.hip, 'z', -0.1);
-      set(R.hip, 'x', -1.75); set(R.knee, 'x', 0.35); set(R.ankle, 'x', 0); set(R.hip, 'z', -0.55);
-      set(AL.sh, 'x', -0.2); set(AL.el, 'x', -0.4); set(AL.sh, 'z', 0.35);
-      set(AR.sh, 'x', -0.6); set(AR.el, 'x', -1.6 + Math.max(0, Math.sin(t * 0.5)) * 0.6); set(AR.sh, 'z', -0.2);
-      pelvisY = 0.52 * this.k; spineX = -0.22; this.pelvis.rotation.y = 0;
-    } else { // stand: weight shift, breathing, idle hands
-      const w = Math.sin(t * 0.4) * 0.03;
-      [L, R].forEach((l) => { set(l.hip, 'x', 0); set(l.knee, 'x', 0.04); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.035 + w); });
-      [AL, AR].forEach((a) => { set(a.sh, 'x', 0.05 + Math.sin(t * 0.7 + a.s) * 0.02); set(a.el, 'x', -0.15); set(a.sh, 'z', a.s * 0.09); });
-      spineX = Math.sin(t * 0.9) * 0.012; this.pelvis.rotation.y = 0;
+    const action = this.rig && (P === 'powerwalk' ? 'walk' : P);
+    const animated = action && ['walk','crouch','reach','shrug'].includes(action);
+    if (animated) {
+      const rate = action === 'walk' ? Math.max(.6,this.speed / (P === 'powerwalk' ? 1.35 : 1.15)) : 1;
+      this.motionTime = (this.lastAction === action ? this.motionTime : 0) + dt*rate;
+      poseHumanoid(this.rig,action,this.motionTime);
+    } else if (this.lastAction) {
+      for (const bone of this.rig.bones) bone.rotation.set(0,0,0);
+      this.rig.pelvis.position.x = this.rig.pelvis.position.z = this.rig.head.position.z = 0;
+      for (const limb of this.rig.limbs) limb.collar.position.y = this.rig.study.chest-.28;
+      this.cur.clear();
     }
-    this.pelvis.position.y += (pelvisY + bob - this.pelvis.position.y) * r;
-    this.spine.rotation.x = spineX;
+    this.lastAction = animated ? action : null;
+    if (!animated) {
+      if (P === 'walk' || P === 'powerwalk') {
+        const pw = P === 'powerwalk';
+        const f = (pw ? 2.3 : 1.7) * Math.max(0.6, this.speed / (pw ? 1.6 : 1.3));
+        const ph = t * f * Math.PI;
+        const swing = pw ? 0.55 : 0.45;
+        [L, R].forEach((l, i) => { const p = ph + i * Math.PI; set(l.hip, 'x', -Math.sin(p) * swing); set(l.knee, 'x', Math.max(0, Math.sin(p + 1.4)) * (pw ? 0.9 : 0.7)); set(l.ankle, 'x', -Math.max(0, Math.sin(p + 2.2)) * 0.3); set(l.hip, 'z', 0); });
+        [AL, AR].forEach((a, i) => { const p = ph + i * Math.PI + Math.PI; set(a.sh, 'x', -Math.sin(p) * (pw ? 0.85 : 0.35)); set(a.el, 'x', pw ? -1.4 : -0.2 - Math.max(0, Math.sin(p)) * 0.3); set(a.sh, 'z', a.s * 0.08); });
+        bob = Math.abs(Math.sin(ph)) * 0.035; spineX = pw ? 0.12 : 0.04;
+        this.pelvis.rotation.y = Math.sin(ph) * (pw ? 0.18 : 0.08);
+      } else if (P === 'sit' || P === 'floor') {
+        const fl = P === 'floor';
+        [L, R].forEach((l) => { set(l.hip, 'x', fl ? -1.35 : -1.5); set(l.knee, 'x', fl ? 0.4 : 1.5); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * (fl ? 0.25 : 0.12)); });
+        [AL, AR].forEach((a) => { set(a.sh, 'x', fl ? 0.3 : -0.35); set(a.el, 'x', fl ? 0 : -0.9); set(a.sh, 'z', a.s * (fl ? 0.35 : 0.1)); });
+        pelvisY = fl ? 0.12 : 0.5 * this.k; spineX = fl ? -0.25 : -0.05 + Math.sin(t * 0.8) * 0.02;
+        this.pelvis.rotation.y = 0;
+      } else if (P === 'hold') {
+        [L, R].forEach((l) => { set(l.hip, 'x', 0); set(l.knee, 'x', 0.05); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.04); });
+        [AL, AR].forEach((a) => { set(a.sh, 'x', -0.55); set(a.el, 'x', -0.9); set(a.sh, 'z', -a.s * 0.18); });
+        spineX = 0.08 + Math.sin(t * 1.1) * 0.01; this.pelvis.rotation.y = 0;
+      } else if (P === 'pull') { // pulling a chair out: one arm forward, weight back
+        [L, R].forEach((l, i) => { set(l.hip, 'x', i ? -0.25 : 0.15); set(l.knee, 'x', i ? 0.35 : 0.05); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.05); });
+        set(AL.sh, 'x', 0.1); set(AL.el, 'x', -0.1); set(AL.sh, 'z', -0.12);
+        set(AR.sh, 'x', -0.9); set(AR.el, 'x', -0.4); set(AR.sh, 'z', 0.1);
+        spineX = 0.1; this.pelvis.rotation.y = -0.15;
+      } else if (P === 'swim') { // treading through the garbage tide: legs kick, arms sweep
+        [L, R].forEach((l, i) => { const p = t * 3.2 + i * Math.PI; set(l.hip, 'x', -0.5 + Math.sin(p) * 0.4); set(l.knee, 'x', 0.6 + Math.sin(p + 1) * 0.3); set(l.ankle, 'x', 0.3); set(l.hip, 'z', l.s * 0.15); });
+        [AL, AR].forEach((a, i) => { const p = t * 1.6 + i * Math.PI; set(a.sh, 'x', -0.9 + Math.sin(p) * 0.6); set(a.el, 'x', -0.4); set(a.sh, 'z', a.s * (0.9 + Math.cos(p) * 0.3)); });
+        spineX = 0.15; this.pelvis.rotation.y = Math.sin(t * 0.7) * 0.2;
+      } else if (P === 'ballet') { // perfect ballerina pose, arms over the head
+        [L, R].forEach((l, i) => { set(l.hip, 'x', i ? 0 : -0.15); set(l.knee, 'x', i ? 0 : 0.35); set(l.ankle, 'x', -0.6); set(l.hip, 'z', 0); });
+        [AL, AR].forEach((a) => { set(a.sh, 'x', 0); set(a.el, 'x', 0.2); set(a.sh, 'z', -a.s * 2.75); });
+        spineX = -0.05; this.pelvis.rotation.y = t * 0.9;
+      } else if (P === 'heave') { // hauling a chain hand over hand
+        const p = Math.sin(t * 2.6);
+        [L, R].forEach((l, i) => { set(l.hip, 'x', i ? -0.5 : 0.2); set(l.knee, 'x', i ? 0.7 : 0.2); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.1); });
+        [AL, AR].forEach((a, i) => { set(a.sh, 'x', -1.1 - p * (i ? 0.5 : -0.5)); set(a.el, 'x', -0.5); set(a.sh, 'z', -a.s * 0.1); });
+        spineX = -0.25 + p * 0.1; this.pelvis.rotation.y = 0;
+      } else if (P === 'lounge') { // in the executive chair, one ankle over one knee
+        set(L.hip, 'x', -1.5); set(L.knee, 'x', 1.45); set(L.ankle, 'x', 0); set(L.hip, 'z', -0.1);
+        set(R.hip, 'x', -1.75); set(R.knee, 'x', 0.35); set(R.ankle, 'x', 0); set(R.hip, 'z', -0.55);
+        set(AL.sh, 'x', -0.2); set(AL.el, 'x', -0.4); set(AL.sh, 'z', 0.35);
+        set(AR.sh, 'x', -0.6); set(AR.el, 'x', -1.6 + Math.max(0, Math.sin(t * 0.5)) * 0.6); set(AR.sh, 'z', -0.2);
+        pelvisY = 0.52 * this.k; spineX = -0.22; this.pelvis.rotation.y = 0;
+      } else { // stand: weight shift, breathing, idle hands
+        const w = Math.sin(t * 0.4) * 0.03;
+        [L, R].forEach((l) => { set(l.hip, 'x', 0); set(l.knee, 'x', 0.04); set(l.ankle, 'x', 0); set(l.hip, 'z', l.s * 0.035 + w); });
+        [AL, AR].forEach((a) => { set(a.sh, 'x', 0.05 + Math.sin(t * 0.7 + a.s) * 0.02); set(a.el, 'x', -0.15); set(a.sh, 'z', a.s * 0.09); });
+        spineX = Math.sin(t * 0.9) * 0.012; this.pelvis.rotation.y = 0;
+      }
+      if (this.rig) {
+        const standing = .93 * this.k;
+        pelvisY = this.rig.study.hip + (pelvisY - standing) / this.unit;
+      }
+      this.pelvis.position.y += (pelvisY + bob - this.pelvis.position.y) * r;
+      this.spine.rotation.x = spineX;
+    }
     // head: look at the camera when it is close and roughly in front
     let hy = Math.sin(t * 0.3) * 0.15, hx = 0;
     if (this.lookAt || cameraPos) {
@@ -335,7 +379,7 @@ export class Figure {
         if (Math.abs(yaw) < 1.6) { hy = THREE.MathUtils.clamp(yaw, -1.0, 1.0); hx = THREE.MathUtils.clamp(pitch, -0.5, 0.5); }
       }
     }
-    this._set(this.head, 'y', hy, Math.min(1, dt * 3)); this._set(this.head, 'x', hx, Math.min(1, dt * 3));
+    if (!animated) { this._set(this.head, 'y', hy, Math.min(1, dt * 3)); this._set(this.head, 'x', hx, Math.min(1, dt * 3)); }
     // ---- flinch (after a slap): snap = a fast head kick that settles in ~0.45 s, grim = the grimace, held ~0.35 s then released
     let snap = 0, grim = 0;
     if (this.flinchT >= 0) {
@@ -351,18 +395,19 @@ export class Figure {
     const syl = talking ? Math.max(0, Math.sin(t * (this.talkLoud ? 15 : 12.5)) * (0.6 + 0.4 * Math.sin(t * 4.1 + 1.3))) : 0;
     const open = talking ? 0.25 + syl * (this.talkLoud ? 1.0 : 0.75) : 0;
     this._mo = (this._mo ?? 0) + (open - (this._mo ?? 0)) * Math.min(1, dt * 22);
-    if (this.mouthInner) { this.mouthInner.scale.y = 0.22 + this._mo * 1.1; this.mouthInner.scale.x = 1.25 - this._mo * 0.25; this.lip.scale.y = 0.3 + this._mo * 0.9; }
+    if (this.rig) { this.mouthInner.visible = talking; this.mouthInner.scale.y = .17 + this._mo*.9; }
+    else if (this.mouthInner) { this.mouthInner.scale.y = 0.22 + this._mo * 1.1; this.mouthInner.scale.x = 1.25 - this._mo * 0.25; this.lip.scale.y = 0.3 + this._mo * 0.9; }
     const tgt = this.lookAt || cameraPos;
     const shut = this.flinchT >= 0 && this.flinchT < 0.22; // a hard blink: lids shut and the iris hidden for a clear close
     for (const e of this.eyes) { e.open = shut ? 0 : this.pose === 'floor' ? 0.55 : this.talkLoud && talking ? 1.15 : 1; e.update(dt, t, tgt); if (e.look) e.look.visible = !shut; }
     this.brows.forEach((b, i) => { const sg = i ? 1 : -1; b.position.y = 0.168 + (talking ? syl * 0.008 + (this.talkLoud ? 0.01 : 0) : 0) - 0.014 * grim; b.rotation.z = Math.PI / 2 - sg * (this.talkLoud && talking ? -0.25 : 0.14) * (1 - grim) + sg * 0.4 * grim; }); // grimace: brows low, inner ends down
-    if (grim && this.mouthInner) { this.mouthInner.scale.set(1.25 + 0.45 * grim, 0.2, 0.45); this.lip.scale.set(1.25 + 0.5 * grim, 0.3 + 0.1 * grim, 1); } // the mouth pulled thin and wide
+    if (grim && this.lip) { this.mouthInner.scale.set(1.25 + 0.45 * grim, 0.2, 0.45); this.lip.scale.set(1.25 + 0.5 * grim, 0.3 + 0.1 * grim, 1); } // the mouth pulled thin and wide
 
     // ---- squash and stretch: breathing in idle, a bounce on every syllable, a squish on walking steps
     let sq = Math.sin(t * 2.2) * 0.018 + syl * 0.03;
     if (this.pose === 'walk' || this.pose === 'powerwalk') sq += Math.abs(Math.sin(t * (this.pose === 'powerwalk' ? 2.3 : 1.7) * Math.PI)) * 0.04 - 0.02;
     this.squash += (sq - this.squash) * Math.min(1, dt * 12);
-    this.body.scale.set(1 - this.squash * 0.5, 1 + this.squash, 1 - this.squash * 0.5);
+    if (!this.rig) this.body.scale.set(1 - this.squash * 0.5, 1 + this.squash, 1 - this.squash * 0.5);
   }
   /** start the mouth flapping for `dur` seconds (called by the speech layer when this figure says a line) */
   talk(dur = 2, loud = false) { this.talkT = Math.max(this.talkT, dur); this.talkLoud = loud; }
