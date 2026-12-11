@@ -210,7 +210,7 @@ export class Workpiece {
       let t = T[i];
       if (e.forge > 0) { const Tf = 900 + 430 * e.forge; t += (Tf - t) * (0.16 + 0.42 * e.forge) * dt; if (t > 660) this.polish[i] = Math.max(0, this.polish[i] - dt * 0.35); }
       else if (e.water) { inWater++; if (t > 100) steam += (t - 100) / 900; if (t > 730) this.hardened = true; t += (22 - t) * 3.2 * dt; }
-      else t += (22 - t) * (0.035 + t * 0.00005) * dt;
+      else t += (22 - t) * (0.011 + t * 0.000021) * Math.pow(0.02 / Math.max(0.005, this.t[i]), 0.4) * dt; // a thin tip goes dark first
       T[i] = t; if (t > 60) any = true;
     }
     // a little conduction along the bar

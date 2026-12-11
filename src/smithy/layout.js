@@ -35,7 +35,8 @@ export const ARRIVAL = { pos: W(3.75, 0, 5.05), yaw: 0.36 }; // just out of the 
 /** the shop's walkable floor (null outside it); the quench drum is a hole in it (its own bottom) */
 export function smithyFloor(x, z) {
   const lx = x - SM.x, lz = z - SM.z;
-  if (lx < APRON.x0 || lx > APRON.x1 || lz < BAY.z0 || lz > APRON.z1) return null;
+  if (lz < BAY.z0 + 0.08 || lz > APRON.z1) return null;
+  if (lz < BAY.z1 - 0.1 ? (lx < BAY.x0 + 0.08 || lx > BAY.x1 - 0.08) : (lx < APRON.x0 || lx > APRON.x1)) return null;
   const q = SPOTS.quench; if (Math.hypot(lx - q.x, lz - q.z) < q.r) return null;
   return SM.y;
 }

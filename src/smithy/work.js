@@ -62,7 +62,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const aimBar = (tolAdd, reach = 2.3, skip = null) => {
     const o = camera.position, d = camera.getWorldDirection(_d); let best = null;
     for (const wp of pieces) {
-      if (wp === skip || wp.clamped || wp.body.held || wp.demo) continue;
+      if (wp === skip || wp.demo || !wp.body || wp.clamped || wp.body.held) continue;
       if (wp.body.center.distanceTo(o) > reach + 0.5) continue;
       wp.mesh.updateMatrixWorld();
       for (let i = 0; i <= wp.n; i++) {
@@ -179,7 +179,8 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     // heat, quench, grind
     let steamAll = 0, hottest = null, hotT = 520; load = 0;
     for (const wp of pieces) {
-      const c = wp.clamped || wp.demo ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center;
+      wp.mesh.updateMatrixWorld();
+      const c = wp.clamped || wp.demo || !wp.body ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center;
       const lc = local(c, _v), f = SPOTS.forge, q = SPOTS.quench;
       const near = Math.hypot(lc.x - f.x, lc.z - f.z) < 1.4 || Math.hypot(lc.x - q.x, lc.z - q.z) < 0.9;
       if (near || wp.maxTemp > 40) {
@@ -189,7 +190,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
         const k = wp.hottest(); if (wp.temp[k] > hotT) { hotT = wp.temp[k]; hottest = { wp, k }; }
         if (!near && wp.maxTemp > 420 && !wp.inWater) { smokeT -= dt; if (smokeT < 0) { smokeT = 0.5; fx.smoke(local(wp.ringWorld(wp.hottest(), _w)).add(_v.set(0, 0.03, 0)), 1); } }
       }
-      if (wp.body.held || wp.clamped) { // on the belt, on the stone
+      if (wp.body && (wp.body.held || wp.clamped)) { // on the belt, on the stone
         let g = 0, h = 0, gi = -1; const n = wp.n;
         for (let i = 0; i <= n; i++) { const p = wp.ringWorld(i, _w); weights[i] = S.grindAt(p); wW[i] = S.whetAt(p); if (weights[i]) { g++; gi = i; } if (wW[i]) h++; }
         if (g) { const side = sideFacing(wp, gi, beltN); wp.grind(weights.subarray(0, n + 1), side, dt, 1); load = Math.min(1, g / 5); const sp = local(wp.ringWorld(gi, _w)); sp.z = -3.6; fx.grind(sp, _d.set(0, -0.55, 1).normalize(), mob ? 2 : 4); }
@@ -198,22 +199,23 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
       }
     }
     hiss = THREE.MathUtils.damp(hiss, Math.min(1, steamAll * 0.8), 8, dt); sounds.hiss(hissAt, hiss);
-    sounds.grinder(W(SPOTS.grinder.x, 1.1, -3.9), S.grinderOn, load);
+    sounds.grinder(W(SPOTS.grinder.x, 1.1, -3.9), S.grinderOn, Math.max(load, api.demoLoad));
     if (hottest) { S.hotLight.position.copy(local(hottest.wp.ringWorld(hottest.k, _w))); S.hotLight.intensity = Math.pow((hotT - 500) / 800, 1.4) * 5; } else S.hotLight.intensity = 0;
   }
   // fresh stock from the half drum: a new bar on the shelf (or the oldest bar nobody is using, made new again)
   function restock() {
     const at = W(0.62 + (Math.random() - 0.5) * 0.4, 0.66, -4.24);
     if (pieces.length < MAX) { const wp = addPiece(Math.random() < 0.5 ? 'bar' : 'flat', at, (Math.random() - 0.5) * 0.3); sounds.clang(at, 0.6); return wp; }
-    const o = camera.position; const old = pieces.filter((p) => !p.body.held && !p.clamped && !p.demo).sort((a, b) => b.body.center.distanceTo(o) - a.body.center.distanceTo(o))[0];
+    const o = camera.position; const old = pieces.filter((p) => p.body && !p.body.held && !p.clamped && !p.demo).sort((a, b) => b.body.center.distanceTo(o) - a.body.center.distanceTo(o))[0];
     if (!old) return null; old.reset(); old.mesh.position.copy(at); old.mesh.rotation.set(0, 0, 0); old.mesh.updateMatrixWorld(true); old.body.syncFromObject(); old.syncBody(); world.wake(old.body); sounds.clang(at, 0.6); return old;
   }
   /** a demonstration piece becomes yours: a body like the others */
   function adopt(wp) {
-    if (pieces.length >= MAX + 2) { const old = pieces.find((p) => p.fromDemo && !p.body?.held && !p.clamped && p !== wp); if (old) { world.remove(old.body); old.mesh.geometry.dispose(); pieces.splice(pieces.indexOf(old), 1); } }
+    if (pieces.length >= MAX + 2) { const old = pieces.find((p) => p.fromDemo && p.body && !p.body.held && !p.clamped && p !== wp); if (old) { world.remove(old.body); old.mesh.geometry.dispose(); pieces.splice(pieces.indexOf(old), 1); } }
     wp.mesh.updateMatrixWorld(true); const body = world.add(wp.mesh, { mass: 0.5, metal: true, id: 'smithy:demo:' + pieces.length }); wp.body = body; wp.syncBody(); wp.demo = false; wp.fromDemo = true;
     if (!pieces.includes(wp)) pieces.push(wp); world.wake(body); return wp;
   }
   S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: 'take', touch: 'poke', run: restock });
-  return { pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, get clamp() { return clamp; }, grip, letGo, pieceOf, toolMaterial: tm };
+  const api = { demoLoad: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, get clamp() { return clamp; }, grip, letGo, pieceOf, toolMaterial: tm };
+  return api;
 }

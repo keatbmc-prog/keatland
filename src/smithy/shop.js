@@ -45,7 +45,7 @@ export function buildShop({ site, quality }) {
     iron: std({}, { roughness: 0.52, metalness: 0.7 }),
     brick: std({ map: T.brick }, { roughness: 0.95 }),
     floor: std({ map: T.dirt, ...(mob ? {} : { normalMap: T.dirtN }) }, { roughness: 1 }),
-    polished: std({}, { roughness: 0.26, metalness: 1, envMapIntensity: 1.4 }),
+    polished: std({}, { roughness: 0.32, metalness: 0.75, envMapIntensity: 0.45 }), // (a warm shop: the cave's blue sky in the env map stays faint)
     cloth: std({ side: THREE.DoubleSide }, { roughness: 1 }),
     leaves: std({}, { roughness: 0.95 }),
   };
@@ -145,9 +145,13 @@ export function buildShop({ site, quality }) {
 
   // ---------------------------------------------------------------- iron: anvil, blower, vise, grinder, scrap, stock
   { const a = SPOTS.anvil, x = a.x, z = a.z, top = a.face.y, ic = C(0x2c2c30);
-    B.iron.add(box(0.34, 0.07, 0.26, x, 0.535, z), ic); B.iron.add(box(0.2, 0.12, 0.13, x, 0.63, z), ic);
-    B.iron.add(box(0.5, 0.1, 0.17, x + 0.02, top - 0.065, z), ic); B.iron.add(box(0.12, 0.06, 0.17, x - 0.25, top - 0.06, z), ic); // body, heel
-    const horn = new THREE.ConeGeometry(0.075, 0.3, seg(12)); horn.rotateZ(-Math.PI / 2); horn.scale(1, 1, 0.8); horn.translate(x + 0.44, top - 0.055, z); B.iron.add(horn, ic);
+    // a London-pattern anvil: the side profile extruded, then the waist pinched and the horn rounded to its point
+    const s = new THREE.Shape(); s.moveTo(-0.21, 0.5); s.lineTo(0.21, 0.5); s.lineTo(0.18, 0.555); s.quadraticCurveTo(0.08, 0.59, 0.085, 0.67); s.quadraticCurveTo(0.12, 0.725, 0.31, 0.732);
+    s.quadraticCurveTo(0.47, 0.745, 0.6, 0.776); s.lineTo(0.605, 0.783); s.quadraticCurveTo(0.46, 0.8, 0.31, 0.8); s.lineTo(-0.31, 0.8); s.lineTo(-0.315, 0.74); s.quadraticCurveTo(-0.16, 0.725, -0.095, 0.665); s.quadraticCurveTo(-0.075, 0.595, -0.18, 0.555); s.closePath();
+    const ag = new THREE.ExtrudeGeometry(s, { depth: 0.17, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 2, curveSegments: seg(14) }); ag.translate(0, 0, -0.085);
+    { const p = ag.attributes.position; for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i); let k = 1; if (px > 0.3) { const u = Math.min(1, (px - 0.3) / 0.31); k = 1 - 0.85 * u; const cy = 0.765 - u * 0.0; p.setY(i, cy + (py - cy) * (1 - 0.2 * u)); } else if (py > 0.56 && py < 0.72 && Math.abs(px) < 0.14) k = 0.62 + 0.38 * Math.abs(py - 0.64) / 0.08; else if (py <= 0.56) k = 1.25; p.setZ(i, p.getZ(i) * k); } }
+    ag.deleteAttribute('uv'); ag.computeVertexNormals(); ag.translate(x, 0, z); B.iron.add(ag, ic);
+    B.iron.add(box(0.025, 0.004, 0.025, x - 0.2, top + 0.001, z), C(0x111111)); // the hardy hole
     B.polished.add(box(0.62, 0.012, 0.17, x - 0.0, top - 0.006, z), C(0x9a9aa0)); }
   { const b = SPOTS.bellows; // the hand-crank blower (the crank turns: forge.js)
     B.iron.add(cyl(0.2, 0.2, 0.13, b.x, 0.95, b.z, seg(18), Math.PI / 2), C(0x3a4a3a)); B.iron.add(box(0.12, 0.14, 0.13, b.x + 0.19, 0.95, b.z), C(0x3a4a3a));
@@ -203,7 +207,7 @@ export function buildShop({ site, quality }) {
     B.floor.add(fl, (p, n, o) => { const soot = Math.exp(-((p.x - f.x) ** 2 + (p.z - f.z) ** 2) * 0.5) * 0.45 + Math.exp(-((p.x - a.x) ** 2 + (p.z - a.z) ** 2) * 2.0) * 0.35 + Math.exp(-((p.x - g.x) ** 2 + (p.z - g.z + 0.6) ** 2) * 2.5) * 0.3; const out = p.z > BAY.z1 ? 0.15 : 0; return o.setRGB(0.95, 0.88, 0.8).multiplyScalar(1 - soot).lerp(C(0x6a6a4a), out); }, 0.5);
     const og = new THREE.RingGeometry(5, 46, seg(48), seg(14)); og.rotateX(-Math.PI / 2);
     const Q = og.attributes.position; for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), z = Q.getZ(i), r = Math.hypot(x, z); Q.setY(i, -0.05 + Math.max(0, r - 12) * 0.08 + Math.sin(x * 0.3) * Math.sin(z * 0.25) * Math.min(1.2, r * 0.05)); } og.computeVertexNormals(); og.translate(0, 0, 1.5);
-    B.floor.add(og, (p, n, o) => o.setRGB(0.42, 0.36, 0.28).lerp(C(0x3a4a2a), 0.3 + 0.3 * Math.sin(p.x * 0.7) * Math.sin(p.z * 0.6)), 0.4); }
+    B.floor.add(og, (p, n, o) => o.setRGB(0.25, 0.22, 0.17).lerp(C(0x2a3420), 0.45 + 0.35 * Math.sin(p.x * 0.7) * Math.sin(p.z * 0.6)), 0.4); }
   { const N = mob ? 30 : 56; let made = 0;
     for (let tries = 0; made < N && tries < 500; tries++) {
       const a = rng() * Math.PI * 2, r = 8.5 + Math.pow(rng(), 0.8) * 30, x = Math.cos(a) * r, z = 1.5 + Math.sin(a) * r;
@@ -212,7 +216,7 @@ export function buildShop({ site, quality }) {
       const cedar = rng() < 0.4, h = cedar ? 4 + rng() * 3 : 6 + rng() * 5, tr = cedar ? 0.14 + rng() * 0.08 : 0.16 + rng() * 0.16, lean = rnd(0.06);
       B.wood.add(cyl(tr * 0.6, tr, h * (cedar ? 0.5 : 0.75), x, gy + h * (cedar ? 0.25 : 0.37), z, 7, lean, 0, rnd(0.06)), C(cedar ? 0x4a3428 : 0x3a332c).multiplyScalar(0.8), 0.8);
       if (cedar) { for (let k = 0; k < 3; k++) B.leaves.add(lump(1.0 - k * 0.25, x, gy + 1.4 + k * h * 0.22, z, 0.3, made * 7 + k, 1, 1.6, 1, 1), C(0x1e2e24).multiplyScalar(0.7 + rng() * 0.3)); }
-      else { for (let k = 0; k < 4; k++) B.leaves.add(lump(1.3 + rng() * 0.9, x + rnd(1.4), gy + h * 0.72 + rnd(0.8), z + rnd(1.4), 0.35, made * 11 + k, 1, 0.75, 1, 1), C(0x2c3420).multiplyScalar(0.6 + rng() * 0.4));
+      else { const nk = mob ? 4 : 7; for (let k = 0; k < nk; k++) { const a2 = (k / nk) * Math.PI * 2 + rng(), rr = k === 0 ? 0 : 0.9 + rng() * 1.1; B.leaves.add(lump(0.9 + rng() * 0.8, x + Math.cos(a2) * rr, gy + h * (0.62 + rng() * 0.28), z + Math.sin(a2) * rr, 0.28, made * 11 + k, 1.15, 0.7, 1.15, mob ? 1 : 2), C(0x2c3420).multiplyScalar(0.55 + rng() * 0.45)); }
         B.wood.add(cyl(0.04, 0.07, 2.2, x + 0.6, gy + h * 0.58, z, 5, 0, 0, -0.9), C(0x3a332c), 0.8); }
     }
     for (let i = 0; i < (mob ? 18 : 40); i++) { const a = rng() * Math.PI * 2, r = 6.5 + rng() * 6, x = Math.cos(a) * r, z = 1.5 + Math.sin(a) * r; if (x > -7 && x < 7 && z > -5.5 && z < 8.2) continue; B.leaves.add(lump(0.35 + rng() * 0.4, x, 0.2, z, 0.4, 900 + i, 1.3, 0.7, 1.3, 1), C(0x34402a).multiplyScalar(0.7 + rng() * 0.4)); } // brush, greenbrier

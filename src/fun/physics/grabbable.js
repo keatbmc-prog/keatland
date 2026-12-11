@@ -239,8 +239,11 @@ export class GrabbableWorld {
     if (this._solidsN !== all.length) { this._solidsN = all.length; this._solids = all.filter((o) => o.top !== undefined); }
     return this._solids;
   }
+  /** a floor for props only (a table top, a forge bed): fn(x, z, maxY) -> y or null; the player never stands on these */
+  addSurface(fn) { (this.surfaceFns ||= []).push(fn); return fn; }
   _groundAt(x, z, nearY, step) {
     let g = this.collision.groundAt(x, z, nearY, step); const s = this.surfaceY(x, z);
+    if (this.surfaceFns) for (const f of this.surfaceFns) { const y = f(x, z, nearY + step); if (y !== null && y !== undefined && y <= nearY + step && (g === null || y > g)) g = y; }
     // the tops of the world's solids (a car roof, an altar, a stone): props rest on them (the plain floor lookup does not offer them)
     const S = this.solids(), maxY = nearY + step;
     for (let i = 0; i < S.length; i++) { const o = S[i]; if (o.off || o.top > maxY || (g !== null && o.top <= g)) continue; if (Math.hypot(x - o.x, z - o.z) < (o.standR ?? o.r)) g = o.top; }
@@ -317,7 +320,7 @@ export class GrabbableWorld {
       // hanging off the thing under it: slide off the high side
       if (hit.centre === null || hit.centre < s - 0.08) { _v.set(c.x - hit.x, 0, c.z - hit.z); if (_v.lengthSq() > 1e-6) { _v.normalize(); v.x += _v.x * 6 * dt; v.z += _v.z * 6 * dt; } b.still = 0; }
     } else b.grounded = false;
-    if (c.y < -90) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); v.set(0, 0, 0); this.emit('lost', b); }
+    if (c.y < Math.min(-90, b.home.p.y - 60)) { /* fell out of the world: back home (realms far below the cave count from their own height) */ b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); v.set(0, 0, 0); this.emit('lost', b); }
     b.syncToObject();
     // sleep
     if (b.grounded && v.lengthSq() < SLEEP_V * SLEEP_V) { b.still += dt; if (b.still > SLEEP_T) { b.state = 'sleep'; v.set(0, 0, 0); this.emit('sleep', b); } } else b.still = 0;

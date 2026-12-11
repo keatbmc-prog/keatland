@@ -84,7 +84,7 @@ export function initPhysics(ctx) {
     tools, useHeld, holdingTool: () => !!tools.held(),
     onTeleport() { S.down = false; S.held = false; drop(); },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
-    hint() { if (world.holding) return 'release'; return claim() ? 'hold' : ''; },
+    hint() { if (world.holding) return tools.held() ? '' : 'release'; return claim() ? 'hold' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
     /** a poke / slap at a prop: it takes the hit (hook for fp.reach target.onHit); null if no prop in reach */
     reactionAt() {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;
