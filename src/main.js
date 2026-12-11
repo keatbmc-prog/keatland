@@ -408,12 +408,13 @@ async function boot() {
   };
   player.onInteract = () => {
     if (inventory.open || transitions.busy || !player.enabled) return;
-    if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
     let a = currentAction();
+    // FUN:physics: the main hand empty, the other hand holding (the tongs), nothing to use here: the other hand lets go of its work
+    if (!a && !(lastAction && simTime - lastActionT < 0.45) && fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; }
+    if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
     if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
-    if (fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; } // FUN:physics: the off hand lets go of its work (the tongs open)
     const g = gestureAt(), rt = reactionAt();
     // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
     fp.reach('', rt ? rt.style ?? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action

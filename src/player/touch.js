@@ -20,7 +20,7 @@
 const R = 58;           // joystick radius (px)
 const LOOK = 3.25;      // look sensitivity (px -> player look units; the player turns 0.0022 rad per unit). +25% on the first phone build (2.6)
 const LOOK_HOLD = 1.15; // a little quicker still while carrying something (nothing damps the look while you hold)
-const LOOK_ACCEL = 1.1; // fast swipes turn further (px/ms above ~0.5 adds gain, up to x2.1), so a full turn is one or two swipes; slow aiming is unchanged
+const LOOK_ACCEL = 1.2; // fast swipes turn further (px/ms above ~0.4 adds gain, up to x2.2 at 1.4), so a full turn is one or two swipes; slow aiming is unchanged
 const TAP_MS = 280, TAP_PX = 12;
 const HIT_PAD = 12;     // a button's hit area reaches this far past its drawn circle (thumb-sized: >= 56 px across)
 const PRONE_MS = 2000;  // hold the crouch button this long for prone
@@ -95,7 +95,7 @@ export class TouchControls {
   onAct(t) { const c = this.actCenter(); return Math.hypot(t.clientX - c.x, t.clientY - c.y) < c.r + HIT_PAD + 10; }
 
   lookBy(dx, dy, ms = 16) {
-    const v = Math.hypot(dx, dy) / Math.max(4, ms), acc = 1 + Math.min(1, Math.max(0, v - 0.5) / 1.2) * LOOK_ACCEL;
+    const v = Math.hypot(dx, dy) / Math.max(4, ms), acc = 1 + Math.min(1, Math.max(0, v - 0.4)) * LOOK_ACCEL;
     const k = LOOK * (this.holding?.() || this.offHolding?.() ? LOOK_HOLD : 1) * acc; this.player.lookSmooth.x += dx * k; this.player.lookSmooth.y += dy * k;
   }
 
@@ -193,9 +193,9 @@ export class TouchControls {
   setAction(label, dt, repeat = false) {
     const now = performance.now();
     // a thumb kept on X on something that keeps working (the crank): a stroke now and every 0.4 s while it stays
-    if (this.press && !this.press.held && repeat && this.enabled && now - this.press.t0 >= 260 && now - (this.press.repT ?? 0) >= 400) { this.press.repT = now; this.press.rep = true; this.lastFire = now; this.onInteract?.(); }
+    if (this.press && !this.press.held && repeat && this.enabled && now - this.press.t0 >= 260 && now - (this.press.repT ?? 0) >= 400) { this.press.repT = now; this.press.rep = true; this.onInteract?.(); }
     // a thumb resting on X when a prop comes under the crosshair grabs it (a press that found nothing at first); 220 ms so a tap stays a poke
-    if (this.press && !this.press.held && this.onHold && now - this.press.t0 >= 220) this.press.held = !!this.onHold(); // FUN:physics
+    if (this.press && !this.press.held && !this.press.rep && this.onHold && !this.holding?.() && this.canGrab?.() && now - this.press.t0 >= 220) this.press.held = !!this.onHold(); // FUN:physics (never while the hand is full: the tap puts it down)
     // crouch held ~2 s: prone, once; the ring fills while you hold
     for (const B of this.taps.values()) if (B.name === 'crouch' && !B.fired) {
       const p = Math.min(1, (now - B.t0) / PRONE_MS); this.prog.style.strokeDashoffset = 100 * (1 - p);

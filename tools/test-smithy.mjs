@@ -10,12 +10,17 @@
 // runs dry (and the cap), the cinder smith's piece is ordinary steel (grab, heat, hammer, quench, grind), the steel and
 // the lights survive a reload, corrupt saved data never breaks loading, and the main walks through the shop stay clear.
 // Phone: the turn button shows only while carrying steel and turns it over.
+// Two hands (hands(), and the phone part): grabbing is a toggle (press = grab and keep, the next press = put down); the tongs,
+// closed on a bar, go to the other hand, so the hammer can be held at once; the steel lies on the anvil's face / in the coals as
+// you look there; a blow then works that spot (hot) and cold steel does not move; the blower cranks with the tongs held (hold E / X);
+// the empty main hand's press opens the jaws; R rolls the steel in the off-hand tongs; on the phone, swipes (one starting on the
+// throw button) turn you more than half way round while both hands hold. usage adds: [hands] = only the two-hands desktop part
 // usage: node tools/test-smithy.mjs [url] [desktop|mobile|all]
 import { createRequire } from 'module';
 const require = createRequire(process.env.PW_DIR || '/workspace/keatland/tests/');
 const { chromium, devices } = require('playwright');
 const URL = process.argv.slice(2).find((a) => /^https?:/.test(a)) || 'http://127.0.0.1:4511/';
-const PART = ['desktop', 'mobile', 'hands', 'dbg', 'all'].find((m) => process.argv.includes(m)) || 'all';
+const PART = ['desktop', 'mobile', 'hands', 'all'].find((m) => process.argv.includes(m)) || 'all';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 let fails = 0; const ok = (n, c, d) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined ? ' ' + JSON.stringify(d) : '')); };
@@ -273,13 +278,6 @@ async function refined() {
 
 // ---- two hands (the off hand), toggle grab, and the phone look (smithy-hands): keyboard on desktop
 
-async function dbg() {
-  const P = await open({ viewport: { width: 1280, height: 720 } }), ev = P.ev;
-  console.log(JSON.stringify(await ev(() => { window.__smithyNoSave = true; const K = window.__keatland; K.smithyGo(-1.0, -0.8, 0, -0.5); K.advance(0.3); const w = K.smithy.work, SM = K.smithy.site.position; const c = w.tongs.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05);
-    const d = K.camera.getWorldDirection(c.clone()); const h = K.fun.physics.world.pick(K.camera.position, d, 2.3); const cam = K.camera.position;
-    return { tongs: [c.x - SM.x, c.y - SM.y, c.z - SM.z], dist: c.distanceTo(cam), hit: h?.body.id, hd: h?.d, canGrab: K.fun.physics.canGrab(), hammer: w.hammer.center.clone().sub(SM).toArray(), ext: w.tongs.ext.toArray() }; })));
-  await P.page.context().close();
-}
 async function hands() {
   const P = await open({ viewport: { width: 1280, height: 720 } }), ev = P.ev, page = P.page, key = async (k, s = 0.12) => { await page.keyboard.down(k); await ev((s) => __sm.run(s), s); await page.keyboard.up(k); await ev(() => __sm.run(0.25)); };
   const st = () => ev(() => { const W = window.__keatland.fun.physics.world; return { main: W.holding?.id ?? null, off: W.offhand?.id ?? null }; });
@@ -383,9 +381,13 @@ async function mobile() {
   const g2 = await ev(() => ({ held: window.__keatland.fun.physics.world.holding?.id ?? null, s: window.__keatland.smithy.work.strikes.count }));
   await send('touchend', [], [{ id: 1, ...X }]); await ev(() => __sm.run(0.4));
   const g3 = await ev(() => ({ held: window.__keatland.fun.physics.world.holding?.id ?? null }));
+  await P.page.waitForTimeout(300);
+  await send('touchstart', [{ id: 1, ...X }]); await ev(() => __sm.run(0.1)); await send('touchend', [], [{ id: 1, ...X }]); await ev(() => __sm.run(0.4));
+  const g4 = await ev(() => ({ held: window.__keatland.fun.physics.world.holding?.id ?? null }));
   ok('phone_X_grabsHammer', g1.held === 'smithy:hammer', g1);
   ok('phone_throwButtonSwingsTool', g2.held === 'smithy:hammer' && g2.s === g1.s + 1, g2);
-  ok('phone_liftXDrops', g3.held === null, g3);
+  ok('phone_liftXKeeps_toggle', g3.held === 'smithy:hammer', g3);
+  ok('phone_tapXPutsItDown', g4.held === null, g4);
   // ---- the turn button: hidden with the hammer (a tool), shown while carrying steel; a tap turns it over
   const tb0 = await ev(() => { const K = window.__keatland, Wd = K.fun.physics.world; Wd.grab(K.smithy.work.hammer); K.advance(0.1); K.touchUI.update?.(0.1, ''); const s = getComputedStyle(K.touchUI.btn.turn).visibility; Wd.release(0); K.fp.setHold(null); return s; });
   await ev(() => { const K = window.__keatland, w = K.smithy.work, bar = w.pieces.find((p) => p.kind === 'flat'); K.smithyGo(-0.6, -0.95, 0, -0.5); K.advance(0.1); __sm.put(bar.body, -0.6, 0.8, -1.9, 0); __sm.run(0.4); const c = bar.body.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05); });
@@ -395,15 +397,51 @@ async function mobile() {
   const tb2 = await ev(() => { const K = window.__keatland, b = K.fun.physics.world.holding; return { held: b?.id ?? null, ang: b ? +window.__q0.angleTo(b.object.quaternion).toFixed(2) : null }; });
   await send('touchend', [], [{ id: 1, ...X2 }]); await ev(() => __sm.run(0.5));
   const tb3 = await ev(() => ({ held: window.__keatland.fun.physics.world.holding?.id ?? null }));
+  await P.page.waitForTimeout(300); // (X's one-action-per-tap guard is 250 ms of real time)
+  await send('touchstart', [{ id: 1, ...X2 }]); await ev(() => __sm.run(0.1)); await send('touchend', [], [{ id: 1, ...X2 }]); await ev(() => __sm.run(0.5));
+  const tb4 = await ev(() => ({ held: window.__keatland.fun.physics.world.holding?.id ?? null }));
   ok('phone_turnButtonOnlyForSteel', tb0 !== 'visible' && tb1.held?.startsWith('smithy:flat') && tb1.vis === 'visible' && tb1.turn[1] > tb1.thr[1] + 40 && Math.abs(tb1.turn[0] - tb1.thr[0]) < 4, { tb0, tb1 });
   ok('phone_turnButtonTurnsItOver', tb2.held === tb1.held && Math.abs(tb2.ang - Math.PI) < 0.1, tb2);
-  ok('phone_liftXSetsItDown', tb3.held === null, tb3);
+  ok('phone_liftXKeepsSteel_toggle', tb3.held === tb1.held, tb3);
+  ok('phone_tapXSetsItDown', tb4.held === null, tb4);
+
+  // ---- two hands on the phone (smithy-hands): X grabs the tongs (a toggle), the throw button closes them on the bar (they go to
+  // the other hand), X takes the hammer; swipes turn you all the way round while both are held (one starts on the throw button)
+  const tap = async (k) => { await P.page.waitForTimeout(300); const B = await btn(k); await send('touchstart', [{ id: 7, ...B }]); await ev(() => __sm.run(0.1)); await send('touchend', [], [{ id: 7, ...B }]); await ev(() => __sm.run(0.25)); };
+  const hst = () => ev(() => { const W = window.__keatland.fun.physics.world; return { main: W.holding?.id ?? null, off: W.offhand?.id ?? null, clamp: window.__keatland.smithy.work.clamp?.wp.kind ?? null }; });
+  await ev(() => { const K = window.__keatland, w = K.smithy.work, sp = w.pieces.find((p) => p.kind === 'spike'); K.smithyGo(-1.0, -0.8, 0, -0.5); K.advance(0.2); __sm.put(sp.body, 1.2, 0.8, -4.25, 0); const bar = w.pieces.find((p) => p.kind === 'bar'); bar.reset(); bar.temp.fill(22); __sm.put(bar.body, -0.8, 0.8, -1.85, 0.3); __sm.run(0.5); const c = w.tongs.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05); });
+  await tap('act'); const m1 = await hst();
+  await ev(() => { const K = window.__keatland, bar = K.smithy.work.pieces.find((p) => p.kind === 'bar'), c = bar.body.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05); });
+  await tap('throw'); const m2 = await hst();
+  await ev(() => { const K = window.__keatland, c = K.smithy.work.hammer.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05); });
+  await tap('act'); const m3 = await hst();
+  ok('phone_hands_toggleTongsThenHammer', m1.main === 'smithy:tongs' && m2.main === null && m2.off === 'smithy:tongs' && !!m2.clamp && m3.main === 'smithy:hammer' && m3.off === 'smithy:tongs', { m1, m2, m3 });
+  const vw = await ev(() => ({ w: innerWidth, h: innerHeight }));
+  const swipe = async (x0, y0, dx, id) => { await send('touchstart', [{ id, x: x0, y: y0 }]); const n = 14; for (let i = 1; i <= n; i++) { await P.page.waitForTimeout(16); await send('touchmove', [{ id, x: x0 + (dx * i) / n, y: y0 }]); } await send('touchend', [], [{ id, x: x0 + dx, y: y0 }]); await ev(() => __sm.run(0.4)); };
+  const y0 = await ev(() => { const K = window.__keatland; window.__s1 = K.smithy.work.strikes.count; return K.player.yaw; });
+  const TH = await btn('throw');
+  await swipe(TH.x, TH.y + 4, -Math.round(TH.x - vw.w * 0.12), 11); // starts on the throw button: a look, not a blow
+  const ya = await ev(() => window.__keatland.player.yaw);
+  await swipe(vw.w * 0.94, vw.h * 0.3, -Math.round(vw.w * 0.82), 12);
+  const look = await ev((y0) => { const K = window.__keatland; return { dYaw: +(K.player.yaw - y0).toFixed(2), strikes: K.smithy.work.strikes.count - window.__s1, main: K.fun.physics.world.holding?.id ?? null, off: K.fun.physics.world.offhand?.id ?? null }; }, y0);
+  ok('phone_swipeLookWhileHolding_over180', Math.abs(look.dYaw) > Math.PI && look.strikes === 0 && look.main === 'smithy:hammer' && look.off === 'smithy:tongs', { ...look, first: +(ya - y0).toFixed(2), vw });
+  // X: the hammer down; the steel into the coals; a thumb kept on X at the crank keeps cranking (the tongs stay in the other hand)
+  await tap('act'); const m4 = await hst();
+  await ev(() => { const K = window.__keatland, S = K.smithy, SM = S.site.position; K.player.position.set(SM.x - 4.5, K.player.position.y, SM.z - 2.3); K.advance(0.1); __sm.lookAt(SM.x - 3.9, SM.y + 0.8, SM.z - 3.55); __sm.run(0.8); const a = S.stations.aims.find((x) => x.id === 'crank'), p = a.at.clone().add(SM); S.stations.boost = 0; S.work.clamp.wp.temp.fill(22); window.__f0 = K.actionsFired; __sm.lookAt(p.x, p.y, p.z); K.advance(0.05); });
+  const XA = await btn('act'); await send('touchstart', [{ id: 13, ...XA }]);
+  for (let i = 0; i < 16; i++) { await ev(() => __sm.run(0.1)); await P.page.waitForTimeout(100); }
+  await send('touchend', [], [{ id: 13, ...XA }]); await ev(() => __sm.run(0.2));
+  const pp = await ev(() => { const K = window.__keatland, w = K.smithy.work; return { on: w.onSurface, strokes: K.actionsFired - window.__f0, boost: +K.smithy.stations.boost.toFixed(2), T: Math.round(w.clamp?.wp.maxTemp ?? 0), main: K.fun.physics.world.holding?.id ?? null, off: K.fun.physics.world.offhand?.id ?? null }; });
+  ok('phone_pumpBlowerWithTongsHeld', m4.main === null && m4.off === 'smithy:tongs' && pp.on === 'forge' && pp.strokes >= 3 && pp.boost > 0.3 && pp.T > 300 && pp.off === 'smithy:tongs', { m4, pp });
+  // X with the main hand empty: the jaws open (the tongs come back to the main hand); X again: put down
+  await ev(() => { const K = window.__keatland, SM = K.smithy.site.position; __sm.lookAt(SM.x - 3.9, SM.y + 0.8, SM.z - 3.55); K.advance(0.6); });
+  await tap('act'); const m5 = await hst(); await tap('act'); const m6 = await hst();
+  ok('phone_hands_releaseByToggle', m5.main === 'smithy:tongs' && m5.off === null && m5.clamp === null && m6.main === null, { m5, m6 });
   ok('mobile_noErrors', P.errors.length === 0, P.errors.slice(0, 5));
   await P.page.context().close();
 }
 
 if (PART === 'desktop' || PART === 'all') { await desktop(); await refined(); }
-if (PART === 'dbg') await dbg();
 if (PART === 'desktop' || PART === 'all' || PART === 'hands') await hands();
 if (PART === 'mobile' || PART === 'all') await mobile();
 await browser.close();
