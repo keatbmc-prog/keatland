@@ -254,7 +254,7 @@ export const TOUCH_CSS = `
   #touch-ui.ready .t-turn.show.down { opacity: 1; transform: scale(.94); }
   @media (orientation: landscape) and (max-height: 520px) {
     #touch-ui .t-act { left: auto; right: calc(var(--edge) + 112px); top: 62%; margin-right: 0; }
-    #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 150px); } #touch-ui .t-turn { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 214px); }
+    #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 150px); } #touch-ui .t-turn { right: calc(var(--edge) + 186px); top: calc(env(safe-area-inset-top, 0px) + 150px); } /* (beside throw: below it would sit on X) */
     #touch-ui .t-btn { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
   }
   body.touch #hint { display: none; }

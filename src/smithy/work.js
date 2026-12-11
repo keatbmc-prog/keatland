@@ -73,7 +73,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   tongs.position.copy(W(-0.5, 0.76, -2.02)); tongs.rotation.set(0, -1.2, Math.PI / 2); root.add(tongs); tongs.updateMatrixWorld(true);
   const tb = world.add(tongs, { mass: 0.8, metal: true, place: true, id: 'smithy:tongs', hold: { dist: 0.58, drop: 0.3, side: 0.16, q: toolPose(0.1, 0, 0), pitch: 0.9, passive: true },
     // in the other hand: low on the left, the jaws angled in so the steel crosses into view
-    offHold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.17 : 0.22, q: toolPose(0.12, -0.32, 0), pitch: 0.8 }, offAim: (b, T, q) => offAim(b, T, q) }); settle(tb);
+    offHold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.17 : 0.22, q: toolPose(0.15, -0.32, 0), pitch: 0.6 }, offAim: (b, T, q) => offAim(b, T, q) }); settle(tb);
 
   // what the view ray finds: a bar (ring, side, mode), the bare anvil, something else, or air
   const aimBar = (tolAdd, reach = 2.3, skip = null, clamped = false) => {
@@ -182,10 +182,10 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     const dir = _ax;
     if (s.at === 'anvil') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
     else if (s.stay) dir.copy(forgeDir); else forgeDir.copy(camera.getWorldDirection(dir).setY(0).normalize());
-    _qT.setFromEuler(_eu.set(0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT);
+    _qT.setFromEuler(_eu.set(s.at === 'forge' ? 0.26 : 0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT); // (over the fire the reins rise toward your hand, over the forge's rim)
     const r = clamp.rollTo, half = Math.abs(Math.cos(r)) * wp.t[mid] / 2 + Math.abs(Math.sin(r)) * wp.w[mid] / 2;
     if (s.at === 'anvil') _M.set((onFace.x0 + onFace.x1) / 2, onFace.y + half + 0.003, (onFace.z0 + onFace.z1) / 2);
-    else { if (s.l !== lastForge) lastForge.copy(s.l); _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.03, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); } // down in the coals
+    else { if (s.l !== lastForge) lastForge.copy(s.l); _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.055, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); } // down in the coals
     _M.add(SM);
     // object position X: jaw = X + qT*jawLocal; bar = jaw - qB*grip; mid = X + qT*jawLocal + qB*(c[mid] - grip). The body centre = X + qT*offset
     const qB = _q.copy(_qT).multiply(clamp.grip === 0 ? relA : relB).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), clamp.roll));
