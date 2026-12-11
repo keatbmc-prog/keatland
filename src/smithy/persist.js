@@ -27,6 +27,7 @@ export function pieceRecord(wp) {
     p: [R5(p.x - SM.x), R5(p.y - SM.y), R5(p.z - SM.z)], q: [R5(q.x), R5(q.y), R5(q.z), R5(q.w)] };
 }
 export function save(work, extra = {}) {
+  if (globalThis.__smithyNoSave) return false; // (tests: leave a planted record alone)
   try {
     const list = work.pieces.filter((wp) => !wp.demo && wp.body && !wp.body.removed).sort((a, b) => (b.touched || 0) - (a.touched || 0)).slice(0, CAP);
     return store.set(JSON.stringify({ v: VERSION, savedAt: Date.now(), ...extra, pieces: list.map(pieceRecord) }));

@@ -48,7 +48,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const bodyFor = (wp) => { wp.mesh.updateMatrixWorld(true); const body = world.add(wp.mesh, { ...BODY, id: 'smithy:' + wp.kind + ':' + serial++ }); wp.body = body; wp.syncBody(); return body; };
   /** a piece that can go to make room: never one in a hand, the tongs or the smith's; plain stock before worked steel, then the least recently touched */
   const spare = (skip = null) => pieces.filter((p) => p !== skip && p.body && !p.body.held && !p.clamped && !p.demo).sort((a, b) => (+worked(a) - +worked(b)) || (a.touched || 0) - (b.touched || 0))[0] ?? null;
-  const worked = (p) => p.strikes > 0 || p.ground > 0 || p.hardened || p.fromDemo;
+  const worked = (p) => !!(p.strikes > 0 || p.ground > 0 || p.hardened || p.fromDemo);
   function dropPiece(wp) { world.remove(wp.body); wp.mesh.geometry.dispose(); pieces.splice(pieces.indexOf(wp), 1); }
   function addPiece(kind, at, yaw = 0, rec = null) {
     if (pieces.length >= MAX) { const old = spare(); if (old) dropPiece(old); }

@@ -5,6 +5,11 @@
 // real photo when one is added; the cinder smith's demonstration; phone controls (iPhone 13): grab the
 // hammer with X, swing it with the throw button; draw calls <= 112 on the phone (smithy views, and the
 // hub with the portal open).
+// The refinement pass (refined()): the work lights (pull chain, flicker on, saved), turning held steel over (R) and
+// about (yaw), setting it down where you aim with its turn kept, rolling it in the tongs, the stock drum that never
+// runs dry (and the cap), the cinder smith's piece is ordinary steel (grab, heat, hammer, quench, grind), the steel and
+// the lights survive a reload, corrupt saved data never breaks loading, and the main walks through the shop stay clear.
+// Phone: the turn button shows only while carrying steel and turns it over.
 // usage: node tools/test-smithy.mjs [url] [desktop|mobile|all]
 import { createRequire } from 'module';
 const require = createRequire(process.env.PW_DIR || '/workspace/keatland/tests/');
@@ -21,7 +26,12 @@ async function open(ctxOpts, q) {
   await page.goto(URL + (URL.includes('?') ? '&' : '?') + 'intro=0' + (q ? '&q=' + q : ''));
   await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 400000 });
   const ev = (f, a) => page.evaluate(f, a);
-  await ev(() => {
+  await boot(page);
+  return { page, ev, errors };
+}
+async function boot(page) {
+  await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 400000 });
+  await page.evaluate(() => {
     const K = window.__keatland; K.enter(); K.pause(true); K.hubNow(); document.querySelector('#enter')?.style.setProperty('display', 'none');
     // helpers shared by the cases
     window.__sm = {
@@ -31,7 +41,6 @@ async function open(ctxOpts, q) {
       run(s, dt = 1 / 30) { for (let t = 0; t < s; t += dt) K.advance(dt, dt); },
     };
   });
-  return { page, ev, errors };
 }
 
 async function desktop() {
@@ -142,6 +151,125 @@ async function desktop() {
   await P.page.context().close();
 }
 
+async function refined() {
+  const P = await open({ viewport: { width: 1280, height: 720 } }), ev = P.ev, page = P.page;
+  await ev(() => { localStorage.removeItem('keatland:smithy'); });
+  await page.reload(); await boot(page);
+  // ---- the work lights: aim at a pull chain, E pulls it; they flicker and catch; pulled again, off
+  const li = await ev(() => {
+    const K = window.__keatland; K.smithyGo(-0.3, 0.2, 0, 0); K.advance(0.1); const S = K.smithy, st = S.stations, SM = S.site.position;
+    const a = st.aims.find((x) => x.id === 'lights'), p = a.at.clone().add(SM); __sm.lookAt(p.x, p.y, p.z); K.advance(0.05);
+    const act = K.action, on0 = st.lightsOn; K.interact(); const seq = []; for (let i = 0; i < 36; i++) { K.advance(1 / 30, 1 / 30); seq.push(+st.workLights[0].intensity.toFixed(1)); }
+    const on1 = st.lightsOn, full = st.workLights[0].intensity; K.interact(); __sm.run(0.3); const off = { on: st.lightsOn, i: st.workLights[0].intensity }; K.interact(); __sm.run(1.2);
+    return { act, on0, on1, full, seq, flick: seq.slice(0, 26).some((v) => v === 0) && seq.slice(0, 26).some((v) => v > 0), off, onAgain: st.lightsOn, draws: [S.stations.workFixtures, S.stations.tubes, S.stations.pullChains].map((m) => m.isMesh) };
+  });
+  ok('lights_pullChainToggles', li.act === 'pull' && !li.on0 && li.on1 && li.full > 1 && !li.off.on && li.off.i === 0 && li.onAgain, li);
+  ok('lights_flickerOnAsTheyStart', li.flick, { seq: li.seq });
+  // ---- turning what you carry: R turns it over, a yaw turn, then set it down where you aim (the turn kept)
+  const turn = await ev(async () => {
+    const K = window.__keatland, S = K.smithy, w = S.work, Wd = K.fun.physics.world, bar = w.pieces.find((p) => p.kind === 'flat');
+    K.smithyGo(-1.55, -0.35, 0, -0.5); K.advance(0.1); __sm.put(bar.body, -0.6, 0.8, -1.9, 0.2); __sm.run(0.5);
+    Wd.grab(bar.body); K.fp.setHold({ grip: 1, spread: 0.3 }); __sm.run(0.3); const q0 = bar.mesh.quaternion.clone();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR', key: 'r', bubbles: true }));
+    __sm.run(0.6); const q1 = bar.mesh.quaternion.clone(); const up = new q0.constructor(); const yUp = (q) => { const v = K.camera.up.clone().set(0, 1, 0).applyQuaternion(q); return +v.y.toFixed(2); };
+    const can = K.fun.physics.canTurn(); K.fun.physics.turnHeld('yaw', Math.PI / 2); __sm.run(0.5); const q2 = bar.mesh.quaternion.clone();
+    const face = S.site.position.clone().add({ x: -1.55, y: 0.8, z: -1.15 }); __sm.lookAt(face.x, face.y, face.z); K.advance(0.05); const qBefore = bar.mesh.quaternion.clone();
+    K.fun.physics.holdEnd(); __sm.run(0.6); const c = bar.body.center.clone().sub(S.site.position);
+    return { flipAngle: +q0.angleTo(q1).toFixed(3), upBefore: yUp(q0), upAfter: yUp(q1), can, yawAngle: +q1.angleTo(q2).toFixed(3), held: !!Wd.holding, keptTurn: +qBefore.angleTo(bar.mesh.quaternion).toFixed(3), at: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), bottom: +(bar.body.bottom - S.site.position.y).toFixed(3) };
+  });
+  ok('handling_RTurnsItOver', Math.abs(turn.flipAngle - Math.PI) < 0.05 && turn.upBefore * turn.upAfter < 0 && turn.can, turn);
+  ok('handling_yawTurn', Math.abs(turn.yawAngle - Math.PI / 2) < 0.05, turn);
+  ok('handling_setDownWhereYouAimTurnKept', !turn.held && turn.keptTurn < 0.05 && Math.hypot(turn.at[0] + 1.55, turn.at[2] + 1.15) < 0.3 && Math.abs(turn.bottom - 0.8) < 0.05, turn);
+  // ---- the tongs roll the bar they hold (a quarter turn about its length)
+  const roll = await ev(() => {
+    const K = window.__keatland, S = K.smithy, w = S.work, Wd = K.fun.physics.world, bar = w.pieces.find((p) => p.kind === 'bar');
+    K.smithyGo(-1.55, -0.35, 0, -0.5); K.advance(0.1); Wd.grab(w.tongs); K.fp.setHold({ grip: 1, spread: 0.3 }); __sm.run(0.3); w.grip(bar); __sm.run(0.2);
+    const q0 = bar.mesh.quaternion.clone(); const can = K.fun.physics.canTurn(); const r = K.fun.physics.turnHeld('flip'); __sm.run(0.5);
+    const rel = q0.clone().invert().multiply(bar.mesh.quaternion); const ang = 2 * Math.acos(Math.min(1, Math.abs(rel.w)));
+    const out = { can, r, roll: +w.clamp.roll.toFixed(3), relAngle: +ang.toFixed(3) }; w.letGo(); Wd.release(0); K.fp.setHold(null); __sm.run(0.5); return out;
+  });
+  ok('handling_tongsRollTheBar', roll.can && roll.r && Math.abs(roll.roll - Math.PI / 2) < 0.01, roll);
+  // ---- the stock drum never runs dry, and the shop keeps at most MAX pieces (plain stock goes first)
+  const stock = await ev(() => {
+    const K = window.__keatland, S = K.smithy, w = S.work; K.smithyGo(0.3, -3.2, 0, 0); K.advance(0.1);
+    const a = S.stations.aims.find((x) => x.id === 'stock'), p = a.at.clone().add(S.site.position); __sm.lookAt(p.x, p.y, p.z); K.advance(0.05);
+    const act = K.action; const worked = w.pieces.find((x) => x.kind === 'flat'); worked.strikes = 5; const got = [];
+    for (let i = 0; i < 40; i++) { const wp = w.restock(); got.push(!!wp && wp.strikes === 0 && wp.body && !wp.body.removed); K.advance(1 / 30, 1 / 30); }
+    K.interact(); __sm.run(0.2);
+    return { act, all: got.every(Boolean), n: w.pieces.length, MAX: w.MAX, workedKept: w.pieces.includes(worked), bodies: w.pieces.every((x) => K.fun.physics.world.bodies.includes(x.body) || x.clamped) };
+  });
+  ok('stock_neverRunsDry', stock.act === 'take' && stock.all, stock);
+  ok('stock_capped_workedKept', stock.n <= stock.MAX && stock.n >= stock.MAX - 1 && stock.workedKept && stock.bodies, stock);
+  // ---- the cinder smith's piece is ordinary steel: pick it up, heat it, hammer it, quench it, grind it
+  const dp = await ev(() => {
+    const K = window.__keatland, S = K.smithy, w = S.work, Wd = K.fun.physics.world, A = (x) => Array.from(x), SM = S.site.position;
+    K.smithyGo(-2.6, -2.6, 0.4, 0); K.advance(0.05); S.stations.ringBell(); S.demo.begin(); let t = 0; while (S.demo.active && t < 70) { __sm.run(1); t++; }
+    const wp = w.pieces.filter((x) => x.fromDemo).pop(); if (!wp) return { made: false };
+    const out = { made: true, inWorld: Wd.bodies.includes(wp.body), demoFlag: wp.demo };
+    K.smithyGo(-1.0, -0.5, 0, -0.4); K.advance(0.1); const c = wp.body.center; __sm.lookAt(c.x, c.y, c.z); out.grab = Wd.grab(wp.body); __sm.run(0.2); Wd.release(0); K.fp.setHold(null);
+    K.smithyGo(-3.9, -2.4, 0, -0.5); __sm.put(wp.body, -3.9, 0.95, -3.55, 0.3); for (let i = 0; i < 10; i++) { if (i % 2 === 0) S.stations.crankIt(); __sm.run(1); } out.hot = Math.round(wp.maxTemp);
+    K.smithyGo(-1.55, -0.3, 0, -0.6); K.advance(0.1); __sm.put(wp.body, -1.55, 0.86, -1.15, 0); __sm.run(0.3); wp.temp.fill(1100); const t0 = A(wp.t);
+    const hit = w.aimStrike.call ? null : null; const p = __sm.top(wp, wp.n >> 1); __sm.lookAt(p.x, p.y, p.z); K.advance(0.02); const h = w.aimStrike(); out.aim = h.kind; if (h.kind === 'bar') w.applyStrike(h, 1);
+    out.moved = A(wp.t).some((v, j) => Math.abs(v - t0[j]) > 1e-4);
+    wp.temp.fill(1000); wp.hardened = false; K.smithyGo(-3.0, -0.2, 0, -0.6); __sm.put(wp.body, -3.0, 0.55, -1.05, 0.2); __sm.run(3); out.hardened = wp.hardened; out.cold = Math.round(wp.maxTemp);
+    K.smithyGo(2.95, -2.4, 0, -0.1); K.advance(0.1); __sm.put(wp.body, 2.95, 1.2, -3.0, 0); Wd.grab(wp.body); K.advance(0.2);
+    const tgt = [SM.x + 2.95, SM.y + 1.17, SM.z - 3.635];
+    for (let it = 0; it < 10; it++) { __sm.run(0.3); const c2 = wp.ringWorld(wp.n >> 1, wp.mesh.position.clone()); const Pp = K.player.position; Pp.x += tgt[0] - c2.x; Pp.z += tgt[2] - c2.z; K.look(K.player.yaw, K.player.pitch + (tgt[1] - c2.y) * 0.9); }
+    const pol0 = wp.polish.reduce((a, b) => a + b, 0); S.stations.toggleGrinder(true); __sm.run(2); S.stations.toggleGrinder(false); out.polished = +(wp.polish.reduce((a, b) => a + b, 0) - pol0).toFixed(2);
+    Wd.release(0); K.fp.setHold(null); S.saveNow(); out.saved = JSON.parse(localStorage.getItem('keatland:smithy')).pieces.some((r) => r.fromDemo);
+    return out;
+  });
+  ok('demoPiece_isOrdinarySteel', dp.made && dp.inWorld && !dp.demoFlag && dp.grab, dp);
+  ok('demoPiece_heatHammerQuenchGrind', dp.hot > 800 && dp.aim === 'bar' && dp.moved && dp.hardened && dp.cold < 150 && dp.polished > 0.5, dp);
+  ok('demoPiece_saved', dp.saved, dp);
+  // ---- the main walks through the shop stay clear (the lights' chains hang free; nothing new blocks a path)
+  const walk = await ev(() => {
+    const K = window.__keatland, S = K.smithy, SM = S.site.position; const res = [];
+    const routes = [[[3.75, 5.05], [-1.0, -0.4]], [[-1.0, -0.4], [-3.4, -2.6]], [[-3.4, -2.6], [2.9, -2.9]], [[2.9, -2.9], [4.4, -0.6]], [[4.4, -0.6], [-4.8, 1.8]], [[-4.8, 1.8], [-0.6, -1.3]], [[-0.6, -1.3], [3.7, 4.6]]];
+    for (const [a, b] of routes) {
+      K.smithyGo(a[0], a[1], 0, 0); K.advance(0.05); K.player.keys.add('KeyW'); let t = 0, d = 99, stuck = 0, last = null;
+      for (; t < 20 && d > 0.45; t += 1 / 30) { const p = K.player.position; d = Math.hypot(SM.x + b[0] - p.x, SM.z + b[1] - p.z); K.look(Math.atan2(-(SM.x + b[0] - p.x), -(SM.z + b[1] - p.z)), 0); K.advance(1 / 30, 1 / 30); }
+      K.player.keys.delete('KeyW'); res.push({ from: a, to: b, d: +d.toFixed(2), t: +t.toFixed(1), realm: K.realm });
+    }
+    return res;
+  });
+  ok('walk_mainRoutesClear', walk.every((r) => r.d <= 0.45 && r.realm === 'smithy'), walk);
+  // ---- it all survives a reload: shape, turn, place, heat (cooled a little), quench, polish; the lights
+  const before = await ev(() => {
+    const K = window.__keatland, S = K.smithy, w = S.work; K.smithyGo(-0.4, 0.5, 0, 0); K.advance(0.1);
+    const wp = w.pieces.find((p) => p.kind === 'bar' && !p.fromDemo); wp.temp.fill(1150); const V = K.camera.position.constructor;
+    for (let i = 0; i < 8; i++) w.applyStrike({ kind: 'bar', wp, ring: wp.n - 1 - (i % 3), side: 0.6, mode: 'face', point: wp.ringWorld(wp.n - 2, new V()) }, 1);
+    wp.hardened = true; for (let i = 0; i <= wp.n; i++) wp.polish[i] = i > 12 ? 0.9 : 0.1; wp.temp.fill(600); wp.writeAttrs(true);
+    wp.mesh.rotation.set(0, 0.7, 0); __sm.put(wp.body, -0.6, 0.8, -1.9, 0.7); __sm.run(1); S.stations.setWorkLights(true, true); S.saveNow();
+    const c = wp.body.center.clone().sub(S.site.position); window.__keep = { t: Array.from(wp.t), eR: Array.from(wp.eR), polish: Array.from(wp.polish) };
+    return { n: w.pieces.length, t: Array.from(wp.t), eR: Array.from(wp.eR), polish: Array.from(wp.polish), c: [c.x, c.y, c.z], q: wp.mesh.quaternion.toArray(), temp: wp.maxTemp, size: localStorage.getItem('keatland:smithy').length };
+  });
+  await page.reload(); await boot(page);
+  const after = await ev((b) => {
+    const K = window.__keatland; K.ensureSmithy(); K.smithyGo(-0.4, 0.5, 0, 0); K.advance(0.1); const S = K.smithy, w = S.work;
+    const near = (a, c, e) => a.length === c.length && a.every((v, i) => Math.abs(v - c[i]) < e);
+    const wp = w.pieces.find((p) => near(Array.from(p.t), b.t, 2e-4)); if (!wp) return { found: false, n: w.pieces.length };
+    const c = wp.body.center.clone().sub(S.site.position), q = wp.mesh.quaternion.clone(), q0 = q.clone().fromArray(b.q);
+    return { found: true, n: w.pieces.length, eR: near(Array.from(wp.eR), b.eR, 2e-3), polish: near(Array.from(wp.polish), b.polish, 2e-3), dPos: +Math.hypot(c.x - b.c[0], c.y - b.c[1], c.z - b.c[2]).toFixed(3), dQ: +q.angleTo(q0).toFixed(3), temp: Math.round(wp.maxTemp), hardened: wp.hardened, lights: S.stations.lightsOn };
+  }, before);
+  ok('persist_pieceSurvivesReload', after.found && after.n === before.n && after.eR && after.polish && after.dPos < 0.03 && after.dQ < 0.03 && after.hardened, { after, size: before.size });
+  ok('persist_heatCoolsWhileAway', after.temp <= Math.round(before.temp) && after.temp >= 22, { before: Math.round(before.temp), after: after.temp });
+  ok('persist_lightsRemembered', after.lights === true, after);
+  // ---- corrupt or foreign data never breaks loading
+  const bad = [];
+  for (const junk of ['}{ not json', JSON.stringify({ v: 1, savedAt: 'x', pieces: [{ kind: 'bar', t: 'nope' }, null, 7, { kind: 'sword' }] }), JSON.stringify({ v: 99, pieces: [] }), JSON.stringify({ v: 1, pieces: [{ kind: 'bar', ds: new Array(26).fill(1e9) }] })]) {
+    await ev((j) => { window.__smithyNoSave = true; localStorage.setItem('keatland:smithy', j); }, junk); const e0 = P.errors.length; await page.reload(); await boot(page);
+    bad.push(await ev(() => { const K = window.__keatland; K.ensureSmithy(); K.smithyGo(0, 2, 0, 0); for (let i = 0; i < 20; i++) K.advance(1 / 30, 1 / 30); return { n: K.smithy.work.pieces.length, realm: K.realm, kept: localStorage.getItem('keatland:smithy')?.length }; }).then((r) => ({ ...r, errs: P.errors.length - e0 })));
+  }
+  ok('persist_corruptDataNeverBreaks', bad.every((r) => r.n === 4 && r.realm === 'smithy' && r.errs === 0), bad);
+  // ---- the cap holds across a save
+  const cap = await ev(() => { const K = window.__keatland, S = K.smithy, w = S.work; for (let i = 0; i < 30; i++) w.restock(); S.saveNow(); return { n: w.pieces.length, saved: JSON.parse(localStorage.getItem('keatland:smithy')).pieces.length }; });
+  ok('persist_capAt24', cap.n <= 24 && cap.saved <= 24, cap);
+  await ev(() => localStorage.removeItem('keatland:smithy'));
+  ok('refined_noErrors', P.errors.length === 0, P.errors.slice(0, 5));
+  await P.page.context().close();
+}
+
 async function mobile() {
   const P = await open(iphone, 'mobile'), ev = P.ev;
   await ev(() => { window.__keatland.touchUI.enabled = true; });
@@ -185,11 +313,23 @@ async function mobile() {
   ok('phone_X_grabsHammer', g1.held === 'smithy:hammer', g1);
   ok('phone_throwButtonSwingsTool', g2.held === 'smithy:hammer' && g2.s === g1.s + 1, g2);
   ok('phone_liftXDrops', g3.held === null, g3);
+  // ---- the turn button: hidden with the hammer (a tool), shown while carrying steel; a tap turns it over
+  const tb0 = await ev(() => { const K = window.__keatland, Wd = K.fun.physics.world; Wd.grab(K.smithy.work.hammer); K.advance(0.1); K.touchUI.update?.(0.1, ''); const s = getComputedStyle(K.touchUI.btn.turn).visibility; Wd.release(0); K.fp.setHold(null); return s; });
+  await ev(() => { const K = window.__keatland, w = K.smithy.work, bar = w.pieces.find((p) => p.kind === 'flat'); K.smithyGo(-0.6, -0.95, 0, -0.5); K.advance(0.1); __sm.put(bar.body, -0.6, 0.8, -1.9, 0); __sm.run(0.4); const c = bar.body.center; __sm.lookAt(c.x, c.y, c.z); K.advance(0.05); });
+  const X2 = await btn('act'); await send('touchstart', [{ id: 1, ...X2 }]); await ev(() => __sm.run(0.4));
+  const tb1 = await ev(() => { const K = window.__keatland; const b = K.fun.physics.world.holding; window.__q0 = b?.object.quaternion.clone(); const r = K.touchUI.btn.turn.getBoundingClientRect(), t = K.touchUI.btn.throw.getBoundingClientRect(); return { held: b?.id ?? null, vis: getComputedStyle(K.touchUI.btn.turn).visibility, turn: [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)], thr: [Math.round(t.left + t.width / 2), Math.round(t.top + t.height / 2)], vw: innerWidth, vh: innerHeight }; });
+  const TB = await btn('turn'); await send('touchstart', [{ id: 1, ...X2 }, { id: 3, ...TB }], [{ id: 3, ...TB }]); await send('touchend', [{ id: 1, ...X2 }], [{ id: 3, ...TB }]); await ev(() => __sm.run(0.6));
+  const tb2 = await ev(() => { const K = window.__keatland, b = K.fun.physics.world.holding; return { held: b?.id ?? null, ang: b ? +window.__q0.angleTo(b.object.quaternion).toFixed(2) : null }; });
+  await send('touchend', [], [{ id: 1, ...X2 }]); await ev(() => __sm.run(0.5));
+  const tb3 = await ev(() => ({ held: window.__keatland.fun.physics.world.holding?.id ?? null }));
+  ok('phone_turnButtonOnlyForSteel', tb0 !== 'visible' && tb1.held?.startsWith('smithy:flat') && tb1.vis === 'visible' && tb1.turn[1] > tb1.thr[1] + 40 && Math.abs(tb1.turn[0] - tb1.thr[0]) < 4, { tb0, tb1 });
+  ok('phone_turnButtonTurnsItOver', tb2.held === tb1.held && Math.abs(tb2.ang - Math.PI) < 0.1, tb2);
+  ok('phone_liftXSetsItDown', tb3.held === null, tb3);
   ok('mobile_noErrors', P.errors.length === 0, P.errors.slice(0, 5));
   await P.page.context().close();
 }
 
-if (PART !== 'mobile') await desktop();
+if (PART !== 'mobile') { await desktop(); await refined(); }
 if (PART !== 'desktop') await mobile();
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
