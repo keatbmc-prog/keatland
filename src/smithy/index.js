@@ -86,7 +86,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
       const perp = Math.sqrt(Math.max(0, dist * dist - t * t)); if (perp > a.r + (quality.touch ? 0.1 : 0)) continue;
       if (perp < bd) { bd = perp; best = a; }
     }
-    if (best) return { label: best.label, touchStyle: best.touch ?? 'poke', run: best.run ?? RUN[best.id] };
+    if (best) return { label: best.label, touchStyle: best.touch ?? 'poke', run: best.run ?? RUN[best.id], repeat: !!best.repeat };
     return null;
   }
 

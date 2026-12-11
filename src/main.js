@@ -413,10 +413,15 @@ async function boot() {
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
     if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
+    if (fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; } // FUN:physics: the off hand lets go of its work (the tongs open)
     const g = gestureAt(), rt = reactionAt();
     // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
     fp.reach('', rt ? rt.style ?? 'slap' : g.style, { contact: g.contact ?? (rt ? 'obstacle' : null), target: rt }); // a gesture, no action
   };
+  let keyEHeld = false, keyERep = 0.4; // (a press that the hand's grab took is not seen here: physics stops it)
+  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) keyEHeld = true; });
+  addEventListener('keyup', (e) => { if (e.code === 'KeyE') keyEHeld = false; });
+  addEventListener('blur', () => { keyEHeld = false; });
   canvas.addEventListener('mousedown', () => {
     if (!player.locked || transitions.busy) return;
     player.onInteract(); // a click is the same as E
@@ -466,7 +471,7 @@ async function boot() {
     player,
     onInteract: () => player.onInteract(),
     // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
-    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding,
+    onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding, offHolding: () => !!fun.physics.holdingOff?.(),
     canGrab: () => !!fun.physics.canGrab?.() && !currentAction(), onThrow: () => (fun.physics.holdingTool?.() ? fun.physics.useHeld() : fun.physics.throwHeld?.()), // a tool in hand: the button swings it / closes the tongs
     onTurn: () => fun.physics.turnHeld?.('flip'), canTurn: () => !!fun.physics.canTurn?.(), // turn over what you carry (the tongs: roll the bar)
     onTap: (x, y) => { // tap a gallery photo to open it (in the smithy, with a tool in hand: use it)
@@ -629,7 +634,9 @@ async function boot() {
     const hint = act?.label ?? (entered ? fun.physics.hint?.() : '') ?? ''; // FUN:physics ("hold" / "release" at a prop)
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
-    touchUI?.setAction(hint, dt);
+    touchUI?.setAction(hint, dt, !!act?.repeat);
+    // hold E on something that keeps working while you hold it (the blower's crank): a stroke every 0.4 s (the phone's X does the same in touch.js)
+    if (keyEHeld && act?.repeat && !touchMode) { keyERep -= dt; if (keyERep <= 0) { keyERep = 0.4; actionsFired++; act.run(); } } else keyERep = 0.4;
     const inStory = realm === 'story' || realm === 'works';
     const inWoods = realm === 'encounters' || realm === 'smithy', inCem = realm === 'cemetery';
     const arriving = transitions.active?.name === 'arrival';

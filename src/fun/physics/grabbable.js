@@ -62,6 +62,9 @@ export class GrabbableWorld {
     this.collision = collision; this.player = player; this.camera = camera;
     this.bodies = []; this.maxActive = maxActive ?? (quality.mobile ? 10 : 24); this.maxTotal = quality.mobile ? 32 : 64; this._n = 0; this.spawnParent = null;
     this.holding = null; this.listeners = {}; this.t = 0; this.enabled = true;
+    // two hands: `holding` is the main (right) hand; `offhand` is the other (left) one, where a tool that is busy holding
+    // something (the tongs with steel in their jaws) is kept while the main hand works. stow() / unstow() / releaseOff().
+    this.offhand = null; this._prevOff = new THREE.Vector3(); this.offTarget = new THREE.Vector3(); this.offQ = new THREE.Quaternion();
     this._exclude = null; this._obs = [];
     this.holdTarget = new THREE.Vector3(); this._prevHold = new THREE.Vector3();
     // body tops are offered to the movement lane's y-aware collision through addDynamic (obstacles carry top/bottom/standR):
@@ -155,6 +158,22 @@ export class GrabbableWorld {
     b.syncToObject(); b.vel.set(0, 0, 0);
     this.holding = null; b.turns = []; b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: 0, placed: true }); return b;
   }
+  /** move what the main hand holds to the off hand (it stays held, low on the left; the main hand is free). Returns the body. */
+  stow() {
+    const b = this.holding; if (!b) return null; if (this.offhand) this.releaseOff();
+    this.holding = null; this.offhand = b; b.turns = []; this._prevOff.copy(b.center); this.emit('stow', b); return b;
+  }
+  /** the off hand's body back into the (empty) main hand */
+  unstow() {
+    const b = this.offhand; if (!b || this.holding) return null;
+    this.offhand = null; this.holding = b; b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0; b.turns = []; this._prevHold.copy(b.center);
+    this.emit('unstow', b); return b;
+  }
+  /** let go of what the off hand holds (it drops where it is) */
+  releaseOff(throwScale = 0) {
+    const b = this.offhand; if (!b) return null;
+    this.offhand = null; b.vel.multiplyScalar(throwScale); b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: b.vel.length(), off: true }); return b;
+  }
   /** let go of what you hold; `throwScale` scales the carried velocity (0 = just drop it) */
   release(throwScale = 1) {
     const b = this.holding; if (!b) return null;
@@ -189,7 +208,7 @@ export class GrabbableWorld {
     return { y, body };
   }
   /** put every body back where the world started it (also forgets the session copy) */
-  resetAll() { this.release(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } }
+  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } }
 
   // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
   /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
@@ -338,6 +357,26 @@ export class GrabbableWorld {
     if (dt > 0) b.vel.copy(b.center).sub(this._prevHold).divideScalar(dt).clampLength(0, MAX_V);
     this._prevHold.copy(b.center); b.syncToObject();
   }
+  /**
+   * the off hand: low on the left of the view (opts.offHold: { dist, drop, side (to your left), q, pitch }, else the
+   * main hold mirrored). opts.offAim(body, targetCenter, q) may move the target and the pose (the tongs lay the steel on
+   * the anvil's face, or in the coals, when you look there). It eases to the target.
+   */
+  stepOff(b, dt) {
+    const cam = this.camera, P = this.player; if (!cam) return;
+    const H = b.opts.offHold ?? b.opts.hold ?? {};
+    cam.getWorldDirection(_v); const T = this.offTarget, d = H.dist ?? 0.6;
+    T.copy(cam.position).addScaledVector(_v, d); T.y -= H.drop ?? 0.34;
+    _v2.set(-_v.z, 0, _v.x).normalize(); T.addScaledVector(_v2, -(H.side ?? 0.2));
+    if (P) T.y = Math.max(T.y, P.position.y + b.ext.y + 0.02);
+    _q.setFromEuler(_eu.set(-(P?.pitch ?? 0) * (H.pitch ?? 0.5), P?.yaw ?? 0, 0, 'YXZ')); this.offQ.copy(_q); if (H.q) this.offQ.multiply(H.q);
+    b.opts.offAim?.(b, T, this.offQ);
+    const k = Math.min(1, dt * 14);
+    b.object.quaternion.slerp(this.offQ, k); b.updateExt();
+    b.center.lerp(T, k);
+    if (dt > 0) b.vel.copy(b.center).sub(this._prevOff).divideScalar(dt).clampLength(0, MAX_V);
+    this._prevOff.copy(b.center); b.syncToObject();
+  }
   stepBody(b, dt) {
     const v = b.vel, c = b.center;
     v.y -= G * dt;
@@ -421,8 +460,9 @@ export class GrabbableWorld {
     if (!this.enabled) return;
     dt = Math.min(dt, 1 / 20); this.t += dt;
     if (this.holding) this.stepHeld(this.holding, dt);
+    if (this.offhand) this.stepOff(this.offhand, dt);
     this.playerContact(dt);
-    let any = !!this.holding;
+    let any = !!this.holding || !!this.offhand;
     for (const b of this.bodies) {
       if (b.state === 'tip') { this.stepTip(b, dt); any = true; }
       else if (b.state === 'awake') { this.stepBody(b, dt); any = true; }

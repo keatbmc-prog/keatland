@@ -5,19 +5,22 @@
 //  - the rest of the screen (right half): swipe anywhere to look (yaw/pitch; pitch is clamped by the player). No flicks.
 //    A quick tap there is a "tap" (the gallery photos, the woods' double-tap).
 //  - X (the interact button, right thumb): the touch version of E. With a prop in reach or near the crosshair, pressing it
-//    grabs it at once; it stays held while that thumb stays down (sliding the same thumb still looks around) and lifting drops
-//    it where it is. With nothing to grab, a tap still pokes / slaps / pats / uses whatever is in front of you.
+//    grabs it at once and it stays in your hand (a toggle: lifting the thumb keeps it; sliding the same thumb still looks
+//    around); the next tap on X puts it down. With nothing to grab, a tap still pokes / slaps / pats / uses whatever is in
+//    front of you; on something that keeps working (the blower's crank), keeping the thumb on X keeps it working.
 //    It brightens when something can be used (the action word stays in the DOM for tests, it is not drawn).
 //  - jump (up arrow): a tap is a hop of about half a person's height; crouched or prone, it brings you up one level instead.
 //  - crouch (down arrow): a tap toggles crouch and stays crouched; hold about 2 s for prone (a ring fills while you hold);
 //    a tap while prone or crouched brings you up one level.
-//  - throw (arced arrow): shown only while a prop is in your hand; a tap tosses it toward the screen centre.
-//  - turn (a curled arrow): just under throw, only while what you carry can be turned; a tap turns it over.
+//  - throw (arced arrow): shown only while a prop is in your hand; a tap tosses it toward the screen centre (a tool: uses it).
+//  - turn (a curled arrow): just under throw, only while what you carry (or the tongs in your other hand) can be turned.
+//  A touch that lands on a button and then slides becomes a look drag, so a swipe that starts anywhere on the right still turns you.
 // One overlay owns every touch (multi-touch by identifier), with touch-action none + preventDefault so the page never
 // scrolls, zooms or refreshes. Desktop is untouched (Space, hold C, E / click).
 const R = 58;           // joystick radius (px)
 const LOOK = 3.25;      // look sensitivity (px -> player look units; the player turns 0.0022 rad per unit). +25% on the first phone build (2.6)
 const LOOK_HOLD = 1.15; // a little quicker still while carrying something (nothing damps the look while you hold)
+const LOOK_ACCEL = 1.1; // fast swipes turn further (px/ms above ~0.5 adds gain, up to x2.1), so a full turn is one or two swipes; slow aiming is unchanged
 const TAP_MS = 280, TAP_PX = 12;
 const HIT_PAD = 12;     // a button's hit area reaches this far past its drawn circle (thumb-sized: >= 56 px across)
 const PRONE_MS = 2000;  // hold the crouch button this long for prone
@@ -35,7 +38,8 @@ const ICON = {
 };
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null, canGrab = null, onThrow = null, onTurn = null, canTurn = null }) {
+  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onTurn = null, canTurn = null }) {
+    this.offHolding = offHolding; // offHolding() is true while the other hand holds something (the tongs)
     this.onTurn = onTurn; this.canTurn = canTurn; // canTurn() is true while what you carry can be turned (the turn button shows)
     this.onHold = onHold; this.onRelease = onRelease; this.holding = holding; this.canGrab = canGrab; this.onThrow = onThrow; // holding() is true while a prop is in the hand
     this.player = player; this.onInteract = onInteract; this.onTap = onTap;
@@ -67,8 +71,7 @@ export class TouchControls {
 
   /** drop every touch (orientation change, pause, transitions) */
   reset() {
-    if (this.press?.held) this.onRelease?.(); // never leave a grabbed prop stuck when touches are wiped
-    this.move = null; this.look = null; this.press = null; this.taps.clear();
+    this.move = null; // (what you hold stays held: a grab is a toggle, and the next tap on X puts it down) this.look = null; this.press = null; this.taps.clear();
     this.player.touch.mv.set(0, 0); this.player.touch.run = false;
     this.base.classList.remove('on', 'run');
     for (const k in this.btn) this.btn[k].classList.remove('down');
@@ -80,7 +83,7 @@ export class TouchControls {
     let best = null, bd = Infinity;
     for (const k in this.btn) {
       if (k === 'throw' && !this.holding?.()) continue; // hidden unless a prop is in the hand
-      if (k === 'turn' && !(this.holding?.() && this.canTurn?.())) continue;
+      if (k === 'turn' && !((this.holding?.() || this.offHolding?.()) && this.canTurn?.())) continue;
       const r = this.btn[k].getBoundingClientRect(); if (!r.width) continue;
       const d = Math.hypot(t.clientX - (r.left + r.width / 2), t.clientY - (r.top + r.height / 2));
       if (d < Math.max(r.width, 56) / 2 + HIT_PAD && d < bd) { bd = d; best = k; }
@@ -91,7 +94,10 @@ export class TouchControls {
   actCenter() { const r = this.act.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }
   onAct(t) { const c = this.actCenter(); return Math.hypot(t.clientX - c.x, t.clientY - c.y) < c.r + HIT_PAD + 10; }
 
-  lookBy(dx, dy) { const k = LOOK * (this.holding?.() ? LOOK_HOLD : 1); this.player.lookSmooth.x += dx * k; this.player.lookSmooth.y += dy * k; }
+  lookBy(dx, dy, ms = 16) {
+    const v = Math.hypot(dx, dy) / Math.max(4, ms), acc = 1 + Math.min(1, Math.max(0, v - 0.5) / 1.2) * LOOK_ACCEL;
+    const k = LOOK * (this.holding?.() || this.offHolding?.() ? LOOK_HOLD : 1) * acc; this.player.lookSmooth.x += dx * k; this.player.lookSmooth.y += dy * k;
+  }
 
   start(e) {
     if (e.cancelable) e.preventDefault();
@@ -105,11 +111,9 @@ export class TouchControls {
         continue;
       }
       if (b && b !== 'act' && ![...this.taps.values()].some((x) => x.name === b)) {
-        this.taps.set(t.identifier, { name: b, t0: performance.now(), fired: false }); this.btn[b].classList.add('down');
+        this.taps.set(t.identifier, { name: b, t0: performance.now(), fired: false, x0: t.clientX, y0: t.clientY }); this.btn[b].classList.add('down');
         if (b === 'jump') this.player.touch.jump = true;           // hop on the press
-        else if (b === 'throw') this.onThrow?.();                  // toss on the press
-        else if (b === 'turn') this.onTurn?.();                    // turn it over on the press
-        continue;
+        continue;                                                  // (throw and turn go on the lift, unless the thumb slid into a look)
       }
       if (b) continue; // a second finger on a button that is already pressed: ignored
       if (!this.move && t.clientX < innerWidth * 0.45) {
@@ -128,12 +132,17 @@ export class TouchControls {
     for (const t of e.changedTouches) {
       const P = this.press;
       if (P?.id === t.identifier) {
-        if (P.held) { this.lookBy(t.clientX - P.x, t.clientY - P.y); P.x = t.clientX; P.y = t.clientY; continue; } // carrying: the same thumb still looks around
+        if (P.held) { const now = performance.now(); this.lookBy(t.clientX - P.x, t.clientY - P.y, now - (P.tm ?? P.t0)); P.tm = now; P.x = t.clientX; P.y = t.clientY; continue; } // carrying: the same thumb still looks around
         if (Math.hypot(t.clientX - P.x0, t.clientY - P.y0) > TAP_PX) {
           // nothing was grabbed: a drag that started on X is a look (not a tap)
           this.press = null; this.act.classList.remove('down');
           if (!this.look) this.look = { id: t.identifier, x: P.x0, y: P.y0, x0: P.x0, y0: P.y0, t0: P.t0, moved: TAP_PX + 1 };
         }
+      }
+      const B = this.taps.get(t.identifier);
+      if (B && Math.hypot(t.clientX - B.x0, t.clientY - B.y0) > TAP_PX) { // a thumb that slid off a button: it is a look now
+        this.taps.delete(t.identifier); this.btn[B.name].classList.remove('down'); if (B.name === 'crouch') this.prog.style.strokeDashoffset = 100;
+        if (!this.look) this.look = { id: t.identifier, x: B.x0, y: B.y0, x0: B.x0, y0: B.y0, t0: B.t0, moved: TAP_PX + 1 };
       }
       if (this.move?.id === t.identifier) {
         const dx = t.clientX - this.move.x, dy = t.clientY - this.move.y, d = Math.hypot(dx, dy);
@@ -144,8 +153,8 @@ export class TouchControls {
         this.player.touch.run = d > R * 1.05;
         this.base.classList.toggle('run', this.player.touch.run);
       } else if (this.look?.id === t.identifier) {
-        this.lookBy(t.clientX - this.look.x, t.clientY - this.look.y);
-        this.look.x = t.clientX; this.look.y = t.clientY;
+        const now = performance.now(); this.lookBy(t.clientX - this.look.x, t.clientY - this.look.y, now - (this.look.tm ?? this.look.t0));
+        this.look.tm = now; this.look.x = t.clientX; this.look.y = t.clientY;
         this.look.moved = Math.max(this.look.moved, Math.hypot(t.clientX - this.look.x0, t.clientY - this.look.y0));
       }
     }
@@ -155,13 +164,15 @@ export class TouchControls {
     if (e.cancelable) e.preventDefault();
     for (const t of e.changedTouches) {
       if (this.press?.id === t.identifier) {
-        const held = this.press.held; this.press = null; this.act.classList.remove('down');
-        if (held) { this.onRelease?.(); continue; } // lifting the thumb drops what you carry, where it is
+        const { held, rep } = this.press; this.press = null; this.act.classList.remove('down');
+        if (held || rep) continue; // a grab stays in your hand when the thumb lifts (the next tap puts it down); a held crank already worked
         // fire if the finger is still (roughly) on the button
         if (!cancel && this.onAct(t)) this.fire();
       } else if (this.taps.has(t.identifier)) {
         const B = this.taps.get(t.identifier); this.taps.delete(t.identifier); this.btn[B.name].classList.remove('down');
         if (B.name === 'crouch') { this.prog.style.strokeDashoffset = 100; if (!cancel && !B.fired && this.enabled) this.player.touch.crouch = true; } // a tap (before the prone hold completes)
+        else if (B.name === 'throw' && !cancel && this.enabled) this.onThrow?.(); // toss (or use the tool) on the lift
+        else if (B.name === 'turn' && !cancel && this.enabled) this.onTurn?.();   // turn it over on the lift
       } else if (this.move?.id === t.identifier) {
         this.move = null; this.player.touch.mv.set(0, 0); this.player.touch.run = false; this.base.classList.remove('on', 'run');
       } else if (this.look?.id === t.identifier) {
@@ -179,8 +190,10 @@ export class TouchControls {
   }
 
   /** called every frame with the current action word ('' when nothing is usable) */
-  setAction(label, dt) {
+  setAction(label, dt, repeat = false) {
     const now = performance.now();
+    // a thumb kept on X on something that keeps working (the crank): a stroke now and every 0.4 s while it stays
+    if (this.press && !this.press.held && repeat && this.enabled && now - this.press.t0 >= 260 && now - (this.press.repT ?? 0) >= 400) { this.press.repT = now; this.press.rep = true; this.lastFire = now; this.onInteract?.(); }
     // a thumb resting on X when a prop comes under the crosshair grabs it (a press that found nothing at first); 220 ms so a tap stays a poke
     if (this.press && !this.press.held && this.onHold && now - this.press.t0 >= 220) this.press.held = !!this.onHold(); // FUN:physics
     // crouch held ~2 s: prone, once; the ring fills while you hold
@@ -195,7 +208,7 @@ export class TouchControls {
     const st = this.player.ctl?.stance ?? 0, hold = !!this.holding?.();
     this.el.classList.toggle('ready', this.enabled);
     this.btn.crouch.classList.toggle('crouched', st === 1); this.btn.crouch.classList.toggle('prone', st === 2);
-    this.btn.throw.classList.toggle('show', hold); this.btn.turn.classList.toggle('show', hold && !!this.canTurn?.());
+    this.btn.throw.classList.toggle('show', hold); this.btn.turn.classList.toggle('show', (hold || !!this.offHolding?.()) && !!this.canTurn?.());
     this.btn.jump.classList.toggle('on', true);
   }
 }

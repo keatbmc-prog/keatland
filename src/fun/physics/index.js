@@ -2,8 +2,12 @@
 // initPhysics(ctx) -> { pre, post, onRealm, onTeleport, hint, reactionAt, holdStart, holdEnd, physics... }
 // The system is src/fun/physics/grabbable.js (documented in /workspace/keatland-missions/grabbable-api.md).
 //   - tap = the normal poke / slap / pat (a prop in reach just takes the hit: a push)
-//   - hold E / mouse for HOLD_MS = grab (carry in front of you); release = drop (moving = a throw). Phone: the X button grabs at once,
-//     lifting that thumb drops it, and the throw button tosses it toward the screen centre.
+//   - grabbing is a toggle: hold E / mouse for HOLD_MS (a tool: at once) = grab, and it stays in your hand after you let go of the
+//     button; the next press of E (or a click, for something that is not a tool) puts it down. Phone: the X button grabs at once and
+//     it stays held when the thumb lifts; the next tap on X puts it down; the throw button tosses it toward the screen centre.
+//   - two hands: a tool can be moved to the off hand (world.stow(): the tongs, once they hold steel), so the main hand is free to
+//     take the hammer, crank the blower, flip a switch. With the main hand empty, the toggle's press makes the off hand let go
+//     of its work (tools.offRelease: the tongs open and come back to the main hand).
 //   - turning what you carry: R turns it over, the mouse wheel turns it about the vertical (Shift + wheel: tilts it);
 //     phones: the turn button (under the throw button, only while you carry something turnable). A tool turns what it
 //     holds (the tongs roll the bar in their jaws). Bodies with opts.place are set down where you aim when you let go.
@@ -38,40 +42,53 @@ export function initPhysics(ctx) {
   // press state for keyboard / mouse: pending (down, < HOLD_MS) -> held (grabbed) ; touch uses holdStart/holdEnd directly
   const S = { down: false, t: 0, held: false, tap: false };
   const tryGrab = () => { const h = aim(); if (h?.body.grab && world.grab(h.body)) { fp.setHold({ grip: 1, spread: 0.3 }); return true; } return false; };
-  const drop = () => { const b = world.holding; if (b) { if (b.opts.place && live()) world.placeHeld(REACH + 0.1); else world.release(); } fp.setHold(null); };
+  const drop = () => { const b = world.holding; if (b) { if (b.opts.place && live()) world.placeHeld(REACH + 0.1); else world.release(); } fp.setHold(world.holding ? { grip: 1, spread: 0.3 } : null); };
+  const dropAll = () => { drop(); world.releaseOff(0); fp.setHold(null); };
+  /** the toggle's second press: put down what the main hand holds; with that hand empty, the off hand lets go of its work */
+  const letGo = () => {
+    if (world.holding) { drop(); return true; }
+    if (world.offhand) { if (!tools.offRelease()) world.releaseOff(0); fp.setHold(world.holding ? { grip: 1, spread: 0.3 } : null); return true; }
+    return false;
+  };
   /** turn what you carry (or what the tool you carry holds); mode 'flip' | 'yaw' | 'tilt' */
-  const turnHeld = (mode = 'flip', amount) => { if (!world.holding || !live()) return false; if (tools.held()) return tools.turn(mode, amount); return world.turnHeld(mode, amount); };
-  const canTurn = () => !!world.holding && (tools.held() ? tools.canTurn() : !world.holding.opts.hold?.q && !!world.holding.opts.turn);
+  const turnHeld = (mode = 'flip', amount) => { if (!live()) return false; if (world.holding && !tools.held()) return world.turnHeld(mode, amount); return tools.turn(mode, amount); };
+  const canTurn = () => (world.holding && !tools.held() ? !world.holding.opts.hold?.q && !!world.holding.opts.turn : tools.canTurn());
   const claim = () => !!aim()?.body.grab && !world.holding; // a liftable prop under the crosshair claims the press
 
   function press(e) {
-    if (S.down || !claim()) return;
+    if (S.down) return; const h = claim() ? aim() : null; if (!h) return;
     S.key = e.type === 'keydown';
     e.stopImmediatePropagation(); e.preventDefault?.(); // not a tap yet: wait to see whether it becomes a hold
     S.down = true; S.t = 0; S.held = false;
+    if (h.body.tool && tryGrab()) S.held = true; // a tool comes to hand on the press itself (nobody slaps a hammer)
   }
   function release(e) {
     if (!S.down) return;
-    if (e && ((e.type === 'mouseup' && S.key) || (e.type === 'keyup' && !S.key))) return; // the other input (a tool use) does not let go
+    if (e && ((e.type === 'mouseup' && S.key) || (e.type === 'keyup' && !S.key))) return; // the other input does not end this press
     if (e?.type === 'mouseup' || e?.type === 'keyup') e.stopImmediatePropagation?.();
     const wasHeld = S.held; S.down = false; S.held = false;
-    if (wasHeld) drop(); else if (live()) player.onInteract?.(); // a tap: the usual poke / slap, just late by the wait
+    if (!wasHeld && live()) player.onInteract?.(); // a tap: the usual poke / slap, just late by the wait. (A grab stays: it is a toggle.)
   }
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyE' && !e.repeat) { if (world.holding) { e.stopImmediatePropagation(); useHeld(); } else press(e); } else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
-    else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(); // (F, or right click: use the tool you carry)
-    else if (e.code === 'KeyR' && !e.repeat && world.holding && live() && turnHeld('flip')) e.stopImmediatePropagation();
+    if (e.code === 'KeyE' && !e.repeat) { if (world.holding && !S.down) { e.stopImmediatePropagation(); if (live()) letGo(); } else press(e); } // E again: put it down
+    else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
+    else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(); // (F, a click, or right click: use the tool you carry)
+    else if (e.code === 'KeyR' && !e.repeat && (world.holding || world.offhand) && live() && turnHeld('flip')) e.stopImmediatePropagation();
   }, true);
   addEventListener('keyup', (e) => { if (e.code === 'KeyE') release(e); }, true);
   addEventListener('mousedown', (e) => {
-    // carrying a tool: right click (or a click while E carries it) uses it
-    if (world.holding && player.locked && (e.button === 2 || (e.button === 0 && S.key)) && tools.held()) { e.stopImmediatePropagation(); e.preventDefault?.(); useHeld(); return; }
+    // carrying something: a click uses the tool (right click too); a click with something that is not a tool puts it down
+    if (world.holding && player.locked && !S.down && (e.button === 0 || e.button === 2)) {
+      e.stopImmediatePropagation(); e.preventDefault?.();
+      if (tools.held()) useHeld(); else if (e.button === 0 && live()) letGo();
+      return;
+    }
     if (e.button === 0 && player.locked) press(e);
   }, true);
-  addEventListener('wheel', (e) => { if (!world.holding || !player.locked || !live()) return; const s = Math.sign(e.deltaY || e.deltaX); if (!s) return; if (turnHeld(e.shiftKey ? 'tilt' : 'yaw', s * Math.PI / 8)) e.preventDefault?.(); }, { capture: true, passive: false });
+  addEventListener('wheel', (e) => { if (!(world.holding || world.offhand) || !player.locked || !live()) return; const s = Math.sign(e.deltaY || e.deltaX); if (!s) return; if (turnHeld(e.shiftKey ? 'tilt' : 'yaw', s * Math.PI / 8)) e.preventDefault?.(); }, { capture: true, passive: false });
   addEventListener('contextmenu', (e) => { if (player.locked) e.preventDefault(); });
   addEventListener('mouseup', (e) => { if (e.button === 0) release(e); }, true);
-  addEventListener('blur', () => { S.down = false; S.held = false; drop(); });
+  addEventListener('blur', () => { S.down = false; S.held = false; }); // (what you hold stays held: a grab is a toggle)
 
   return {
     world, group,
@@ -85,21 +102,22 @@ export function initPhysics(ctx) {
       if (realms.has(ctx.realm())) world.step(dt);
       tools.update(dt);
     },
-    post() { if (world.holding && !live()) drop(); },
-    onRealm(r) { group.visible = r === 'hub'; S.down = false; S.held = false; drop(); },
+    post() { if ((world.holding || world.offhand) && !live()) dropAll(); },
+    onRealm(r) { group.visible = r === 'hub'; S.down = false; S.held = false; dropAll(); },
     /** let another realm use the hand and the physics (its bodies live in its own root) */
     allowRealm(r) { realms.add(r); },
     tools, useHeld, holdingTool: () => !!tools.held(), turnHeld, canTurn,
-    onTeleport() { S.down = false; S.held = false; drop(); },
+    holdingOff: () => !!world.offhand, letGo,
+    onTeleport() { S.down = false; S.held = false; dropAll(); },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
-    hint() { if (world.holding) return tools.held() ? '' : 'release'; return claim() ? 'hold' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
+    hint() { if (world.holding) return tools.held() ? '' : 'release'; return claim() ? 'hold' : world.offhand ? 'release' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
     /** a poke / slap at a prop: it takes the hit (hook for fp.reach target.onHit); null if no prop in reach */
     reactionAt() {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;
       return { kind: 'body', pat: false, style: b.grab && b.ext.y < 0.3 ? 'poke' : 'slap', onHit: (style) => { camera.getWorldDirection(push); world.shove(b, push, (style === 'poke' ? 1.0 : 3.2) * Math.sqrt(b.mass)); /* contract: a slap sends it 3.2 / sqrt(mass) m/s, a poke 1.0 */ } };
     },
-    holdStart() { return tryGrab(); }, // touch: the X button went down on a prop (grabs at once)
-    holdEnd() { drop(); },             // touch: that thumb lifted
+    holdStart() { return tryGrab(); }, // touch: the X button went down on a prop (grabs at once; it stays held when the thumb lifts)
+    holdEnd() { letGo(); },            // touch: the next tap on X (puts it down; an empty main hand: the off hand lets go)
     canGrab: claim,                    // a liftable prop is under / near the crosshair and your hand is empty
     /** touch throw button: let go with a toss toward the screen centre (heavier things go slower) */
     throwHeld(speed = 11) {

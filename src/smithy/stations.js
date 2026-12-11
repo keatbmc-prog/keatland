@@ -53,7 +53,7 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
   // ---- the blower's crank
   { const bl = SPOTS.bellows, bin = new Bin(); bin.add(box(0.03, 0.24, 0.02, 0, 0.1, 0), C(0x2a2a2a)); bin.add(cyl(0.018, 0.018, 0.1, 0, 0.21, 0.05, 6, Math.PI / 2), C(0x6a4a2a)); bin.add(cyl(0.03, 0.03, 0.04, 0, 0, 0, 8, Math.PI / 2), C(0x2a2a2a));
     out.crank = bin.mesh(M.iron, 'smithy:crank'); out.crank.position.set(bl.x, 0.95, bl.z + 0.09); site.add(out.crank); out.crankSpin = 0;
-    out.aims.push({ id: 'crank', at: V(bl.x, 1.0, bl.z + 0.1), r: 0.32, reach: 2.2, label: 'crank', touch: 'poke' }); }
+    out.aims.push({ id: 'crank', at: V(bl.x, 1.0, bl.z + 0.1), r: 0.32, reach: 2.2, label: 'crank', touch: 'poke', repeat: true }); // (hold E / X: keep cranking) }
   // ---- the grinder: its belt (scrolling grit) and its switch
   { const g = SPOTS.grinder, x = g.x;
     const pts = [[-3.98, 1.575], [-3.65, 1.31], [-3.65, 1.03], [-4.18, 0.92], [-4.36, 1.0], [-4.3, 1.1], [-4.1, 1.5]].map(([z, y]) => new THREE.Vector2(z, y));

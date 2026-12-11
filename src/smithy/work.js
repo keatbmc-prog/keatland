@@ -1,7 +1,10 @@
 // The forging itself: the steel you can pick up (bars, a flat bar, a railroad spike, an old file), the hammer
 // and the tongs (tools on the grabbable physics, src/fun/physics/tools.js), and what happens between them:
 //   - carry a bar by hand while it is cold; grab it hot and it burns (you drop it, it hisses)
-//   - tongs: "use" grips the bar you aim at by its nearer end; "use" again (or letting go of the tongs) drops it
+//   - tongs: "use" grips the bar you aim at by its nearer end, and the tongs go to your other hand (low on the left), so your
+//     main hand is free for the hammer, the blower's crank, the grinder's switch. Held there, the steel lies on the anvil's face
+//     when you look at the anvil, and in the coals when you look at the fire. With the main hand empty, the grab button's
+//     press opens the jaws (the steel stays where it lies) and the tongs come back to the main hand; the next press puts them down
 //   - hammer: "use" swings at what you aim at. Steel on the anvil's face: hot = it moves where you hit it
 //     (thinner, wider, longer; near an end it draws a point; on an edge it bevels and sweeps), cold = it rings
 //     and sparks and nothing changes. Over the horn it curves. The bare anvil sings. Wood and dirt thunk.
@@ -65,17 +68,19 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   // ---------------------------------------------------------------- the hammer and the tongs
   const hammer = new THREE.Mesh(hammerGeometry(), tm); hammer.name = 'smithy:hammer'; hammer.castShadow = true;
   hammer.position.copy(W(-0.75, 0.78, -1.98)); hammer.rotation.set(0, 0.5, Math.PI / 2); root.add(hammer); hammer.updateMatrixWorld(true);
-  const hb = world.add(hammer, { mass: 1.0, metal: true, id: 'smithy:hammer', hold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.12 : 0.2, q: toolPose(0.95, 0.2, -0.15), pitch: 0.45, passive: true } }); settle(hb);
+  const hb = world.add(hammer, { mass: 1.0, metal: true, place: true, id: 'smithy:hammer', hold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.12 : 0.2, q: toolPose(0.95, 0.2, -0.15), pitch: 0.45, passive: true } }); settle(hb);
   const tongs = new THREE.Mesh(tongsGeometry(), tm); tongs.name = 'smithy:tongs'; tongs.castShadow = true;
   tongs.position.copy(W(-0.5, 0.76, -2.02)); tongs.rotation.set(0, -1.2, Math.PI / 2); root.add(tongs); tongs.updateMatrixWorld(true);
-  const tb = world.add(tongs, { mass: 0.8, metal: true, id: 'smithy:tongs', hold: { dist: 0.58, drop: 0.3, side: 0.16, q: toolPose(0.1, 0, 0), pitch: 0.9, passive: true } }); settle(tb);
+  const tb = world.add(tongs, { mass: 0.8, metal: true, place: true, id: 'smithy:tongs', hold: { dist: 0.58, drop: 0.3, side: 0.16, q: toolPose(0.1, 0, 0), pitch: 0.9, passive: true },
+    // in the other hand: low on the left, the jaws angled in so the steel crosses into view
+    offHold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.17 : 0.22, q: toolPose(0.12, -0.32, 0), pitch: 0.8 }, offAim: (b, T, q) => offAim(b, T, q) }); settle(tb);
 
   // what the view ray finds: a bar (ring, side, mode), the bare anvil, something else, or air
-  const aimBar = (tolAdd, reach = 2.3, skip = null) => {
+  const aimBar = (tolAdd, reach = 2.3, skip = null, clamped = false) => {
     const o = camera.position, d = camera.getWorldDirection(_d); let best = null;
     for (const wp of pieces) {
-      if (wp === skip || wp.demo || !wp.body || wp.clamped || wp.body.held) continue;
-      if (wp.body.center.distanceTo(o) > reach + 0.5) continue;
+      if (wp === skip || wp.demo || !wp.body || (wp.clamped && !clamped) || wp.body.held) continue;
+      if ((wp.clamped ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center).distanceTo(o) > reach + 0.5) continue;
       wp.mesh.updateMatrixWorld();
       for (let i = 0; i <= wp.n; i++) {
         const c = wp.ringWorld(i, _w); _v.copy(c).sub(o); const t = _v.dot(d); if (t < 0.2 || t > reach) continue;
@@ -87,11 +92,11 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   };
   const aimStrike = () => {
     const o = camera.position, d = camera.getWorldDirection(_d).clone();
-    const hit = aimBar(assist ? 0.07 : 0.035);
+    const hit = aimBar(assist ? 0.07 : 0.035, 2.3, null, true); // (the steel in the tongs too: held on the anvil by your other hand)
     if (hit) {
       const { wp } = hit, yTop = hit.c.y + wp.t[hit.i] / 2;
       const P = d.y < -0.08 ? o.clone().addScaledVector(d, (yTop - o.y) / d.y) : o.clone().addScaledVector(d, hit.t);
-      const nr = wp.nearest(P), lp = local(P), lb = wp.body.bottom - SM.y;
+      const nr = wp.nearest(P), lp = local(P), lb = (wp.clamped ? hit.c.y - wp.t[hit.i] / 2 : wp.body.bottom) - SM.y;
       const mode = inRect(lp, onFace, 0.012) && Math.abs(lb - onFace.y) < 0.06 ? 'face' : inRect(lp, onHorn, 0.03) && Math.abs(lb - onHorn.y) < 0.08 ? 'horn' : 'soft';
       return { kind: 'bar', wp, ring: nr.ring, side: nr.side, mode, point: P.setY(yTop) };
     }
@@ -146,12 +151,42 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   }
   tools.registerTool(tb, {
     kind: 'tongs',
-    use() { if (clamp) { letGo(); sounds.clang(tongs.position, 0.3); return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) grip(h.wp); else sounds.clang(tongs.position, 0.15); return true; },
-    onDrop() { letGo(); },
+    // close on the bar you aim at; the tongs then go to your other hand (the main hand is free)
+    use() { if (clamp) { letGo(); sounds.clang(tongs.position, 0.3); return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) { grip(h.wp); if (world.holding === tb) { world.stow(); fp.setHold(null); } } else sounds.clang(tongs.position, 0.15); return true; },
+    onDrop() { letGo(); onSurf = null; },
+    // in the other hand, the grab press with the main hand empty: open the jaws (the steel stays where it lies), the tongs come back to the main hand
+    offRelease() { if (clamp) { letGo(_v.set(0, 0, 0)); sounds.clang(tongs.position, 0.3); } onSurf = null; world.unstow(); fp.setHold({ grip: 1, spread: 0.3 }); return true; },
     // R / the turn button with a bar in the jaws: a quarter turn about its length, the way a smith turns the work
     turn() { if (!clamp) return false; clamp.rollTo += Math.PI / 2; sounds.clang(tongs.position, 0.2); return true; },
     canTurn: () => !!clamp,
   });
+  // ---- the off hand's tongs over the anvil or the fire: where the steel lies (null: low on the left, in the air)
+  let onSurf = null; const _qT = new THREE.Quaternion(), _rel = new THREE.Vector3(), _M = new THREE.Vector3(), _eu = new THREE.Euler();
+  const surfaceAim = () => {
+    const o = camera.position, d = camera.getWorldDirection(_d); if (d.y > -0.05) return null;
+    const hit = (r, y, m) => { const t = (SM.y + y - o.y) / d.y; if (t < 0 || t > 2.5) return null; const l = local(_v.copy(o).addScaledVector(d, t)); return inRect(l, r, m) ? l.clone() : null; };
+    const F = SPOTS.forge.bed;
+    let l = hit(onFace, onFace.y, onSurf === 'anvil' ? 0.4 : 0.25); if (l) return { at: 'anvil', l };
+    l = hit(F, F.y, onSurf === 'forge' ? 0.35 : 0.2); if (l) return { at: 'forge', l };
+    return null;
+  };
+  /** the tongs' pose so that the clamped bar's middle sits at world point M, the bar running along the horizontal dir */
+  function offAim(b, T, q) {
+    const s = clamp && b === tb && world.offhand === tb ? surfaceAim() : null; onSurf = s?.at ?? null; if (!s) return;
+    const wp = clamp.wp, mid = wp.n >> 1, F = SPOTS.forge.bed;
+    const dir = _ax;
+    if (s.at === 'anvil') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
+    else camera.getWorldDirection(dir).setY(0).normalize();
+    _qT.setFromEuler(_eu.set(0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT);
+    const r = clamp.rollTo, half = Math.abs(Math.cos(r)) * wp.t[mid] / 2 + Math.abs(Math.sin(r)) * wp.w[mid] / 2;
+    if (s.at === 'anvil') _M.set((onFace.x0 + onFace.x1) / 2, onFace.y + half + 0.003, (onFace.z0 + onFace.z1) / 2);
+    else _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.03, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); // down in the coals
+    _M.add(SM);
+    // object position X: jaw = X + qT*jawLocal; bar = jaw - qB*grip; mid = X + qT*jawLocal + qB*(c[mid] - grip). The body centre = X + qT*offset
+    const qB = _q.copy(_qT).multiply(clamp.grip === 0 ? relA : relB).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), clamp.roll));
+    _rel.copy(wp.centers[mid]).sub(wp.centers[clamp.grip]); _rel.x -= clamp.grip === 0 ? 0.015 : -0.015; _rel.applyQuaternion(qB);
+    T.copy(_M).sub(_rel).sub(_w.copy(jawLocal).applyQuaternion(_qT)).add(_v.copy(b.offset).applyQuaternion(_qT));
+  }
   const placeClamped = () => {
     if (!clamp) return; const wp = clamp.wp, m = wp.mesh; tongs.updateMatrixWorld();
     const jaw = tongs.localToWorld(_w.copy(jawLocal)); m.quaternion.copy(tongs.quaternion).multiply(clamp.grip === 0 ? relA : relB).multiply(_q.setFromAxisAngle(_ax.set(1, 0, 0), clamp.roll));
@@ -231,6 +266,6 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     if (!pieces.includes(wp)) pieces.push(wp); world.wake(wp.body); return wp;
   }
   S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: 'take', touch: 'poke', run: restock });
-  const api = { demoLoad: 0, hissPeak: 0, grindT: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, MAX, get clamp() { return clamp; }, grip, letGo, pieceOf, toolMaterial: tm };
+  const api = { demoLoad: 0, hissPeak: 0, grindT: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, MAX, get clamp() { return clamp; }, get onSurface() { return onSurf; }, grip, letGo, pieceOf, toolMaterial: tm };
   return api;
 }
