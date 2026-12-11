@@ -18,10 +18,19 @@
 //   yaw     models: turn on the shelf, radians (default 0)
 //
 // The wall makes at least minSlots slots (half frames, half shelves) and grows (up to 5 columns per
-// row) when there are more pieces than that.
+// row) when there are more pieces than that. Past 5 photos, the shelf row becomes a second row of
+// frames and a low row of shelves stays for models.
 export const GALLERY = {
   minSlots: 6,
   pieces: [
-    // { kind: 'photo', src: 'smithy/works/first-knife.jpg', title: 'First knife' },
+    { kind: 'photo', src: 'smithy/works/knife-01.jpg', title: 'Big cleaver with keyhole cutouts and a flame-figured wood handle', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-02.jpg', title: 'Drop-point knife with a dark red wood handle, held over an anvil', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-03.jpg', title: 'Large curved bowie with a steel guard', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-04.jpg', title: 'Small curved skinner with a reddish wood handle', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-05.jpg', title: 'Straight knife with an orange wood handle on a succulent pot', aspect: 1.3333 },
+    { kind: 'photo', src: 'smithy/works/knife-06.jpg', title: 'Knife made from a rasp, light wood handle', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-07.jpg', title: 'Rasp-pattern blade with triangle teeth all over', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-08.jpg', title: 'Small knife with a weathered grey wood handle', aspect: 0.75 },
+    { kind: 'photo', src: 'smithy/works/knife-09.jpg', title: 'Railroad-spike knife with a hammered integral handle', aspect: 1.3333 },
   ],
 };

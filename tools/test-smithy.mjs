@@ -133,16 +133,34 @@ async function desktop() {
   ok('grinder_switchByHand', sw.act === 'switch' && !sw.on0 && sw.on1, sw);
   // ---- the maker's wall
   const gal = await ev(async () => {
-    const K = window.__keatland, G = K.smithy.gallery; const s0 = G.slots.map((s) => s.kind + (s.piece ? '*' : ''));
+    const K = window.__keatland, G = K.smithy.gallery; const s0 = G.slots.map((s) => s.kind + (s.piece ? '*' : '')); window.__galSaved = G.slots.filter((s) => s.piece).map((s) => s.piece);
     const veils = !!G.group.getObjectByName('smithy:gallery:veils');
+    for (let i = 0; i < 100 && G.loaded + G.failed < 9; i++) await new Promise((r) => setTimeout(r, 100));
+    const hung = G.slots.filter((s) => s.piece), works = G.group.children.filter((o) => o.name === 'smithy:work');
+    // every hung photo sits in a frame slot of its own kind, and its print is inside the frame opening
+    const framed = hung.every((s) => s.kind === 'photo') && works.every((m) => hung.some((s) => Math.abs(s.z - m.position.z) < 0.01 && Math.abs(s.y - m.position.y) < 0.01));
+    const rows = [...new Set(hung.map((s) => s.row))].map((r) => hung.filter((s) => s.row === r).length);
+    // left to right as you face the wall (+z is the viewer's left): pieces in config order
+    const ordered = hung.every((s, i) => i === 0 || s.row > hung[i - 1].row || s.z < hung[i - 1].z);
+    const shelfVeiled = G.slots.filter((s) => s.kind === 'model' && !s.piece).length;
+    const srcs = hung.map((s) => s.piece.src);
+    const out = { s0, veils, loaded: G.loaded, filled: hung.length, works: works.length, framed, rows, ordered, shelfVeiled, srcs };
+    G.rebuild({ minSlots: 6, pieces: [] }); out.emptySlots = G.slots.length; return out;
+  });
+  ok('gallery_nineKnifePhotosHung', gal.s0.filter((k) => k === 'photo*').length === 9 && gal.srcs.length === 9 && gal.srcs.every((u, i) => u === `smithy/works/knife-0${i + 1}.jpg`) && gal.loaded === 9 && gal.works === 9 && gal.framed, gal);
+  ok('gallery_photosInTwoFrameRows_5and4', JSON.stringify(gal.rows) === '[5,4]' && gal.ordered && gal.s0.every((k) => !k.startsWith('model*')), gal);
+  ok('gallery_veiledShelvesKeptForModels', gal.shelfVeiled >= 2 && gal.veils, gal);
+  ok('gallery_emptyConfigBackToVeiledSlots', gal.emptySlots >= 6, gal);
+  const gal1 = await ev(async () => {
+    const G = window.__keatland.smithy.gallery;
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const c = cv.getContext('2d'); c.fillStyle = '#a63'; c.fillRect(0, 0, 64, 48);
     G.rebuild({ minSlots: 6, pieces: [{ kind: 'photo', src: cv.toDataURL('image/png'), title: 'test' }] });
     for (let i = 0; i < 50 && !G.loaded; i++) await new Promise((r) => setTimeout(r, 100));
-    const out = { s0, veils, loaded: G.loaded, filled: G.slots.filter((s) => s.piece).length, works: G.group.children.filter((o) => o.name === 'smithy:work').length };
-    G.rebuild({ minSlots: 6, pieces: [] }); return out;
+    const out = { loaded: G.loaded, filled: G.slots.filter((s) => s.piece).length, works: G.group.children.filter((o) => o.name === 'smithy:work').length, slots: G.slots.map((s) => s.kind + (s.piece ? '*' : '')) };
+    G.rebuild({ minSlots: 6, pieces: window.__galSaved }); for (let i = 0; i < 80 && G.loaded < 9; i++) await new Promise((r) => setTimeout(r, 100));
+    out.restored = G.slots.filter((s) => s.piece).length; return out;
   });
-  ok('gallery_slotsFromConfig', gal.s0.length >= 6 && gal.s0.filter((k) => k === 'photo').length >= 3 && gal.s0.filter((k) => k === 'model').length >= 3 && gal.veils, gal);
-  ok('gallery_addedPhotoHangs', gal.loaded === 1 && gal.filled === 1 && gal.works === 1, gal);
+  ok('gallery_addedPhotoHangs', gal1.loaded === 1 && gal1.filled === 1 && gal1.works === 1 && gal1.slots.filter((k) => k === 'model').length >= 3, gal1);
   // ---- the cinder smith's demonstration (ring the bell)
   const demo = await ev(() => {
     const K = window.__keatland, S = K.smithy, w = S.work; K.smithyGo(-2.6, -2.6, 0.4, 0); K.advance(0.05);
