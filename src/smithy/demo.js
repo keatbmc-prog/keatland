@@ -59,7 +59,7 @@ function armGeometry() {
 export function buildDemo({ site, root, quality, stations: S, work, fx, sounds, time, camera }) {
   const mob = !!quality.mobile;
   const mat = new THREE.ShaderMaterial({ vertexShader: GHOST_VS, fragmentShader: GHOST_FS, transparent: true, uniforms: { uTime: time, uFade: { value: 0 }, uHeat: { value: 0.5 } } });
-  const ghost = new THREE.Group(); ghost.name = 'smithy:cinder-smith'; ghost.visible = false; site.add(ghost);
+  const ghost = new THREE.Group(); ghost.name = 'smithy:cinder-smith'; ghost.visible = false; root.add(ghost); // (in world space, at the origin: positions below are world positions)
   const body = new THREE.Mesh(bodyGeometry(), mat); ghost.add(body);
   const arms = [-1, 1].map((s) => { const m = new THREE.Mesh(armGeometry(), mat); m.position.set(s * 0.25, 1.44, 0); ghost.add(m); return m; }); // [right, left] (he faces +z: his right is -x)
   const hammer = new THREE.Mesh(hammerGeometry(), work.toolMaterial), tongs = new THREE.Mesh(tongsGeometry(), work.toolMaterial);
