@@ -78,16 +78,57 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
   { const lb = new Bin(); lb.add(cyl(0.004, 0.004, 0.88, 0, -0.44, 0, 4), C(0x1a1a1a)); lb.add(cyl(0.025, 0.16, 0.1, 0, -0.92, 0, mob ? 10 : 16, 0, 0, 0, true), C(0x5a6a5a));
     out.bulb = lb.mesh(M.tin, 'smithy:lamp'); out.bulb.position.set(SPOTS.bulb.x, 3.45, SPOTS.bulb.z); site.add(out.bulb);
     const glass = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.8) })); glass.position.y = -0.96; out.bulb.add(glass);
-    out.bulbLight = new THREE.PointLight(0xffdcb0, 4.6, 10, 1.5); out.bulbLight.position.y = -1.0; out.bulb.add(out.bulbLight); out.bulbA = 0; out.bulbV = 0.05; }
+    out.bulbLight = new THREE.PointLight(0xffd6a6, 5.4, 11, 1.4); out.bulbLight.position.y = -1.0; out.bulb.add(out.bulbLight); out.bulbA = 0; out.bulbV = 0.05; }
   // ---- lights: the fire, and whichever steel is hottest
   out.forgeLight = new THREE.PointLight(0xff9450, 6, 11, 1.7); out.forgeLight.position.set(f.x, 1.15, f.z + 0.35); site.add(out.forgeLight);
   out.hotLight = new THREE.PointLight(0xff6a20, 0, 4, 2); site.add(out.hotLight);
-  // a caged trouble light clipped to the purlin over the maker's wall (it lights the frames)
-  { const g = SPOTS.gallery, bin = new Bin(); const lx = g.x + 1.3, lz = (g.z0 + g.z1) / 2, ly = 2.45;
-    bin.add(cyl(0.05, 0.035, 0.1, lx, ly, lz, 8), C(0x2a2a2a)); for (let i = 0; i < 4; i++) bin.add(box(0.004, 0.14, 0.004, lx + Math.cos(i * 1.57) * 0.045, ly - 0.1, lz + Math.sin(i * 1.57) * 0.045), C(0x1a1a1a));
-    bin.add(cyl(0.004, 0.004, 0.6, lx, ly + 0.35, lz, 4), C(0x111111));
-    const m = bin.mesh(M.iron, 'smithy:trouble-light'); if (m) site.add(m);
-    out.wallLight = new THREE.PointLight(0xffd8a0, mob ? 2.4 : 3.2, 5.5, 1.5); out.wallLight.position.set(lx, ly - 0.12, lz); site.add(out.wallLight); }
+  // a clamp-on dome work lamp (a spun aluminium reflector on a spring clamp) on the purlin over the maker's wall: it lights the frames
+  { const gl = SPOTS.gallery, bin = new Bin(); const lx = gl.x + 1.3, lz = (gl.z0 + gl.z1) / 2, ly = 2.5;
+    const dome = new THREE.LatheGeometry([[0.012, 0.0], [0.03, -0.01], [0.075, -0.06], [0.105, -0.13], [0.112, -0.15], [0.108, -0.152]].map(([r, y]) => new THREE.Vector2(r, y)), mob ? 10 : 16);
+    dome.rotateZ(0.55); dome.translate(lx, ly, lz); bin.add(dome, C(0x8a8a86));
+    bin.add(cyl(0.016, 0.016, 0.05, lx, ly + 0.02, lz, 8, 0, 0, 0.55), C(0x2a2a2a)); // the socket
+    bin.add(box(0.018, 0.09, 0.05, lx + 0.05, ly + 0.09, lz, 0, 0, 0.4), C(0x3a3a3c)); bin.add(box(0.06, 0.012, 0.05, lx + 0.06, ly + 0.15, lz), C(0xa03a20)); // the clamp, its red grip
+    bin.add(cyl(0.0035, 0.0035, 0.75, lx + 0.12, ly - 0.3, lz + 0.02, 4, 0, 0, 0.15), C(0x111111)); // the cord down the wall
+    const m = bin.mesh(M.iron, 'smithy:clamp-lamp'); if (m) site.add(m);
+    out.wallLight = new THREE.PointLight(0xffd8a0, mob ? 2.6 : 3.4, 5.5, 1.5); out.wallLight.position.set(lx - 0.1, ly - 0.15, lz); site.add(out.wallLight); }
+
+  // ---- the work lights: two 4-ft single-tube shop lights hung on chains under the purlins (over the anvil and tool
+  // table; between the grinder and the bench), one switched pair: a pull chain hangs from each. Off, they are dead
+  // tubes; pulled on, they flicker and catch the way a cold fluorescent does. Three draws in all (fixtures, tubes, chains).
+  { const FIX = [{ x: -1.15, z: -1.0, y: 2.55, chain: 0.5 }, { x: 4.6, z: -2.5, y: 2.55, chain: -0.5 }], L = 1.22;
+    const roofY = (z) => 3.7 + (2.75 - 3.7) * ((z + 4.6) / 9.2);
+    const hb = new Bin(), tb = new Bin(), cb = new Bin(), enamel = C(0xb8b2a2), dirty = C(0x8a8478), steel = C(0x3a3836);
+    for (const f of FIX) {
+      hb.add(box(L, 0.035, 0.06, f.x, f.y + 0.045, f.z), enamel); // the channel (the ballast inside)
+      for (const s of [-1, 1]) { hb.add(box(L - 0.02, 0.004, 0.05, f.x, f.y + 0.012, f.z + s * 0.045, s * 0.55, 0, 0), dirty); // the reflector's lips
+        hb.add(box(0.012, 0.05, 0.035, f.x + s * (L / 2 - 0.02), f.y + 0.01, f.z), steel); // the tombstones (lamp holders)
+        const top = roofY(f.z) - 0.03, cy = (top + f.y + 0.06) / 2; hb.add(cyl(0.003, 0.003, top - f.y - 0.06, f.x + s * 0.45, cy, f.z, 4), steel); } // its two chains up to the purlin
+      tb.add(cyl(0.0165, 0.0165, L - 0.06, f.x, f.y - 0.005, f.z, 8, 0, 0, Math.PI / 2), C(0xffffff));
+      const cx = f.x + f.chain, top = f.y + 0.02, len = 0.78; cb.add(cyl(0.0022, 0.0022, len, cx, top - len / 2, f.z + 0.03, 4), C(0x9a9488)); // the pull chain
+      cb.add(cyl(0.011, 0.008, 0.035, cx, top - len - 0.015, f.z + 0.03, 6), C(0x6a4a2a)); // its wooden pull
+    }
+    out.workFixtures = hb.mesh(M.iron, 'smithy:shop-lights'); site.add(out.workFixtures);
+    out.tubeMat = new THREE.MeshBasicMaterial({ color: 0x4a4844, toneMapped: true }); out.tubes = tb.mesh(out.tubeMat, 'smithy:shop-light-tubes'); site.add(out.tubes);
+    out.pullChains = cb.mesh(M.iron, 'smithy:pull-chains'); site.add(out.pullChains);
+    out.workLights = (mob ? [{ x: (FIX[0].x + FIX[1].x) / 2, z: (FIX[0].z + FIX[1].z) / 2, y: 2.45, i: 5.5, d: 9 }] : FIX.map((f) => ({ x: f.x, z: f.z + 0.1, y: f.y - 0.15, i: 3.6, d: 7 })))
+      .map((s) => { const l = new THREE.PointLight(0xffe6c4, 0, s.d, 1.3); l.position.set(s.x, s.y, s.z); l.userData.full = s.i; site.add(l); return l; });
+    out.lightsOn = false; out.lightsT = 99; out.chainTug = 0;
+    const OFF = new THREE.Color(0x4a4844), ON = new THREE.Color(1.75, 1.62, 1.38);
+    // the flicker as they start: a few short catches, then steady (each tube has its own timing)
+    const START = [[0.0, 0], [0.12, 1], [0.17, 0], [0.42, 0.7], [0.48, 0], [0.62, 1], [0.7, 0.35], [0.82, 1]];
+    const lvl = (t) => { if (t >= 0.9) return 1; let v = 0; for (const [k, x] of START) if (t >= k) v = x; return v; };
+    let lastLvl = 0;
+    out.setWorkLights = (on = !out.lightsOn, instant = false) => { out.lightsOn = !!on; out.lightsT = instant ? 99 : 0; };
+    out.toggleWorkLights = () => { out.setWorkLights(!out.lightsOn); out.chainTug = 1; sounds.chainClick?.(SM.clone().add(V(FIX[0].x + FIX[0].chain, 1.8, FIX[0].z))); };
+    out.updateWorkLights = (dt) => {
+      out.lightsT += dt; const k = out.lightsOn ? lvl(out.lightsT) : 0;
+      if (out.lightsOn && k > 0 && lastLvl === 0 && out.lightsT < 1) sounds.tubeTick?.(SM.clone().add(V(FIX[0].x, FIX[0].y, FIX[0].z)));
+      lastLvl = k; out.tubeMat.color.copy(OFF).lerp(ON, k);
+      for (const l of out.workLights) l.intensity = l.userData.full * k;
+      out.chainTug = Math.max(0, out.chainTug - dt * 5); out.pullChains.position.y = -0.04 * Math.sin(out.chainTug * Math.PI);
+    };
+    for (const f of FIX) out.aims.push({ id: 'lights', at: V(f.x + f.chain, f.y - 0.62, f.z + 0.03), r: 0.22, reach: 2.4, label: 'pull', touch: 'poke', run: () => out.toggleWorkLights() });
+  }
 
   const local = (p, o = new THREE.Vector3()) => o.copy(p).sub(SM);
   const _l = new THREE.Vector3(); const NONE = { forge: 0, water: false }, FIRE = { forge: 0, water: false }, WET = { forge: 0, water: true };
@@ -126,7 +167,7 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
     // the bell swings (and rings again a little on the back swing), the bulb sways
     out.bellV += (-out.bellA * 30 - out.bellV * 1.6) * dt; out.bellA += out.bellV * dt; out.bell.rotation.z = out.bellA * 0.4;
     out.bulbV += (-out.bulbA * 2.2 - out.bulbV * 0.15) * dt + Math.sin(t * 0.37) * 0.002; out.bulbA += out.bulbV * dt; out.bulb.rotation.z = out.bulbA * 0.1; out.bulb.rotation.x = Math.sin(t * 0.21) * 0.01;
-    out.waterU.uGlow.value = k;
+    out.waterU.uGlow.value = k; out.updateWorkLights(dt);
     // smoke up the hood, a few embers, now and then
     smokeT -= dt; if (smokeT < 0) { smokeT = 0.35 - 0.2 * k; fx.smoke(_a.set(f.x + rnd(0.15), b.y + 0.25, f.z + rnd(0.1)), 1); }
     emberT -= dt; if (emberT < 0) { emberT = 0.4 - 0.3 * k; fx.embers(_a.set((b.x0 + b.x1) / 2, b.y + 0.06, (b.z0 + b.z1) / 2), 1 + Math.round(k * 2), 0.25); }

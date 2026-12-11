@@ -114,9 +114,46 @@ export class GrabbableWorld {
     if (!b || !b.grab || b.held) return false;
     if (this.holding) this.release();
     this.wakeAbove(b); b.tipS = null; b.state = 'held'; b.moved = true; this.holding = b;
-    b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0;
+    b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0; b.turns = [];
     this.computeHold(b); this._prevHold.copy(b.center); b.vel.set(0, 0, 0);
     this.emit('grab', b); return true;
+  }
+  /**
+   * turn what you hold (bodies made with opts.turn; not a tool: a tool keeps its pose in the hand). mode: 'flip' = turn it over (half a turn about
+   * the axis across your view), 'yaw' = a turn about the vertical by `amount` (radians), 'tilt' = about the axis along
+   * your view. The turn eases in over a few frames and the pose is kept (it turns with you, as a held thing does).
+   */
+  turnHeld(mode = 'flip', amount = Math.PI / 8) {
+    const b = this.holding; if (!b || b.opts.hold?.q || !b.opts.turn) return false; // (opt-in: opts.turn on the body)
+    const y = b.holdYaw, axis = mode === 'yaw' ? new THREE.Vector3(0, 1, 0) : mode === 'tilt' ? new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)) : new THREE.Vector3(Math.cos(y), 0, -Math.sin(y));
+    (b.turns ||= []).push({ axis, left: mode === 'flip' ? Math.PI : amount });
+    this.emit('turn', b, { mode }); return true;
+  }
+  _stepTurns(b, dt) {
+    const T = b.turns; if (!T?.length) return;
+    const t = T[0], s = Math.sign(t.left), d = s * Math.min(Math.abs(t.left), dt * 9);
+    b.holdQ.premultiply(new THREE.Quaternion().setFromAxisAngle(t.axis, d)); t.left -= d; if (Math.abs(t.left) < 1e-5) T.shift();
+  }
+  /**
+   * set what you hold down where you aim (the first prop surface or floor along the view ray within reach), keeping
+   * the way it is turned; nothing in reach: it is just let go (no throw). Returns the body.
+   */
+  placeHeld(reach = 2.4) {
+    const b = this.holding, cam = this.camera; if (!b || !cam) return this.release(0);
+    while (b.turns?.length) this._stepTurns(b, 1);
+    this.computeHold(b);
+    const o = cam.position, d = cam.getWorldDirection(new THREE.Vector3()); let hit = null;
+    this._exclude = b;
+    for (let t = 0.25; t <= reach; t += 0.02) {
+      const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+      const gy = this._groundAt(x, z, y + 0.01, 0.06);
+      if (gy !== null && y - gy < 0.03) { hit = { x, z, y: gy }; break; }
+    }
+    this._exclude = null;
+    if (!hit) return this.release(0);
+    const c = b.center; c.set(hit.x, hit.y + b.ext.y + 0.004, hit.z);
+    b.syncToObject(); b.vel.set(0, 0, 0);
+    this.holding = null; b.turns = []; b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: 0, placed: true }); return b;
   }
   /** let go of what you hold; `throwScale` scales the carried velocity (0 = just drop it) */
   release(throwScale = 1) {
@@ -289,7 +326,7 @@ export class GrabbableWorld {
     if (P) { _q.setFromAxisAngle(_v2.set(0, 1, 0), P.yaw - b.holdYaw); b.object.quaternion.copy(b.holdQ).premultiply(_q); b.updateExt(); }
   }
   stepHeld(b, dt) {
-    this.computeHold(b);
+    this._stepTurns(b, dt); this.computeHold(b);
     _v.copy(this.holdTarget).sub(b.center); const k = Math.min(1, dt * 16);
     const nx = b.center.x + _v.x * k, nz = b.center.z + _v.z * k; let ny = b.center.y + _v.y * k;
     // keep it out of the rock: the cave floor only exists where the walls are a body width away

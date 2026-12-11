@@ -12,6 +12,7 @@
 //  - crouch (down arrow): a tap toggles crouch and stays crouched; hold about 2 s for prone (a ring fills while you hold);
 //    a tap while prone or crouched brings you up one level.
 //  - throw (arced arrow): shown only while a prop is in your hand; a tap tosses it toward the screen centre.
+//  - turn (a curled arrow): just under throw, only while what you carry can be turned; a tap turns it over.
 // One overlay owns every touch (multi-touch by identifier), with touch-action none + preventDefault so the page never
 // scrolls, zooms or refreshes. Desktop is untouched (Space, hold C, E / click).
 const R = 58;           // joystick radius (px)
@@ -29,11 +30,13 @@ const ICON = {
   down: `<svg viewBox="0 0 36 36" ${stroke}><path d="M18 7.5 C17.7 14 18.2 21 18 27.5"/><path d="M9.5 19 C12.5 22.5 15.5 25 18 27.8 C20.5 25 24 22 26.8 18.8"/></svg>`,
   // an arced arrow whose shaft is cut into dotted bars
   throw: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 29 C6.5 15 18 6 28.5 9.5" stroke-width="6.4" stroke-dasharray="3.4 2.8" stroke-linecap="butt"/><path d="M22.5 2.8 L31 9.6 L22 16.2" stroke-width="2.6"/></svg>`,
+  turn: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M27.5 13.5 C25 7.5 17.5 5.5 11.8 9 C6.5 12.4 5.6 19.6 9.6 24.4 C13.4 29 20.6 29.6 25.4 25.6"/><path d="M28.6 6.2 L28 14 L20.4 12.6"/></svg>`,
   stick: `<svg viewBox="0 0 64 64" ${stroke}><circle cx="32" cy="32" r="29" stroke-width="1.4"/><path d="M32 9 L32 21 M27 14 L32 8.6 L37 14"/><path d="M32 55 L32 43 M27 50 L32 55.4 L37 50"/><path d="M9 32 L21 32 M14 27 L8.6 32 L14 37"/><path d="M55 32 L43 32 M50 27 L55.4 32 L50 37"/></svg>`,
 };
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null, canGrab = null, onThrow = null }) {
+  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null, canGrab = null, onThrow = null, onTurn = null, canTurn = null }) {
+    this.onTurn = onTurn; this.canTurn = canTurn; // canTurn() is true while what you carry can be turned (the turn button shows)
     this.onHold = onHold; this.onRelease = onRelease; this.holding = holding; this.canGrab = canGrab; this.onThrow = onThrow; // holding() is true while a prop is in the hand
     this.player = player; this.onInteract = onInteract; this.onTap = onTap;
     this.move = null; this.look = null; this.press = null; this.taps = new Map(); this.enabled = false;
@@ -43,11 +46,12 @@ export class TouchControls {
       + `<div class="t-act t-btn"><span></span>${ICON.x}</div>`
       + `<div class="t-jump t-btn">${ICON.up}</div>`
       + `<div class="t-crouch t-btn">${ICON.down}<svg class="t-prog" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg></div>`
-      + `<div class="t-throw t-btn">${ICON.throw}</div>`;
+      + `<div class="t-throw t-btn">${ICON.throw}</div>`
+      + `<div class="t-turn t-btn">${ICON.turn}</div>`;
     document.body.appendChild(el);
     this.base = el.querySelector('.tj-base'); this.knob = el.querySelector('.tj-knob');
     this.act = el.querySelector('.t-act'); this.actText = el.querySelector('.t-act span');
-    this.btn = { act: this.act, jump: el.querySelector('.t-jump'), crouch: el.querySelector('.t-crouch'), throw: el.querySelector('.t-throw') };
+    this.btn = { act: this.act, jump: el.querySelector('.t-jump'), crouch: el.querySelector('.t-crouch'), throw: el.querySelector('.t-throw'), turn: el.querySelector('.t-turn') };
     this.prog = el.querySelector('.t-prog circle');
     const opt = { passive: false };
     el.addEventListener('touchstart', (e) => this.start(e), opt);
@@ -76,6 +80,7 @@ export class TouchControls {
     let best = null, bd = Infinity;
     for (const k in this.btn) {
       if (k === 'throw' && !this.holding?.()) continue; // hidden unless a prop is in the hand
+      if (k === 'turn' && !(this.holding?.() && this.canTurn?.())) continue;
       const r = this.btn[k].getBoundingClientRect(); if (!r.width) continue;
       const d = Math.hypot(t.clientX - (r.left + r.width / 2), t.clientY - (r.top + r.height / 2));
       if (d < Math.max(r.width, 56) / 2 + HIT_PAD && d < bd) { bd = d; best = k; }
@@ -103,6 +108,7 @@ export class TouchControls {
         this.taps.set(t.identifier, { name: b, t0: performance.now(), fired: false }); this.btn[b].classList.add('down');
         if (b === 'jump') this.player.touch.jump = true;           // hop on the press
         else if (b === 'throw') this.onThrow?.();                  // toss on the press
+        else if (b === 'turn') this.onTurn?.();                    // turn it over on the press
         continue;
       }
       if (b) continue; // a second finger on a button that is already pressed: ignored
@@ -189,7 +195,7 @@ export class TouchControls {
     const st = this.player.ctl?.stance ?? 0, hold = !!this.holding?.();
     this.el.classList.toggle('ready', this.enabled);
     this.btn.crouch.classList.toggle('crouched', st === 1); this.btn.crouch.classList.toggle('prone', st === 2);
-    this.btn.throw.classList.toggle('show', hold);
+    this.btn.throw.classList.toggle('show', hold); this.btn.turn.classList.toggle('show', hold && !!this.canTurn?.());
     this.btn.jump.classList.toggle('on', true);
   }
 }
@@ -230,9 +236,12 @@ export const TOUCH_CSS = `
   #touch-ui .t-throw { left: auto; right: calc(var(--edge) + 50px); top: calc(env(safe-area-inset-top, 0px) + 156px); opacity: 0; visibility: hidden; transform: scale(.8); }
   #touch-ui.ready .t-throw.show { visibility: visible; opacity: .85; transform: scale(1); }
   #touch-ui.ready .t-throw.show.down { opacity: 1; transform: scale(.94); }
+  #touch-ui .t-turn { left: auto; right: calc(var(--edge) + 50px); top: calc(env(safe-area-inset-top, 0px) + 228px); opacity: 0; visibility: hidden; transform: scale(.8); }
+  #touch-ui.ready .t-turn.show { visibility: visible; opacity: .85; transform: scale(1); }
+  #touch-ui.ready .t-turn.show.down { opacity: 1; transform: scale(.94); }
   @media (orientation: landscape) and (max-height: 520px) {
     #touch-ui .t-act { left: auto; right: calc(var(--edge) + 112px); top: 62%; margin-right: 0; }
-    #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 150px); }
+    #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 150px); } #touch-ui .t-turn { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 214px); }
     #touch-ui .t-btn { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
   }
   body.touch #hint { display: none; }

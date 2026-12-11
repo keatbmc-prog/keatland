@@ -56,6 +56,9 @@ export function smithySounds(getAudio) {
     open: play((a, t, at) => { const d = out(a, at, 6); tone(a, t, 1.6, 'sine', 62, 34, 0.9, d, 0.01); noise(a, t, 0.5, 'lowpass', 900, 0.8, 0.5, d, 0.002); const f = noise(a, t + 0.15, 2.6, 'bandpass', 220, 0.8, 0.4, d, 0.6); f.frequency.exponentialRampToValueAtTime(1400, t + 2.2); }),
     whet: play((a, t, at, k = 1) => { const d = out(a, at, 2); const f = noise(a, t, 0.28, 'bandpass', 3400, 2.5, 0.09 * k, d, 0.08); f.frequency.linearRampToValueAtTime(2200, t + 0.25); }),
     bubble: play((a, t, at) => { const d = out(a, at, 2); for (let i = 0; i < 4; i++) { const f0 = 500 + Math.random() * 700; tone(a, t + i * 0.05 + Math.random() * 0.04, 0.05, 'sine', f0, f0 * 1.7, 0.05, d, 0.004); } }),
+    // the work lights: the pull chain's click (a heavier snap than the grinder switch) and the starter's tick as a tube catches
+    chainClick: play((a, t, at) => { const d = out(a, at, 2); noise(a, t, 0.05, 'bandpass', 2400, 3, 0.05, d, 0.001); tone(a, t + 0.004, 0.025, 'square', 900, 600, 0.05, d, 0.001); tone(a, t + 0.09, 0.02, 'triangle', 3200, 3000, 0.012, d, 0.001); }),
+    tubeTick: play((a, t, at) => { const d = out(a, at, 2); tone(a, t, 0.018, 'square', 2600 + Math.random() * 400, 2100, 0.018, d, 0.001); noise(a, t, 0.03, 'highpass', 6000, 1, 0.02, d, 0.001); }),
     switchClick: play((a, t, at) => { const d = out(a, at, 2); tone(a, t, 0.03, 'square', 1400, 900, 0.06, d, 0.001); noise(a, t, 0.02, 'highpass', 4000, 1, 0.08, d, 0.001); }),
     tick: play((a, t, at) => { const d = out(a, at, 6); tone(a, t, 0.05, 'triangle', 2400 + Math.random() * 1200, 1800, 0.03, d, 0.001); }), // the tin cooling, somewhere
     ghost: play((a, t, at) => { const d = out(a, at, 3); const f = noise(a, t, 1.2, 'bandpass', 260, 3, 0.2, d, 0.4); f.frequency.linearRampToValueAtTime(140, t + 1.1); tone(a, t, 1.2, 'sine', 55, 48, 0.18, d, 0.4); }),

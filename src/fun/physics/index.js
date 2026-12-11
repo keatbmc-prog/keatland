@@ -4,6 +4,9 @@
 //   - tap = the normal poke / slap / pat (a prop in reach just takes the hit: a push)
 //   - hold E / mouse for HOLD_MS = grab (carry in front of you); release = drop (moving = a throw). Phone: the X button grabs at once,
 //     lifting that thumb drops it, and the throw button tosses it toward the screen centre.
+//   - turning what you carry: R turns it over, the mouse wheel turns it about the vertical (Shift + wheel: tilts it);
+//     phones: the turn button (under the throw button, only while you carry something turnable). A tool turns what it
+//     holds (the tongs roll the bar in their jaws). Bodies with opts.place are set down where you aim when you let go.
 import * as THREE from 'three';
 import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
@@ -35,7 +38,10 @@ export function initPhysics(ctx) {
   // press state for keyboard / mouse: pending (down, < HOLD_MS) -> held (grabbed) ; touch uses holdStart/holdEnd directly
   const S = { down: false, t: 0, held: false, tap: false };
   const tryGrab = () => { const h = aim(); if (h?.body.grab && world.grab(h.body)) { fp.setHold({ grip: 1, spread: 0.3 }); return true; } return false; };
-  const drop = () => { if (world.holding) { world.release(); } fp.setHold(null); };
+  const drop = () => { const b = world.holding; if (b) { if (b.opts.place && live()) world.placeHeld(REACH + 0.1); else world.release(); } fp.setHold(null); };
+  /** turn what you carry (or what the tool you carry holds); mode 'flip' | 'yaw' | 'tilt' */
+  const turnHeld = (mode = 'flip', amount) => { if (!world.holding || !live()) return false; if (tools.held()) return tools.turn(mode, amount); return world.turnHeld(mode, amount); };
+  const canTurn = () => !!world.holding && (tools.held() ? tools.canTurn() : !world.holding.opts.hold?.q && !!world.holding.opts.turn);
   const claim = () => !!aim()?.body.grab && !world.holding; // a liftable prop under the crosshair claims the press
 
   function press(e) {
@@ -54,6 +60,7 @@ export function initPhysics(ctx) {
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyE' && !e.repeat) { if (world.holding) { e.stopImmediatePropagation(); useHeld(); } else press(e); } else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
     else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(); // (F, or right click: use the tool you carry)
+    else if (e.code === 'KeyR' && !e.repeat && world.holding && live() && turnHeld('flip')) e.stopImmediatePropagation();
   }, true);
   addEventListener('keyup', (e) => { if (e.code === 'KeyE') release(e); }, true);
   addEventListener('mousedown', (e) => {
@@ -61,6 +68,7 @@ export function initPhysics(ctx) {
     if (world.holding && player.locked && (e.button === 2 || (e.button === 0 && S.key)) && tools.held()) { e.stopImmediatePropagation(); e.preventDefault?.(); useHeld(); return; }
     if (e.button === 0 && player.locked) press(e);
   }, true);
+  addEventListener('wheel', (e) => { if (!world.holding || !player.locked || !live()) return; const s = Math.sign(e.deltaY || e.deltaX); if (!s) return; if (turnHeld(e.shiftKey ? 'tilt' : 'yaw', s * Math.PI / 8)) e.preventDefault?.(); }, { capture: true, passive: false });
   addEventListener('contextmenu', (e) => { if (player.locked) e.preventDefault(); });
   addEventListener('mouseup', (e) => { if (e.button === 0) release(e); }, true);
   addEventListener('blur', () => { S.down = false; S.held = false; drop(); });
@@ -81,7 +89,7 @@ export function initPhysics(ctx) {
     onRealm(r) { group.visible = r === 'hub'; S.down = false; S.held = false; drop(); },
     /** let another realm use the hand and the physics (its bodies live in its own root) */
     allowRealm(r) { realms.add(r); },
-    tools, useHeld, holdingTool: () => !!tools.held(),
+    tools, useHeld, holdingTool: () => !!tools.held(), turnHeld, canTurn,
     onTeleport() { S.down = false; S.held = false; drop(); },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
     hint() { if (world.holding) return tools.held() ? '' : 'release'; return claim() ? 'hold' : ''; }, // (a tool in hand: E / click uses it, nothing to say)

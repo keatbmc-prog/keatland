@@ -226,7 +226,7 @@ async function boot() {
     moon.intensity = h ? 0.55 : jg ? 1.25 : 0; rimLight.intensity = h ? 0.35 : jg ? 0.0 : 0.05; hemi.intensity = h ? 0.3 : jg ? 0.22 : 0.16;
     hemi.color.set(jg ? 0x4a7a4a : 0x3a4a5e); hemi.groundColor.set(jg ? 0x0a1206 : 0x1c0c12);
     if (cm) { moon.intensity = 0.5; moon.color.set(0xe8eef0); rimLight.intensity = 0; hemi.intensity = 1.15; hemi.color.set(0xc8d2d4); hemi.groundColor.set(0x3a4a2c); }
-    if (sm) { moon.intensity = 0.3; moon.color.set(0xa898d8); rimLight.intensity = 0.08; hemi.intensity = 0.62; hemi.color.set(0x8a80b0); hemi.groundColor.set(0x2a2018); } // dusk in the post oaks
+    if (sm) { moon.intensity = 0.34; moon.color.set(0xa898d8); rimLight.intensity = 0.08; hemi.intensity = 0.8; hemi.color.set(0x968aa8); hemi.groundColor.set(0x3a2a1c); } // dusk in the post oaks (a warmer bounce off the dirt, so the benches read)
     if (h) applyHubAir(true);
     if (!jg) FOLIAGE.uRustle.value.forEach((v) => (v.w = 0));
     // deactivate first, then activate (each realm saves and restores the shared renderer settings)
@@ -468,6 +468,7 @@ async function boot() {
     // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
     onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding,
     canGrab: () => !!fun.physics.canGrab?.() && !currentAction(), onThrow: () => (fun.physics.holdingTool?.() ? fun.physics.useHeld() : fun.physics.throwHeld?.()), // a tool in hand: the button swings it / closes the tongs
+    onTurn: () => fun.physics.turnHeld?.('flip'), canTurn: () => !!fun.physics.canTurn?.(), // turn over what you carry (the tongs: roll the bar)
     onTap: (x, y) => { // tap a gallery photo to open it (in the smithy, with a tool in hand: use it)
       if (realm === 'smithy' && fun.physics.holdingTool?.() && !transitions.busy) { fun.physics.useHeld(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;

@@ -7,6 +7,7 @@
 //   fx.js       sparks, embers, smoke, steam      sounds.js    procedural audio (shed reverb)
 //   demo.js     the cinder smith (ring the bell)  gallery.js   the maker's wall (gallery.config.js)
 //   portal.js   the heat portal + its ride        gate.js      the lever and portal at the sword (hub)
+//   persist.js  your steel and the work lights, kept in localStorage between visits
 import * as THREE from 'three';
 import { SM, SPOTS, BAY, APRON, ARRIVAL, smithyFloor, V, W } from './layout.js';
 import { buildShop } from './shop.js';
@@ -16,6 +17,7 @@ import { buildWork } from './work.js';
 import { buildGallery } from './gallery.js';
 import { buildDemo } from './demo.js';
 import { makePortal } from './portal.js';
+import { save as saveShop, load as loadShop } from './persist.js';
 import { blobGeometry } from '../geometry/sweep.js';
 import { organicMaterial } from '../materials/library.js';
 
@@ -31,6 +33,9 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   const work = buildWork({ root, quality, physics, stations, fx, sounds, camera, player, fp, audio, collision });
   const gallery = buildGallery({ site, materials: shop.materials, quality });
   const demo = buildDemo({ site, root, quality, stations, work, fx, sounds, time, camera });
+  { const s = loadShop(); if (s?.lights) stations.setWorkLights(true, true); } // (work.js has already taken back the steel)
+  const saveNow = () => saveShop(work, { lights: stations.lightsOn });
+  addEventListener('pagehide', saveNow); addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
 
   // ---------------------------------------------------------------- the way back: the other half of the sword's stone, split open
   const R = SPOTS.stone, ry = R.yaw, n = V(Math.sin(ry), 0, Math.cos(ry)), tg = V(Math.cos(ry), 0, -Math.sin(ry));
@@ -87,19 +92,21 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
 
   // ---------------------------------------------------------------- per frame
   const forgeAt = W(SPOTS.forge.x, 1.0, SPOTS.forge.z), state = { active: false };
-  let flyT = 0;
+  let flyT = 0, saveT = 4;
   function setActive(on) {
     state.active = on; root.visible = on;
     sounds.dusk(on); if (!on) { sounds.forge(forgeAt, 0); sounds.hiss(forgeAt, 0); sounds.grinder(forgeAt, false, 0); }
     physics.allowRealm?.('smithy');
+    if (!on) saveNow();
   }
   function update(dt, t) {
     if (!state.active) return;
+    saveT -= dt; if (saveT < 0) { saveT = 4; saveNow(); } // every few seconds while you are here
     stations.update(dt, t); work.update(dt); demo.update(dt, t); fx.update(dt, 0.005);
     sounds.forge(forgeAt, stations.intensity());
     shop.sky.material.uniforms.uTime.value = t; shop.sky.position.copy(camera.position).sub(SM);
     flyT -= dt; if (flyT < 0) { flyT = mob ? 0.7 : 0.35; const a = Math.random() * Math.PI * 2, r = 7.5 + Math.random() * 9; fx.firefly(V(Math.cos(a) * r, 0.4 + Math.random() * 1.8, 1.5 + Math.sin(a) * r)); }
   }
-  const api = { root, site, shop, stations, work, gallery, demo, fx, stone, returnPortal: back, returnNormal: n, arrival: ARRIVAL, portalPos, atReturn, action, setActive, update, state, floor: smithyFloor };
+  const api = { root, site, shop, stations, work, gallery, demo, fx, stone, returnPortal: back, returnNormal: n, arrival: ARRIVAL, portalPos, atReturn, action, setActive, update, state, floor: smithyFloor, saveNow };
   return api;
 }
