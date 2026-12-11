@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
+import { createTools } from './tools.js';
 
 const HOLD_MS = 220, REACH = 2.3;
 
@@ -23,7 +24,12 @@ export function initPhysics(ctx) {
 
 
   const dir = new THREE.Vector3(), push = new THREE.Vector3();
-  const live = () => ctx.inCavern() && ctx.entered() && !transitions.busy && player.enabled;
+  // the cave, plus any realm that asks for the hand and its physics (the Smithy): allowRealm(name)
+  const realms = new Set(['hub']);
+  const inPlay = () => ctx.inCavern() || (ctx.realm() !== 'hub' && realms.has(ctx.realm()));
+  const live = () => inPlay() && ctx.entered() && !transitions.busy && player.enabled;
+  const tools = createTools({ world, camera, player });
+  const useHeld = () => (world.holding && live() ? tools.use() : false);
   const assist = !!quality.touch; // phones: the crosshair is forgiving (the grabbable nearest the view axis)
   const aim = () => (live() ? (assist ? world.pickNear : world.pick).call(world, camera.position, camera.getWorldDirection(dir), REACH) : null);
   // press state for keyboard / mouse: pending (down, < HOLD_MS) -> held (grabbed) ; touch uses holdStart/holdEnd directly
@@ -34,18 +40,28 @@ export function initPhysics(ctx) {
 
   function press(e) {
     if (S.down || !claim()) return;
+    S.key = e.type === 'keydown';
     e.stopImmediatePropagation(); e.preventDefault?.(); // not a tap yet: wait to see whether it becomes a hold
     S.down = true; S.t = 0; S.held = false;
   }
   function release(e) {
     if (!S.down) return;
+    if (e && ((e.type === 'mouseup' && S.key) || (e.type === 'keyup' && !S.key))) return; // the other input (a tool use) does not let go
     if (e?.type === 'mouseup' || e?.type === 'keyup') e.stopImmediatePropagation?.();
     const wasHeld = S.held; S.down = false; S.held = false;
     if (wasHeld) drop(); else if (live()) player.onInteract?.(); // a tap: the usual poke / slap, just late by the wait
   }
-  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) { if (world.holding) e.stopImmediatePropagation(); else press(e); } else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation(); }, true);
+  addEventListener('keydown', (e) => {
+    if (e.code === 'KeyE' && !e.repeat) { if (world.holding) { e.stopImmediatePropagation(); useHeld(); } else press(e); } else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
+    else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(); // (F, or right click: use the tool you carry)
+  }, true);
   addEventListener('keyup', (e) => { if (e.code === 'KeyE') release(e); }, true);
-  addEventListener('mousedown', (e) => { if (e.button === 0 && player.locked) press(e); }, true);
+  addEventListener('mousedown', (e) => {
+    // carrying a tool: right click (or a click while E carries it) uses it
+    if (world.holding && player.locked && (e.button === 2 || (e.button === 0 && S.key)) && tools.held()) { e.stopImmediatePropagation(); e.preventDefault?.(); useHeld(); return; }
+    if (e.button === 0 && player.locked) press(e);
+  }, true);
+  addEventListener('contextmenu', (e) => { if (player.locked) e.preventDefault(); });
   addEventListener('mouseup', (e) => { if (e.button === 0) release(e); }, true);
   addEventListener('blur', () => { S.down = false; S.held = false; drop(); });
 
@@ -58,10 +74,14 @@ export function initPhysics(ctx) {
     pre(dt) {
       if (!ctx.entered()) return;
       if (S.down && !S.held) { S.t += dt * 1000; if (S.t >= HOLD_MS && tryGrab()) S.held = true; else if (S.t >= HOLD_MS && !aim()) S.t = HOLD_MS; }
-      if (ctx.realm() === 'hub') world.step(dt);
+      if (realms.has(ctx.realm())) world.step(dt);
+      tools.update(dt);
     },
     post() { if (world.holding && !live()) drop(); },
-    onRealm(r) { group.visible = r === 'hub'; if (r !== 'hub') { S.down = false; S.held = false; drop(); } },
+    onRealm(r) { group.visible = r === 'hub'; S.down = false; S.held = false; drop(); },
+    /** let another realm use the hand and the physics (its bodies live in its own root) */
+    allowRealm(r) { realms.add(r); },
+    tools, useHeld, holdingTool: () => !!tools.held(),
     onTeleport() { S.down = false; S.held = false; drop(); },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
     hint() { if (world.holding) return 'release'; return claim() ? 'hold' : ''; },

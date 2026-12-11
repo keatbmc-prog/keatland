@@ -14,7 +14,7 @@ import * as THREE from 'three';
 
 const G = 18, STEP = 0.55, SLEEP_V = 0.12, SLEEP_T = 0.4, MAX_V = 14;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _box = new THREE.Box3();
-const _inv = new THREE.Vector3();
+const _inv = new THREE.Vector3(), _eu = new THREE.Euler();
 
 export class Body {
   constructor(sys, object, opts) {
@@ -274,9 +274,14 @@ export class GrabbableWorld {
   }
   computeHold(b) {
     const cam = this.camera, P = this.player; if (!cam) return;
-    cam.getWorldDirection(_v); const d = 0.85 + Math.max(b.ext.x, b.ext.z) + 0.2;
-    this.holdTarget.copy(cam.position).addScaledVector(_v, d); this.holdTarget.y -= 0.38; // a little low, so it does not hide the way ahead
+    const H = b.opts.hold; // tools (src/fun/physics/tools.js): { dist, drop, side, q (a pose in your view's yaw frame), pitch (how much it tips with your view) }
+    cam.getWorldDirection(_v); const d = H?.dist ?? 0.85 + Math.max(b.ext.x, b.ext.z) + 0.2;
+    this.holdTarget.copy(cam.position).addScaledVector(_v, d); this.holdTarget.y -= H?.drop ?? 0.38; // a little low, so it does not hide the way ahead
+    if (H?.side) { _v2.set(-_v.z, 0, _v.x).normalize(); this.holdTarget.addScaledVector(_v2, H.side); } // (to your right)
     if (P) { this.holdTarget.y = Math.max(this.holdTarget.y, P.position.y + b.ext.y + 0.02); }
+    if (H?.q && P) { // a held tool keeps its pose in your hand: your yaw, some of your pitch
+      _q.setFromEuler(_eu.set(-(P.pitch ?? 0) * (H.pitch ?? 0), P.yaw, 0, 'YXZ')); b.object.quaternion.copy(_q).multiply(H.q); b.updateExt(); return;
+    }
     // turn with you
     if (P) { _q.setFromAxisAngle(_v2.set(0, 1, 0), P.yaw - b.holdYaw); b.object.quaternion.copy(b.holdQ).premultiply(_q); b.updateExt(); }
   }
@@ -323,6 +328,7 @@ export class GrabbableWorld {
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
       const a = B[i], b = B[j]; if (a.sleeping && b.sleeping) continue;
       if (a.state === 'tip' || b.state === 'tip') continue;
+      if ((a.held && a.opts.hold?.passive) || (b.held && b.opts.hold?.passive)) continue; // a tool in the hand does not shove what it is about to work on
       const oy = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom); if (oy < 0.04) continue; // stacked or apart vertically
       const dx = b.center.x - a.center.x, dz = b.center.z - a.center.z;
       const px = a.ext.x + b.ext.x - Math.abs(dx), pz = a.ext.z + b.ext.z - Math.abs(dz);
