@@ -57,27 +57,51 @@ const grab = async (still) => { const path = OUT + '/frames/' + String(f++).padS
 const act = async (name, n, step, stills = {}) => { for (let i = 0; i < n; i++) { await ev(([s, i, n]) => { const H = window.__H; new Function('H', 'i', 'n', s)(H, i, n); H.frame(); }, ['(' + step.toString() + ')(H, i, n)', i, n]); await grab(stills[i]); } console.log(name, 'frame', f); };
 
 const W = (H) => H.K.smithy.work;
-// 1. the tongs on the tool table: X grabs them; the thumb lifts and they stay in the hand
-await act('tongs', 60, (H, i) => { H.turn(H.K.smithy.work.tongs.center, 0.2); H.tap(i, 28, 33, 'act', 1); });
+const marks = [];
+const mark = async (name) => { const st = await ev(() => { const K = window.__keatland, Wd = K.fun.physics.world, w = K.smithy.work; return { main: Wd.holding?.id ?? null, off: Wd.offhand?.id ?? null, clamp: w.clamp?.wp.kind ?? null, on: w.onSurface, strikes: w.strikes.count, yaw: +K.player.yaw.toFixed(2), act: K.action, temp: Math.round(w.clamp?.wp.maxTemp ?? 0) }; }); marks.push({ name, frame: f, t: +(f / 30).toFixed(2), ...st }); };
+// look at a local point, eased
+const lookL = (x, y, z, k = 0.15) => `H.turn(H.L(${x}, ${y}, ${z}), ${k});`;
+// 1. the tongs on the tool table: X grabs them; the thumb lifts and they stay in the hand (toggle)
+await act('tongs', 55, (H, i) => { H.turn(H.K.smithy.work.tongs.center, 0.2); H.tap(i, 26, 31, 'act', 1); });
+await mark('tongs grabbed');
 // 2. the bar: the throw button closes the tongs on it, and they go to the left hand
-await act('clamp', 50, (H, i) => { const b = H.K.smithy.work.pieces.find((p) => p.kind === 'bar'); if (!H.K.smithy.work.clamp) H.turn(b.body.center, 0.2); else H.turn(H.L(-3.9, 1.1, -3.4), 0.03); H.tap(i, 18, 23, 'throw', 2); });
-// 3. over to the fire (around the anvil and the quench)
-await act('walk', 75, (H, i) => { const wp = i < 30 ? [-1.25, -0.15] : i < 52 ? [-3.7, -0.2] : [-4.5, -2.3]; H.walk(wp[0], wp[1], 0.12); H.turn(i < 52 ? H.L(wp[0] - 0.8, 1.2, wp[1] - 0.6) : H.L(-3.9, 0.8, -3.55), 0.12); });
-// 4. the steel in the coals; then the thumb on X at the blower's crank (the tongs stay in the left hand, the steel in the fire)
-await act('coals', 30, (H) => { H.walk(-4.5, -2.3, 0.2); H.turn(H.L(-3.9, 0.8, -3.55), 0.2); });
-await act('crank', 120, (H, i) => { const S = H.K.smithy, a = S.stations.aims.find((x) => x.id === 'crank'); H.turn(a.at.clone().add(S.site.position), 0.15); for (const t of [20, 38, 56, 74, 92]) H.tap(i, t, t + 5, 'act', 3); }, { 60: 'pump-blower-with-tongs' });
-await act('glow', 50, (H) => { H.turn(H.L(-3.9, 0.82, -3.5), 0.12); });
-// 5. back to the anvil, hot steel in the left hand
-await act('toAnvil', 70, (H, i) => { const wp = i < 22 ? [-3.7, -0.2] : i < 50 ? [-1.25, -0.15] : [-1.0, -0.75]; H.walk(wp[0], wp[1], 0.13); H.turn(i < 50 ? H.L(wp[0] + 0.8, 1.1, wp[1] - 0.4) : H.K.smithy.work.hammer.center, 0.12); });
-await act('step back', 20, (H) => { H.walk(-0.75, -0.4, 0.2); H.turn(H.K.smithy.work.hammer.center, 0.2); });
-// 6. X takes the hammer in the right hand: both hands full
-await act('hammer', 45, (H, i) => { H.turn(H.K.smithy.work.hammer.center, 0.2); H.tap(i, 22, 27, 'act', 4); });
-// 7. the anvil: the steel lies on the face; blows (the throw button) at the tip, then the middle
-await act('anvil', 30, (H) => { H.walk(-0.8, -0.45, 0.2); H.turn(H.L(-1.55, 0.8, -1.15), 0.15); });
-await act('strike', 160, (H, i) => { const w = H.K.smithy.work, b = w.clamp?.wp; if (b) { if (b.maxTemp < 850) b.temp.fill(Math.max(b.maxTemp, 850)); H.turn(H.top(b, i < 90 ? b.n - 2 : b.n >> 1), 0.25); } for (const t of [20, 40, 60, 80, 110, 130, 150]) H.tap(i, t, t + 4, 'throw', 5); }, { 63: 'strike-with-both-hands' });
-// 8. two swipes: all the way round with both hands full
+await act('clamp', 46, (H, i) => { const b = H.K.smithy.work.pieces.find((p) => p.kind === 'bar'); if (!H.K.smithy.work.clamp) H.turn(b.body.center, 0.2); H.tap(i, 16, 21, 'throw', 2); });
+await mark('clamped, tongs in off hand');
+// 3. look down: the tongs with the steel held low on the left
+await act('carry', 50, (H, i) => { H.walk(-1.0, -0.55, 0.1); const c = H.K.camera.position; H.K.look(H.K.player.yaw, H.K.player.pitch + (-0.75 - H.K.player.pitch) * 0.12); });
+await mark('tongs low-left');
+// 4. over to the fire (around the anvil and the quench), looking down so the tongs stay in view
+await act('walk', 70, (H, i) => { const wp = i < 28 ? [-1.25, -0.15] : i < 50 ? [-3.7, -0.2] : [-4.5, -2.3]; H.walk(wp[0], wp[1], 0.12); if (i < 50) { H.turn(H.L(wp[0] - 0.8, 0.6, wp[1] - 0.6), 0.1); } else H.turn(H.L(-3.9, 0.55, -3.55), 0.12); });
+// 5. the steel in the coals, tongs reaching in from the left
+await act('coals', 40, (H) => { H.walk(-4.5, -2.3, 0.2); H.turn(H.L(-3.9, 0.55, -3.55), 0.2); });
+await mark('steel in coals');
+// 6. stand where the blower and the fire are both in view, the tongs still reaching into the coals; X pumps
+await act('toPump', 30, (H) => { H.walk(-4.6, -2.0, 0.15); { const S = H.K.smithy, a = S.stations.aims.find((x) => x.id === 'crank'); H.turn(a.at.clone().add(S.site.position), 0.15); } });
+await act('crank', 110, (H, i) => { H.walk(-4.6, -2.0, 0.2); { const S = H.K.smithy, a = S.stations.aims.find((x) => x.id === 'crank'); H.turn(a.at.clone().add(S.site.position), 0.15); } for (const t of [14, 32, 50, 68, 86]) H.tap(i, t, t + 5, 'act', 3); }, { 55: 'pump-blower-with-tongs' });
+await mark('pumped');
+await act('glow', 36, (H) => { H.walk(-4.5, -2.3, 0.15); H.turn(H.L(-3.9, 0.55, -3.55), 0.12); }, { 30: 'steel-in-forge' });
+// 7. back to the anvil, hot steel in the left hand; look at the hammer lying on the table
+await act('toAnvil', 66, (H, i) => { const wp = i < 20 ? [-3.7, -0.2] : i < 46 ? [-1.25, -0.15] : [-1.0, -0.6]; H.walk(wp[0], wp[1], 0.13); H.turn(i < 46 ? H.L(wp[0] + 0.8, 0.7, wp[1] - 0.4) : H.K.smithy.work.hammer.center, 0.12); });
+await act('hammer on table', 24, (H) => { H.walk(-1.0, -0.6, 0.2); H.turn(H.K.smithy.work.hammer.center, 0.2); }, { 20: 'hammer-on-table' });
+// 8. X takes the hammer in the right hand: both hands full
+await act('hammer', 50, (H, i) => { if (!H.K.fun.physics.world.holding) H.turn(H.K.smithy.work.hammer.center, 0.2); H.tap(i, 8, 13, 'act', 4); }, { 40: 'hammer-in-hand' });
+await mark('hammer picked up');
+// 9. the anvil: the steel lies on the face; blows (the throw button) at the tip, the view coming back to the same spot between blows
+await act('anvil', 36, (H) => { H.walk(-0.9, -0.35, 0.2); H.turn(H.L(-1.55, 0.8, -1.15), 0.15); }, { 32: 'steel-before-strikes' });
+await mark('before strikes');
+await act('strike', 170, (H, i) => {
+  const w = H.K.smithy.work, b = w.clamp?.wp; if (b && b.maxTemp < 1000) b.temp.fill(1100);
+  const blows = [16, 36, 56, 76, 96, 116, 136];
+  const aiming = blows.some((t) => i >= t - 8 && i <= t + 5);
+  if (b && aiming) H.turn(H.top(b, b.n - 2), 0.3); else H.turn(H.L(-1.55, 0.8, -1.15), 0.2);
+  for (const t of blows) H.tap(i, t, t + 4, 'throw', 5);
+}, { 150: 'strike-with-both-hands' });
+await mark('after strikes');
+// 10. two swipes: all the way round with both hands full
 await act('spin', 110, (H, i) => { H.swipe(i, 5, 45, 0.95, 0.4, 0.4, 6); H.swipe(i, 55, 95, 0.95, 0.4, 0.45, 7); }, { 30: 'spin-holding-both' });
-await act('end', 25, (H) => { H.turn(H.L(-1.55, 0.8, -1.15), 0.08); });
-const fin = await ev(() => { const K = window.__keatland, Wd = K.fun.physics.world; return { main: Wd.holding?.id, off: Wd.offhand?.id, strikes: K.smithy.work.strikes.count, yaw: K.player.yaw }; });
+await mark('after spin');
+await act('end', 30, (H) => { H.turn(H.L(-1.55, 0.8, -1.15), 0.08); });
+const fin = await ev(() => { const K = window.__keatland, Wd = K.fun.physics.world, b = K.smithy.work.clamp?.wp; return { main: Wd.holding?.id, off: Wd.offhand?.id, strikes: K.smithy.work.strikes.count, yaw: K.player.yaw, w: b ? Array.from(b.w).map((v) => +v.toFixed(4)) : null }; });
+console.log('marks', JSON.stringify(marks));
 console.log('frames', f, JSON.stringify(fin), 'errors', errors.slice(0, 5));
 await browser.close();
