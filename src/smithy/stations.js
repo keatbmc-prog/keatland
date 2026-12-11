@@ -78,10 +78,12 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
   { const lb = new Bin(); lb.add(cyl(0.004, 0.004, 0.88, 0, -0.44, 0, 4), C(0x1a1a1a)); lb.add(cyl(0.025, 0.16, 0.1, 0, -0.92, 0, mob ? 10 : 16, 0, 0, 0, true), C(0x5a6a5a));
     out.bulb = lb.mesh(M.tin, 'smithy:lamp'); out.bulb.position.set(SPOTS.bulb.x, 3.45, SPOTS.bulb.z); site.add(out.bulb);
     const glass = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.25, 0.8) })); glass.position.y = -0.96; out.bulb.add(glass);
-    out.bulbLight = new THREE.PointLight(0xffd6a6, 5.4, 11, 1.4); out.bulbLight.position.y = -1.0; out.bulb.add(out.bulbLight); out.bulbA = 0; out.bulbV = 0.05; }
+    out.bulbLight = new THREE.PointLight(0xffd6a6, 6.6, 12, 1.35); out.bulbLight.position.y = -1.0; out.bulb.add(out.bulbLight); out.bulbA = 0; out.bulbV = 0.05; }
   // ---- lights: the fire, and whichever steel is hottest
   out.forgeLight = new THREE.PointLight(0xff9450, 6, 11, 1.7); out.forgeLight.position.set(f.x, 1.15, f.z + 0.35); site.add(out.forgeLight);
   out.hotLight = new THREE.PointLight(0xff6a20, 0, 4, 2); site.add(out.hotLight);
+  // a soft warm fill along the bench and the grinder (the glow off the tin over them; always there, the work lights add to it)
+  out.fillLight = new THREE.PointLight(0xffc690, mob ? 2.6 : 2.3, 7.5, 1.2); out.fillLight.position.set(4.4, 2.3, -1.6); site.add(out.fillLight);
   // a clamp-on dome work lamp (a spun aluminium reflector on a spring clamp) on the purlin over the maker's wall: it lights the frames
   { const gl = SPOTS.gallery, bin = new Bin(); const lx = gl.x + 1.3, lz = (gl.z0 + gl.z1) / 2, ly = 2.5;
     const dome = new THREE.LatheGeometry([[0.012, 0.0], [0.03, -0.01], [0.075, -0.06], [0.105, -0.13], [0.112, -0.15], [0.108, -0.152]].map(([r, y]) => new THREE.Vector2(r, y)), mob ? 10 : 16);
@@ -110,7 +112,7 @@ export function buildStations({ site, quality, materials, fx, sounds, time }) {
     out.workFixtures = hb.mesh(M.iron, 'smithy:shop-lights'); site.add(out.workFixtures);
     out.tubeMat = new THREE.MeshBasicMaterial({ color: 0x4a4844, toneMapped: true }); out.tubes = tb.mesh(out.tubeMat, 'smithy:shop-light-tubes'); site.add(out.tubes);
     out.pullChains = cb.mesh(M.iron, 'smithy:pull-chains'); site.add(out.pullChains);
-    out.workLights = (mob ? [{ x: (FIX[0].x + FIX[1].x) / 2, z: (FIX[0].z + FIX[1].z) / 2, y: 2.45, i: 5.5, d: 9 }] : FIX.map((f) => ({ x: f.x, z: f.z + 0.1, y: f.y - 0.15, i: 3.6, d: 7 })))
+    out.workLights = (mob ? [{ x: (FIX[0].x + FIX[1].x) / 2, z: (FIX[0].z + FIX[1].z) / 2, y: 2.45, i: 9, d: 10 }] : FIX.map((f) => ({ x: f.x, z: f.z + 0.1, y: f.y - 0.15, i: 6.5, d: 8.5 })))
       .map((s) => { const l = new THREE.PointLight(0xffe6c4, 0, s.d, 1.3); l.position.set(s.x, s.y, s.z); l.userData.full = s.i; site.add(l); return l; });
     out.lightsOn = false; out.lightsT = 99; out.chainTug = 0;
     const OFF = new THREE.Color(0x4a4844), ON = new THREE.Color(1.75, 1.62, 1.38);

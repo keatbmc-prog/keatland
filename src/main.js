@@ -226,7 +226,7 @@ async function boot() {
     moon.intensity = h ? 0.55 : jg ? 1.25 : 0; rimLight.intensity = h ? 0.35 : jg ? 0.0 : 0.05; hemi.intensity = h ? 0.3 : jg ? 0.22 : 0.16;
     hemi.color.set(jg ? 0x4a7a4a : 0x3a4a5e); hemi.groundColor.set(jg ? 0x0a1206 : 0x1c0c12);
     if (cm) { moon.intensity = 0.5; moon.color.set(0xe8eef0); rimLight.intensity = 0; hemi.intensity = 1.15; hemi.color.set(0xc8d2d4); hemi.groundColor.set(0x3a4a2c); }
-    if (sm) { moon.intensity = 0.34; moon.color.set(0xa898d8); rimLight.intensity = 0.08; hemi.intensity = 0.8; hemi.color.set(0x968aa8); hemi.groundColor.set(0x3a2a1c); } // dusk in the post oaks (a warmer bounce off the dirt, so the benches read)
+    if (sm) { moon.intensity = 0.34; moon.color.set(0xa898d8); rimLight.intensity = 0.08; hemi.intensity = 0.98; hemi.color.set(0x9c8ea6); hemi.groundColor.set(0x4a3422); } // dusk in the post oaks (a warmer bounce off the dirt, so the benches read)
     if (h) applyHubAir(true);
     if (!jg) FOLIAGE.uRustle.value.forEach((v) => (v.w = 0));
     // deactivate first, then activate (each realm saves and restores the shared renderer settings)
