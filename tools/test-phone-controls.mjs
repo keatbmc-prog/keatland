@@ -45,14 +45,16 @@ const B = { act: await btn('act'), jump: await btn('jump'), crouch: await btn('c
   const t = await ev(() => { const U = window.__keatland.touchUI.el, cr = U.querySelector('.t-cross').getBoundingClientRect(), st = U.querySelector('.t-stick').getBoundingClientRect(); return { cross: [cr.left + cr.width / 2, cr.top + cr.height / 2], stick: [st.left + st.width / 2, st.top + st.height / 2], text: [...U.querySelectorAll('.t-btn span')].filter((e) => getComputedStyle(e).opacity !== '0' || e.getBoundingClientRect().width > 2).map((e) => e.textContent).join('') }; });
   ok('layout_crosshairCentred_stickBottomLeft_noText', Math.abs(t.cross[0] - vp.w / 2) < 2 && Math.abs(t.cross[1] - vp.h / 2) < 2 && t.stick[0] < vp.w * 0.3 && t.stick[1] > vp.h * 0.75 && t.text === '', t); }
 
-// ---- X on a prop grabs at once; the same thumb slides to look; lifting drops it where it is
+// ---- X on a prop grabs at once; the same thumb slides to look; lifting keeps it (a toggle: the next tap on X puts it down)
 { await aim(); const a = await S();
   await down(1, B.act); await run(0.1); const g = await S();
   await moveTo(1, { x: B.act.x - 70, y: B.act.y - 25 }); await run(0.4); const l = await S();
   await up(1, { x: B.act.x - 70, y: B.act.y - 25 }); await run(0.15); const d = await S();
   ok('X_grabsOnPress_noWait', g.held === 'crate-a' && g.grip === 1, g);
   ok('X_slideSameThumbLooks_stillHolding', l.held === 'crate-a' && Math.abs(l.yaw - g.yaw) > 0.1, { dyaw: l.yaw - g.yaw, held: l.held });
-  ok('X_liftDropsInPlace_notThrown', !d.held && d.grip === 0 && d.cv < 3, { held: d.held, speed: d.cv, from: l.crate, to: d.crate }); }
+  ok('X_liftKeeps_toggle', d.held === 'crate-a' && d.grip === 1, { held: d.held, speed: d.cv, from: l.crate, to: d.crate });
+  await page.waitForTimeout(300); await down(1, B.act); await up(1, B.act); await run(0.15); const p = await S();
+  ok('X_nextTapPutsItDownInPlace_notThrown', !p.held && p.grip === 0 && p.cv < 3, { held: p.held, speed: p.cv }); }
 
 // ---- X with nothing to grab still pokes; a drag starting on X is a look
 { await aim(); await ev(() => { const K = window.__keatland; K.look(K.player.yaw + 2.2, 0); K.advance(1 / 30, 1 / 30); }); const a = await S();
@@ -69,10 +71,10 @@ const B = { act: await btn('act'), jump: await btn('jump'), crouch: await btn('c
   ok('throw_buttonShownWhileHolding', g.held === 'crate-a' && g.throwShown === 'visible', g);
   await ev(() => { const K = window.__keatland; K.look(K.player.yaw + Math.PI, 0.0); }); await run(0.4); /* turn to open cave: the crate sits in a nook facing a wall */
   const camDir = await ev(() => { const K = window.__keatland; return K.camera.getWorldDirection(new (K.camera.position.constructor)()).toArray(); });
-  const c0 = (await S()).crate; await down(3, B.throw, [{ id: 1, ...B.act }]); await run(0.5); const th = await S();
+  const c0 = (await S()).crate; await down(3, B.throw, [{ id: 1, ...B.act }]); await up(3, B.throw, [{ id: 1, ...B.act }]); /* (throw goes on the lift: a thumb that slides off it looks instead) */ await run(0.5); const th = await S();
   const fwd = [th.crate[0] - c0[0], th.crate[1] - c0[1], th.crate[2] - c0[2]]; const along = fwd[0] * camDir[0] + fwd[2] * camDir[2], len = Math.hypot(fwd[0], fwd[2]);
   ok('throw_tapTossesTowardCentre', !th.held && th.throwShown === 'hidden' && along > 3 && along / len > 0.9, { held: th.held, along, dir: along / len, moved: fwd });
-  await up(3, B.throw, [{ id: 1, ...B.act }]); await up(1, B.act); await run(0.1); }
+  await up(1, B.act); await run(0.1); }
 
 // ---- jump: a hop of about half a person; real touches
 { await aim(); await run(0.4); const y0 = (await S()).y; let top = 0;
@@ -100,17 +102,18 @@ const B = { act: await btn('act'), jump: await btn('jump'), crouch: await btn('c
   await down(6, { x: 250, y: 300 }); await moveTo(6, { x: 150, y: 300 }); await up(6, { x: 150, y: 300 }); await run(0.3); const h = await S();
   ok('look_swipeAnywhereOnRightHalf', Math.abs(h.yaw - f.yaw) > 0.15, h.yaw - f.yaw); }
 
-// ---- multi-touch: stick held, X grab, slide, lift; touchcancel drops; resize does not
+// ---- multi-touch: stick held, X grab, slide, lift (keeps: a toggle); touchcancel keeps; resize does not drop
 { await aim(); const joy = { x: 70, y: 520 };
   await down(8, joy); await moveTo(8, { x: 70, y: 490 }, []);
   await down(1, B.act, [{ id: 8, x: 70, y: 490 }]); await run(0.1); const g = await S();
   await send('touchmove', [{ id: 8, x: 75, y: 480 }, { id: 1, x: B.act.x - 30, y: B.act.y - 20 }], [{ id: 1, x: B.act.x - 30, y: B.act.y - 20 }]); await run(0.1);
   await ev(() => window.dispatchEvent(new Event('resize'))); const mid = await S();
   await send('touchend', [{ id: 8, x: 75, y: 480 }], [{ id: 1, x: B.act.x - 30, y: B.act.y - 20 }]); await run(0.2); const d = await S();
-  ok('multitouch_stickPlusXGrabSlideLift', g.held === 'crate-a' && mid.held === 'crate-a' && !d.held, { g: g.held, mid: mid.held, after: d.held });
+  ok('multitouch_stickPlusXGrabSlideLiftKeeps_toggle', g.held === 'crate-a' && mid.held === 'crate-a' && d.held === 'crate-a', { g: g.held, mid: mid.held, after: d.held });
   await send('touchend', [], [{ id: 8, x: 75, y: 480 }]);
   await aim(); await down(1, B.act); await run(0.1);
-  await send('touchcancel', [], [{ id: 1, ...B.act }]); await run(0.2); ok('touchcancel_dropsHeld', !(await S()).held); }
+  await send('touchcancel', [], [{ id: 1, ...B.act }]); await run(0.2); ok('touchcancel_keepsHeld_toggle', (await S()).held === 'crate-a');
+  await page.waitForTimeout(300); await down(1, B.act); await up(1, B.act); await run(0.15); ok('tapXAfterCancelPutsItDown', !(await S()).held); }
 
 ok('noPageErrors', errors.length === 0, errors);
 await browser.close();
