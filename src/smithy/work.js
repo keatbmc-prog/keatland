@@ -181,11 +181,11 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     const wp = clamp.wp, mid = wp.n >> 1, F = SPOTS.forge.bed;
     const dir = _ax;
     if (s.at === 'anvil') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
-    else if (s.stay) dir.copy(forgeDir); else forgeDir.copy(camera.getWorldDirection(dir).setY(0).normalize());
-    _qT.setFromEuler(_eu.set(s.at === 'forge' ? 0.26 : 0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT); // (over the fire the reins rise toward your hand, over the forge's rim)
+    else if (s.stay) dir.copy(forgeDir); else { camera.getWorldDirection(dir).setY(0).normalize(); dir.set(-dir.z, 0, dir.x); } // across the fire, so the bar and the tongs read from the side
+    _qT.setFromEuler(_eu.set(s.at === 'forge' ? -0.3 : 0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT); // (over the fire the reins rise toward your hand, over the forge's rim)
     const r = clamp.rollTo, half = Math.abs(Math.cos(r)) * wp.t[mid] / 2 + Math.abs(Math.sin(r)) * wp.w[mid] / 2;
     if (s.at === 'anvil') _M.set((onFace.x0 + onFace.x1) / 2, onFace.y + half + 0.003, (onFace.z0 + onFace.z1) / 2);
-    else { if (s.l !== lastForge) lastForge.copy(s.l); _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.055, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); } // down in the coals
+    else { if (s.l !== lastForge) lastForge.copy(s.l); _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.1, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); } // down in the coals
     _M.add(SM);
     // object position X: jaw = X + qT*jawLocal; bar = jaw - qB*grip; mid = X + qT*jawLocal + qB*(c[mid] - grip). The body centre = X + qT*offset
     const qB = _q.copy(_qT).multiply(clamp.grip === 0 ? relA : relB).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), clamp.roll));
