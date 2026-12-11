@@ -31,19 +31,24 @@ if (MODE === 'lights') {
   for (const on of [false, true]) await shot(on ? 'lights-on' : 'lights-off', ([v, on]) => { const H = window.__H, K = H.K; K.smithyGo(v.x, v.z, 0, 0); H.frame(2); K.smithy.stations.setWorkLights?.(on, true); H.frame(40); H.lookAt(H.L(v.lx, v.ly, v.lz)); H.frame(2); }, [go(1.6, 2.6, 0.6, 1.0, -2.2), on]);
 }
 if (MODE === 'flip') {
-  const setup = () => { const H = window.__H, K = H.K, w = K.smithy.work; K.smithyGo(-0.6, 0.2, 0, 0); H.frame(3); H.lookAt(H.L(-1.55, 0.8, -1.15)); H.frame(2);
-    const wp = w.pieces.find((p) => p.kind === 'flat'); wp.temp.fill(22); for (let i = 18; i <= 26; i++) { wp.eR[i] = 0.15; wp.polish[i] = 1; } for (let i = 0; i <= wp.n; i++) wp.bend[i] = 0.012; wp.rebuild(-1); wp.writeAttrs(true);
-    const Wd = K.fun.physics.world; Wd.grab(wp.body); K.fp.setHold({ grip: 1, spread: 0.3 }); H.frame(20); };
+  // a flat bar with one ground, polished bevel along one edge and a sweep, carried at eye level: turned over with R
+  const setup = () => { const H = window.__H, K = H.K, w = K.smithy.work; K.smithyGo(0.9, 0.6, 0, 0); H.frame(3); K.look(0.35, -0.12); H.frame(2);
+    const wp = w.pieces.find((p) => p.kind === 'flat'); wp.temp.fill(22); for (let i = 0; i <= wp.n; i++) { wp.eR[i] = i > 4 ? 0.12 : 1; wp.polish[i] = i > 4 ? 0.95 : 0.1; wp.bend[i] = 0.01; wp.temperC[i] = i > 20 ? 0.35 : 0; } wp.rebuild(-1); wp.writeAttrs(true);
+    const Wd = K.fun.physics.world; Wd.grab(wp.body); K.fp.setHold({ grip: 1, spread: 0.3 }); H.frame(25); };
   await shot('workpiece-flip-a', setup);
-  await shot('workpiece-flip-b', () => { const H = window.__H, K = H.K; K.fun.physics.turnHeld('flip'); H.frame(6); });
-  await shot('workpiece-flip-c', () => { const H = window.__H, K = H.K; H.frame(20); });
+  await shot('workpiece-flip-b', () => { const H = window.__H, K = H.K; K.fun.physics.turnHeld('flip'); H.frame(5); });
+  await shot('workpiece-flip-c', () => { const H = window.__H; H.frame(20); });
 }
 if (MODE === 'persist') {
-  await shot('persist-before-reload', () => { const H = window.__H, K = H.K, w = K.smithy.work; K.smithyGo(-0.4, 0.5, 0, 0); H.frame(3);
-    const wp = w.pieces.find((p) => p.kind === 'bar'); wp.temp.fill(1100); for (let i = 0; i < 14; i++) w.applyStrike({ kind: 'bar', wp, ring: wp.n - 2 - (i % 4), side: 0, mode: 'face', point: wp.ringWorld(wp.n - 2, new H.K.camera.position.constructor()) }, 1);
-    const b = wp.body; b.object.position.copy(H.L(-0.6, 0.78, -1.9)); b.object.rotation.set(0, 0.6, 0); b.syncFromObject(); b.vel.set(0, 0, 0); wp.temp.fill(700); wp.writeAttrs(true); H.frame(30); K.smithy.saveNow?.(); H.lookAt(H.L(-0.6, 0.74, -1.9)); H.frame(2); });
+  const view = () => { const H = window.__H, K = H.K; K.smithyGo(-0.15, -0.75, 0, 0); H.frame(3); H.lookAt(H.L(-0.6, 0.72, -1.9)); H.frame(2); };
+  await shot('persist-before-reload', (v) => { const H = window.__H, K = H.K, w = K.smithy.work; K.smithyGo(-0.4, 0.5, 0, 0); H.frame(3);
+    const wp = w.pieces.find((p) => p.kind === 'bar'); wp.temp.fill(1150); const V = K.camera.position.constructor;
+    for (let i = 0; i < 16; i++) w.applyStrike({ kind: 'bar', wp, ring: i < 10 ? wp.n - 1 - (i % 3) : 9 + (i % 4), side: 0, mode: 'face', point: wp.ringWorld(wp.n - 2, new V()) }, 1);
+    wp.temp.fill(22); for (let i = 0; i <= wp.n; i++) wp.polish[i] = i > 12 ? 0.9 : 0.1; wp.writeAttrs(true);
+    const b = wp.body; wp.mesh.rotation.set(0, 0.5, 0); b.object.position.copy(H.L(-0.6, 0.8, -1.9)); b.syncFromObject(); b.vel.set(0, 0, 0); K.fun.physics.world.wake(b); H.frame(30); K.smithy.saveNow(); });
+  await page.evaluate(view); await page.screenshot({ path: OUT + '/persist-before-reload.jpg', type: 'jpeg', quality: 90 });
   await page.reload(); await open(page);
-  await shot('persist-after-reload', () => { const H = window.__H, K = H.K; K.smithyGo(-0.4, 0.5, 0, 0); H.frame(30); H.lookAt(H.L(-0.6, 0.74, -1.9)); H.frame(2); });
+  await shot('persist-after-reload', view);
 }
 console.log('errors', errors.slice(0, 5));
 await browser.close();
