@@ -747,17 +747,24 @@ Jungle: `K.jungleIn()`, `K.jungleOut()`, `K.jungle`, `K.stalker`, `K.stalkerStat
 - Fonts: Permanent Marker, Special Elite (Apache 2.0), Rubik Wet Paint, Rye, Oswald, VT323, Caveat (OFL). See
   `public/fonts/FONTS-LICENSE.txt`. The four story fonts ship as Latin-subset .ttf.
 
-## Loose things in the cave (grab, carry, stack, stand on, knock over)
+## Movable scenery
 
-A few crates, a stone slab, a pebble, a clay jar, a plank and a standing stone lie about the landing and the
-hall (`src/fun/physics/cavernProps.js`). Look at one within reach: the hint / touch ring says **grab**; press E
-(click, ring tap) to pick it up, press again to let go. Let go mid-swing and it is thrown. Too heavy to lift (the
-standing stone): the press slaps it over. Walk into tall things to push them, run into them to knock them
-down, kick the pebble; stack crates and step up onto them. Nothing is remembered: a reload puts every prop back.
-Body tops reach the player through `collision.addDynamic` (standing on one reads as kind 'body' to the movement lane).
-The toy physics is `src/fun/physics/grabbable.js` (boxes, gravity, stacking, toppling, sleeping, an active-body
-cap); the API is documented in `/workspace/keatland-missions/grabbable-api.md`. Headless test:
-`node tools/test-grabbable.mjs`; in the page: `node tools/test-props.mjs [url] [shotDir]`.
+Hold E or the mouse button while aiming at an object in reach to grab it. On touch, tap the action
+ring. Press again to let go. Let go mid-swing to throw, or use the throw button on touch. Turn what
+you are carrying with R, the mouse wheel, or the touch turn button. Move through a portal or use the
+framed directory while carrying scenery to take it with you. When the action ring or hint shows a
+portal action, that action takes precedence over release.
+
+The cave props and selected scenery in the Motors lot, Reception, and the Encounters woods keep
+their position and orientation in this browser. A reload places anything you were still carrying in
+the realm where you last had it. Carrying, pushing, and hitting objects gradually build strength
+and make heavier scenery liftable. The Smithy's tools and steel stay with its workstations.
+
+Scenery uses the same bodies as the cavern props. To make an existing scene object movable, tag the
+mesh or group with `movableScenery` in its builder, give it a stable ID and mass, and set its optional
+lift threshold. Remove its static collider so the body supplies collision wherever it moves.
+Run `node tools/test-grabbable.mjs` for the physics checks and `node tools/test-prop-travel.mjs [url]`
+for desktop and emulated mobile portal and reload checks.
 
 ## Incidental oddities (`src/oddities/`)
 

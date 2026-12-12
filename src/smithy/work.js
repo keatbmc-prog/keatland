@@ -47,7 +47,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   // ---------------------------------------------------------------- the steel
   const settle = (b) => { world.settle(b); };
   let serial = 0; const now = () => Date.now() + (serial++) * 1e-3; // (a strict order, even within one millisecond)
-  const BODY = { mass: 0.5, metal: true, turn: true, place: true }; // steel turns over in the hand (R / the turn button) and is set down where you aim
+  const BODY = { realm: 'smithy', mass: 0.5, metal: true, turn: true, place: true }; // steel turns over in the hand (R / the turn button) and is set down where you aim
   const bodyFor = (wp) => { wp.mesh.updateMatrixWorld(true); const body = world.add(wp.mesh, { ...BODY, id: 'smithy:' + wp.kind + ':' + serial++ }); wp.body = body; wp.syncBody(); return body; };
   /** a piece that can go to make room: never one in a hand, the tongs or the smith's; plain stock before worked steel, then the least recently touched */
   const spare = (skip = null) => pieces.filter((p) => p !== skip && p.body && !p.body.held && !p.clamped && !p.demo).sort((a, b) => (+worked(a) - +worked(b)) || (a.touched || 0) - (b.touched || 0))[0] ?? null;
@@ -68,10 +68,10 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   // ---------------------------------------------------------------- the hammer and the tongs
   const hammer = new THREE.Mesh(hammerGeometry(), tm); hammer.name = 'smithy:hammer'; hammer.castShadow = true;
   hammer.position.copy(W(-0.75, 0.78, -1.98)); hammer.rotation.set(0, 0.5, Math.PI / 2); root.add(hammer); hammer.updateMatrixWorld(true);
-  const hb = world.add(hammer, { mass: 1.0, metal: true, place: true, id: 'smithy:hammer', hold: { dist: 0.5, drop: 0.2, side: quality.touch ? 0.2 : 0.24, q: toolPose(0.35, 0.55, -0.1), pitch: 0.3, passive: true } }); settle(hb);
+  const hb = world.add(hammer, { realm: 'smithy', mass: 1.0, metal: true, place: true, id: 'smithy:hammer', hold: { dist: 0.5, drop: 0.2, side: quality.touch ? 0.2 : 0.24, q: toolPose(0.35, 0.55, -0.1), pitch: 0.3, passive: true } }); settle(hb);
   const tongs = new THREE.Mesh(tongsGeometry(), tm); tongs.name = 'smithy:tongs'; tongs.castShadow = true;
   tongs.position.copy(W(-0.5, 0.76, -2.02)); tongs.rotation.set(0, -1.2, Math.PI / 2); root.add(tongs); tongs.updateMatrixWorld(true);
-  const tb = world.add(tongs, { mass: 0.8, metal: true, place: true, id: 'smithy:tongs', hold: { dist: 0.58, drop: 0.3, side: 0.16, q: toolPose(0.1, 0, 0), pitch: 0.9, passive: true },
+  const tb = world.add(tongs, { realm: 'smithy', mass: 0.8, metal: true, place: true, id: 'smithy:tongs', hold: { dist: 0.58, drop: 0.3, side: 0.16, q: toolPose(0.1, 0, 0), pitch: 0.9, passive: true },
     // in the other hand: low on the left, the jaws angled in so the steel crosses into view
     offHold: { dist: 0.5, drop: 0.3, side: quality.touch ? 0.17 : 0.22, q: toolPose(0.15, -0.32, 0), pitch: 0.6 }, offAim: (b, T, q) => offAim(b, T, q) }); settle(tb);
 

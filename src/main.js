@@ -196,6 +196,7 @@ async function boot() {
   const ensureEnc = () => {
     if (enc || !encManifest) return enc;
     enc = buildEncounters({ scene, quality, collision, audio: ctx.audio, renderer, post: ctx.post, lights: { moon, hemi, rimLight }, camera, manifest: encManifest, mats, notes });
+    fun?.physics.registerScenery(enc.root, 'encounters');
     enc.onExit = () => encOut(); enc.setActive(realm === 'encounters');
     return enc;
   };
@@ -306,6 +307,7 @@ async function boot() {
     works.setActive(false); works.root.visible = false;
     // the story realm's art direction (toon shading, rims, alive props, eyes, speaker critters)
     storyStyle = restyleStory({ scene, story, works, collision, quality, keep: lazy ? Object.values(mats).filter((m) => m?.isMaterial) : [] });
+    fun?.physics.registerScenery(story.root, 'story');
     registerSlot('character:keatenWorks', works.cast.keaten.fig.group, [works.cast.keaten.fig.body]);
     registerSlot('character:daleWorks', works.cast.dale.fig.group, [works.cast.dale.fig.body]);
     registerSlot('character:worker', works.cast.worker.fig.group, [works.cast.worker.fig.body]);
@@ -360,7 +362,7 @@ async function boot() {
     const p = player.position;
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
-    if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', touchStyle: 'poke', run: depart };
+    if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', travel: true, touchStyle: 'poke', run: depart };
     if (notes.has(JOURNAL) && !(realm === 'works' && works.director.gate === 'pull')) {
       const specimens = specimensHere();
       if (specimens.length) {
@@ -368,20 +370,20 @@ async function boot() {
         if (observation) return observation;
       }
     }
-    if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', touchStyle: 'slap', run: portalOut } : null; }
-    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
-    if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', touchStyle: 'slap', run: jungleOut } : null;
+    if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', travel: true, touchStyle: 'slap', run: portalOut } : null; }
+    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, travel: h === 'valet' || h === 'exit' || h === 'enter', touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
+    if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', travel: true, touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'encounters') return enc.action(player);
-    if (realm === 'works') { const h = works.hint(player); return h ? { label: h, touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
+    if (realm === 'works') { const h = works.hint(player); return h ? { label: h, travel: h === 'upstairs', touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
     if (realm === 'smithy') return smithy?.action(smithyOut) ?? null; // the crank, the grinder switch, the bell, the stock drum, the way back
     if (realm === 'cemetery') return null; // nothing to use up there (the hand still reaches: a slap, a poke)
-    if (gate.near(p, 2.4)) return { label: 'enter', touchStyle: 'slap', run: smithyIn }; // the heat portal, when it is open
+    if (gate.near(p, 2.4)) return { label: 'enter', travel: true, touchStyle: 'slap', run: smithyIn }; // the heat portal, when it is open
     if (gate.aimed(camera)) return { label: 'pull', touchStyle: 'slap', run: () => { if (gate.pull() && gate.state.phase === 'pulling') ensureSmithy(); } }; // the lever
     if (sword.near) return { label: 'pull', touchStyle: 'poke', run: () => sword.interact() };
-    if (entrance.near(p)) return { label: 'get in', touchStyle: 'slap', run: storyIn }; // the stolen car
-    if (cubeDist() < 6.5) return { label: 'enter', touchStyle: 'slap', run: portalIn }; // the photo cube
-    if (nearPortal(hubPortal, 5)) return { label: 'enter', touchStyle: 'slap', run: jungleIn }; // the leaf portal
-    if (nearPortal(hubLog, 3.2)) return { label: 'crawl in', touchStyle: 'slap', run: encIn }; // the mossy log
+    if (entrance.near(p)) return { label: 'get in', travel: true, touchStyle: 'slap', run: storyIn }; // the stolen car
+    if (cubeDist() < 6.5) return { label: 'enter', travel: true, touchStyle: 'slap', run: portalIn }; // the photo cube
+    if (nearPortal(hubPortal, 5)) return { label: 'enter', travel: true, touchStyle: 'slap', run: jungleIn }; // the leaf portal
+    if (nearPortal(hubLog, 3.2)) return { label: 'crawl in', travel: true, touchStyle: 'slap', run: encIn }; // the mossy log
     return null;
   };
   let lastAction = null, lastActionT = -9, actionsFired = 0;
@@ -453,8 +455,16 @@ async function boot() {
     THREE, scene, camera, renderer, quality, player, collision, fp, transitions, post, audio, diag,
     realm: () => realm, inCavern: () => realm === 'hub' && hubAir === 'cave', entered: () => entered,
     spots: SPOTS,
+    buildScenery: (origin) => ({ story: ensureStory, encounters: ensureEnc })[origin]?.(),
+    travelHeld: () => {
+      if (!currentAction()?.travel) return false;
+      player.onInteract();
+      return true;
+    },
   });
   player.onTeleport = () => fun.onTeleport();
+  fun.physics.registerScenery(story?.root, 'story');
+  fun.physics.registerScenery(enc?.root, 'encounters');
   // --- the Smithy (src/smithy/): built the first time the lever at the sword is pulled; in and out through the heat
   const ensureSmithy = () => {
     if (smithy) return smithy;
@@ -474,6 +484,7 @@ async function boot() {
   const touchUI = touchMode ? new TouchControls({
     player,
     onInteract: () => player.onInteract(),
+    canTravel: () => fun.physics.portable() && !!currentAction()?.travel,
     // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
     onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding, offHolding: () => !!fun.physics.holdingOff?.(),
     canGrab: () => !!fun.physics.canGrab?.() && !currentAction(), onThrow: () => (fun.physics.holdingTool?.() ? fun.physics.useHeld() : fun.physics.throwHeld?.()), // a tool in hand: the button swings it / closes the tongs

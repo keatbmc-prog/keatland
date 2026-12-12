@@ -5,6 +5,7 @@
 // in a mop-head wig. Walk up to the box and the plaque turns, the chair collapses, the trees say
 // "groooowth...", and the door you came in by is no longer there. The only way on is the
 // fluorescent corridor beyond the wrecked chair.
+import { movableScenery } from '../fun/physics/scenery.js';
 import * as THREE from 'three';
 import { S, SL, FLOOR } from './layout.js';
 import { V, std, box, cyl, tiledBox } from './kit.js';
@@ -184,7 +185,12 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), std({ color: 0xd9a47e })); head.position.set(fx - 0.08, FLOOR + 0.725, fz + 0.29); g.add(head);
     const lbl = signPlane(signTexture([SIGNS.pretzel], { w: 256, h: 64, bg: '#a3261c', fg: '#fff', font: 'Oswald', weight: '600', weather: 0.1, seed: 75 }), 0.1, 0.025); lbl.position.set(fx - 0.08, FLOOR + 0.6, fz + 0.282); g.add(lbl);
     obstacle(fx, fz, 0.4);
-    cyl(0.18, 0.18, 0.05, std({ color: 0x3a2a1a }), C.x - 1, FLOOR + 0.7, C.z - 0.9, { parent: g }); cyl(0.02, 0.02, 0.7, frame, C.x - 1, FLOOR + 0.35, C.z - 0.9, { parent: g, seg: 6 });
+    const stool = new THREE.Group();
+    stool.position.set(C.x - 1, FLOOR, C.z - 0.9);
+    g.add(stool);
+    cyl(0.18, 0.18, 0.05, std({ color: 0x3a2a1a }), 0, 0.7, 0, { parent: stool });
+    cyl(0.02, 0.02, 0.7, frame, 0, 0.35, 0, { parent: stool, seg: 6 });
+    movableScenery(stool, 'reception-stool', 1.2);
   }
   const bannerTex = signTexture(SIGNS.banner, { w: 2048, h: 320, bg: '#f2e6c8', fg: '#a3261c', font: 'Rye', sizes: [1.15, 0.7, 0.7], weather: 0.5, seed: 76, border: 10 });
   const banner = signPlane(bannerTex, 6.6, 1.03, { side: THREE.DoubleSide }); banner.position.set(C.x, FLOOR + 2.45, C.z - 0.9); g.add(banner);
@@ -244,20 +250,36 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   poster(SIGNS.map, cb + 1.1, FLOOR + 1.55, rz0 + 0.16, 0, 0.85, 1.15, { bg: '#e8eef0', fg: '#1d2a44', font: 'Oswald', weight: '500', sizes: [0.9, 0.6, 0.7, 0.7, 0.7, 0.7, 1.15, 0.5], border: 14, borderColor: '#a3261c' });
   // waiting chairs + a table of Keatland Motors brochures facing the window
   { const seatM = std({ color: 0x5a3a2a, roughness: 0.7 });
-    for (let i = 0; i < 3; i++) { const x = -10.5 + i * 0.7, z = -16.2; box(0.6, 0.06, 0.55, seatM, x, FLOOR + 0.45, z, { parent: g }); box(0.6, 0.5, 0.06, seatM, x, FLOOR + 0.72, z - 0.25, { parent: g }); for (const s of [-1, 1]) box(0.04, 0.45, 0.5, frame, x + s * 0.28, FLOOR + 0.22, z, { parent: g }); }
-    obstacle(-9.8, -16.2, 1.0);
+    for (let i = 0; i < 3; i++) {
+      const seat = new THREE.Group();
+      seat.position.set(-10.5 + i * 0.7, FLOOR, -16.2);
+      g.add(seat);
+      box(0.6, 0.06, 0.55, seatM, 0, 0.45, 0, { parent: seat });
+      box(0.6, 0.5, 0.06, seatM, 0, 0.72, -0.25, { parent: seat });
+      for (const s of [-1, 1]) box(0.04, 0.45, 0.5, frame, s * 0.28, 0.22, 0, { parent: seat });
+      movableScenery(seat, 'reception-chair-' + i, 1.8, 3);
+    }
     box(0.8, 0.45, 0.5, woodLight, -7.6, FLOOR + 0.225, -16.0, { parent: g });
     const bro = signPlane(signTexture(['2026 KEATLAND MOTORS', 'PRE-OWNED · PRE-JACKED · POST-CATALYTIC'], { w: 512, h: 360, bg: '#a3261c', fg: '#f2e6c8', font: 'Oswald', weight: '600', sizes: [1, 0.45], weather: 0.3, seed: 91 }), 0.21, 0.15);
     for (let i = 0; i < 3; i++) { const b = bro.clone(); b.rotation.set(-Math.PI / 2, 0, (rng() - 0.5) * 0.6); b.position.set(-7.7 + i * 0.1, FLOOR + 0.452 + i * 0.002, -16 + (rng() - 0.5) * 0.1); g.add(b); }
     obstacle(-7.6, -16.0, 0.4);
     // a dead plant
-    cyl(0.18, 0.14, 0.4, std({ color: 0x8a4a2a }), 13.8, FLOOR + 0.2, -15.2, { parent: g }); for (let i = 0; i < 7; i++) { const st = cyl(0.006, 0.006, 0.7, std({ color: 0x6b5a3a }), 13.8 + (rng() - 0.5) * 0.15, FLOOR + 0.7, -15.2 + (rng() - 0.5) * 0.15, { parent: g, seg: 4 }); st.rotation.set((rng() - 0.5) * 0.8, 0, (rng() - 0.5) * 0.8); }
-    obstacle(13.8, -15.2, 0.3);
+    const plant = new THREE.Group();
+    plant.position.set(13.8, FLOOR, -15.2);
+    g.add(plant);
+    cyl(0.18, 0.14, 0.4, std({ color: 0x8a4a2a }), 0, 0.2, 0, { parent: plant });
+    for (let i = 0; i < 7; i++) {
+      const stem = cyl(0.006, 0.006, 0.7, std({ color: 0x6b5a3a }), (rng() - 0.5) * 0.15, 0.7, (rng() - 0.5) * 0.15, { parent: plant, seg: 4 });
+      stem.rotation.set((rng() - 0.5) * 0.8, 0, (rng() - 0.5) * 0.8);
+    }
+    movableScenery(plant, 'reception-plant', 1.4, 0, { standable: false });
   }
   // puddles (the roof leaks) and a mop bucket
   { const pm = new THREE.MeshStandardMaterial({ color: 0x9a8a70, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false, envMapIntensity: 1.5 });
     for (const [x, z, r] of [[-2.5, -19, 0.9], [9.5, -22.5, 0.6], [-11, -30, 1.1]]) { const p = new THREE.Mesh(new THREE.CircleGeometry(r, 24), pm); p.rotation.x = -Math.PI / 2; p.scale.set(1, 0.6 + rng() * 0.4, 1); p.position.set(x, FLOOR + 0.004, z); p.renderOrder = 2; g.add(p); }
-    cyl(0.17, 0.14, 0.32, std({ color: 0xd8a020, roughness: 0.5 }), 10.4, FLOOR + 0.16, -22.2, { parent: g }); obstacle(10.4, -22.2, 0.25); }
+    const bucket = cyl(0.17, 0.14, 0.32, std({ color: 0xd8a020, roughness: 0.5 }), 10.4, FLOOR + 0.16, -22.2, { parent: g });
+    movableScenery(bucket, 'reception-bucket', 0.7);
+  }
 
   // the queue: chrome stanchions and sagging belts from the door to the counter, a sign on a post
   { const post = std({ color: 0xc8c8c8, metalness: 0.9, roughness: 0.25 }), belt = std({ color: 0x8a2a20, roughness: 0.6 });

@@ -2,6 +2,7 @@
 // surreal and alive (rose veins in the bark, breathing moss, an amber-rose dusk). Everything repeated
 // is instanced or merged: terrain 1 draw, water 2, oaks 2, junipers 2, ground cover 2-3, stone 1,
 // deadwood 1, fence 1, fireflies 1, sky 1.
+import { movableScenery } from '../../fun/physics/scenery.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sweepGeometry, blobGeometry, ensureAttrs } from '../../geometry/sweep.js';
@@ -120,11 +121,25 @@ export function buildBiome({ root, quality, collision }) {
   const stoneAt = (x, z, s, sq = [1.3, 0.55, 1.1], seed = 0) => { const b = blobGeometry(s, { detail: mobile ? 2 : 3, noise: 0.32, ridge: 0.12, seed: seed + x * 0.37, squash: sq }); b.translate(x, hAt(x, z) + s * sq[1] * 0.45, z); return tint(canon(b), (v, c) => { const n = fbm3(v.x * 1.5, v.y * 1.5, v.z * 1.5, 2); c.setHex(0xc9bca0).lerp(new THREE.Color(0x7a8a5a), sstep(v.y - hAt(v.x, v.z), 0.1, 0.6) * 0.0 + 0.15 * Math.max(0, n)).lerp(new THREE.Color(0x6a5a50), 0.3 * Math.max(0, -n)); }); };
   F.ledges.forEach((l, i) => { stoneG.push(stoneAt(l.x, l.z, l.s, [1.6, 0.5, 1.2], i)); collision.addObstacle({ x: EN.x + l.x, z: EN.z + l.z, r: l.s * 1.3 }); });
   F.grotto.forEach((l, i) => { stoneG.push(stoneAt(l.x, l.z, l.s, [1.1, 0.8, 1.0], 30 + i)); collision.addObstacle({ x: EN.x + l.x, z: EN.z + l.z, r: l.s * 0.95 }); });
-  F.rocks.forEach((l, i) => stoneG.push(stoneAt(l.x, l.z, l.s, [1.25, 0.6, 1.05], 60 + i)));
   // the toad king's stone: a flat-topped boulder at the water's edge, rimmed with moss
   { const s = 0.75; const b = blobGeometry(s, { detail: 3, noise: 0.2, seed: 5, squash: [1.4, 0.62, 1.2] }); b.translate(KING.x, POND.level + 0.18, KING.z); stoneG.push(tint(canon(b), (v, c) => c.setHex(0xd2c4a6).lerp(new THREE.Color(0x6a7a3a), sstep(v.y, POND.level + 0.32, POND.level + 0.1) * 0.6))); out.kingTop = V(KING.x, POND.level + 0.18 + s * 0.62, KING.z); }
   const stoneMat = organicMaterial({ color: 0xffffff, color2: 0xb0a488, veinColor: 0xffb050, veinAmount: 0.12, veinScale: 1.4, breath: 0.006, roughness: 0.8, rim: 0.2, rimColor: 0x9a6a8a, normalMap: T.stoneNormal, normalScale: 1.6, colorScale: 0.4 });
   stoneMat.vertexColors = true;
+  // These three pond-edge rocks have the same home coordinates at every quality tier.
+  const movableShore = [0, 1, 3];
+  F.rocks.forEach((l, i) => {
+    const rock = stoneAt(l.x, l.z, l.s, [1.25, 0.6, 1.05], 60 + i);
+    const shoreIndex = i - (F.rocks.length - 6);
+    const liftIndex = movableShore.indexOf(shoreIndex);
+    if (liftIndex < 0) { stoneG.push(rock); return; }
+    const y = hAt(l.x, l.z);
+    rock.translate(-l.x, -y, -l.z);
+    const mesh = new THREE.Mesh(rock, stoneMat);
+    mesh.position.copy(W(l.x, y, l.z));
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
+    movableScenery(mesh, 'woods-rock-' + shoreIndex, 0.6 + liftIndex * 1.1, [0, 5, 12][liftIndex]);
+  });
   const stones = new THREE.Mesh(mergeGeometries(stoneG), stoneMat); stones.position.copy(EN); stones.castShadow = stones.receiveShadow = true; root.add(stones); out.meshes.stones = stones;
 
   // ------------------------------------------------------------------ deadwood: fallen logs, the snag in the pond, the stump, fence posts

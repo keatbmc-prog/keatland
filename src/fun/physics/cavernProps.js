@@ -47,6 +47,6 @@ export function buildCavernProps({ group, quality, groundAt }) {
   // a long plank
   put('plank', new THREE.Mesh(rough(new THREE.BoxGeometry(1.7, 0.07, 0.3, 3, 1, 1), 0.015, 5), wood), -3.2, 14.2, { mass: 1.2 }, { yaw: 1.2 });
   // a standing stone in the hall: too heavy to lift, not too heavy to knock over (and then to stand on)
-  put('menhir', new THREE.Mesh(rough(new THREE.BoxGeometry(0.55, 1.6, 0.45, 2, 4, 2), 0.07, 19), rock), 3.6, 11.8, { mass: 3, grab: false, tip: true }, { yaw: 0.5 });
+  put('menhir', new THREE.Mesh(rough(new THREE.BoxGeometry(0.55, 1.6, 0.45, 2, 4, 2), 0.07, 19), rock), 3.6, 11.8, { mass: 3, lift: 14, tip: true }, { yaw: 0.5 });
   return out;
 }

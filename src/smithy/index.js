@@ -79,7 +79,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   function action(onReturn) {
     if (physics.holdingTool?.()) return null;
     const o = camera.position; camera.getWorldDirection(_d);
-    if (Math.hypot(o.x - portalPos.x, o.z - portalPos.z) < 2.0) return { label: 'return', touchStyle: 'slap', run: onReturn };
+    if (Math.hypot(o.x - portalPos.x, o.z - portalPos.z) < 2.0) return { label: 'return', travel: true, touchStyle: 'slap', run: onReturn };
     let best = null, bd = 1e9;
     for (const a of stations.aims) {
       _v.copy(a.at).add(SM).sub(o); const t = _v.dot(_d), dist = _v.length(); if (dist > a.reach || t < 0.2) continue;
@@ -96,7 +96,6 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   function setActive(on) {
     state.active = on; root.visible = on;
     sounds.dusk(on); if (!on) { sounds.forge(forgeAt, 0); sounds.hiss(forgeAt, 0); sounds.grinder(forgeAt, false, 0); }
-    physics.allowRealm?.('smithy');
     if (!on) saveNow();
   }
   function update(dt, t) {

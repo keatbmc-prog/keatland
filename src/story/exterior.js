@@ -3,6 +3,7 @@
 // not to be a valet podium, rusted lamp posts, the Keatland Motors pylon, a road with power poles,
 // scrub, a stand of cottonwoods to the west (where the wind moves through the trees, and where the
 // voice comes from), and Moss, standing at the curb holding a catalytic converter.
+import { movableScenery } from '../fun/physics/scenery.js';
 import * as THREE from 'three';
 import { S, SL, FLOOR } from './layout.js';
 import { V, std, box, cyl, tiledBox, rustMat } from './kit.js';
@@ -267,8 +268,12 @@ export function buildExterior({ root, mats, quality, collision }) {
   // barrels and a dumpster by the side of the building
   {
     const bm = std({ color: 0x3f5f6a, roughness: 0.7, metalness: 0.4 }), rb = rustMat(0x7a4a2a);
-    [[17.5, -16, bm], [18.3, -17.2, rb], [17.4, -18.5, bm]].forEach(([x, z, m]) => { cyl(0.3, 0.3, 0.9, m, x, 0.45, z, { parent: root }); obstacle(x, z, 0.35); });
-    const dump = box(1.8, 1.3, 1.2, std({ color: 0x2f4a36, roughness: 0.7, metalness: 0.5 }), 18.2, 0.65, -24, { parent: root }); obstacle(18.2, -23.6, 0.9); obstacle(18.2, -24.4, 0.9);
+    [[17.5, -16, bm], [18.3, -17.2, rb], [17.4, -18.5, bm]].forEach(([x, z, m], i) => {
+      const barrel = cyl(0.3, 0.3, 0.9, m, x, 0.45, z, { parent: root });
+      movableScenery(barrel, 'motors-barrel-' + i, i === 1 ? 3.4 : 2.2, i === 1 ? 16 : 7);
+    });
+    const dump = box(1.8, 1.3, 1.2, std({ color: 0x2f4a36, roughness: 0.7, metalness: 0.5 }), 18.2, 0.65, -24, { parent: root });
+    movableScenery(dump, 'motors-dumpster', 9, 40);
   }
   // the mesas
   root.add(mesaRing(V(0, 0, 0)));

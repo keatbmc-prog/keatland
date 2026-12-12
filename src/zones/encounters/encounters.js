@@ -304,7 +304,7 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
   // what touching does here (main.js currentAction asks first)
   function action(player) {
     const p = player.position; const l = exitLog.local(p);
-    if (Math.abs(l.side) < 2.2 && l.along > -1 && l.along < 3.2) return { label: 'crawl back', touchStyle: 'slap', run: () => api.onExit?.() };
+    if (Math.abs(l.side) < 2.2 && l.along > -1 && l.along < 3.2) return { label: 'crawl back', travel: true, touchStyle: 'slap', run: () => api.onExit?.() };
     const lp = V().copy(p).sub(EN); const fw = camera.getWorldDirection(fwd).setY(0).normalize();
     const front = (q, slack = 0.35) => { tmp.set(q.x - lp.x, 0, q.z - lp.z); const d = tmp.length(); return d < 0.9 || tmp.dot(fw) / d > slack; };
     const pickup = (mesh, id, label) => {

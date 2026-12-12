@@ -27,6 +27,7 @@ export class Body {
       _box.setFromObject(object); this.half = _box.getSize(new THREE.Vector3()).multiplyScalar(0.5); this.offset = _box.getCenter(new THREE.Vector3());
       object.position.copy(p); object.quaternion.copy(q); par?.add(object);
     }
+    this.realm = this.homeRealm = opts.realm ?? 'hub';
     this.mass = opts.mass ?? 1; this.grab = opts.grab !== false; this.standable = opts.standable !== false;
     this.tip = opts.tip ?? 'auto';
     this.vel = new THREE.Vector3(); this.state = 'sleep'; this.still = 0; this.wokeAt = 0; this.grounded = true;
@@ -61,6 +62,7 @@ export class GrabbableWorld {
   constructor({ collision, player = null, camera = null, quality = {}, maxActive } = {}) {
     this.collision = collision; this.player = player; this.camera = camera;
     this.bodies = []; this.maxActive = maxActive ?? (quality.mobile ? 10 : 24); this.maxTotal = quality.mobile ? 32 : 64; this._n = 0; this.spawnParent = null;
+    this.realm = null; this.strength = 0;
     this.holding = null; this.listeners = {}; this.t = 0; this.enabled = true;
     // two hands: `holding` is the main (right) hand; `offhand` is the other (left) one, where a tool that is busy holding
     // something (the tongs with steel in their jaws) is kept while the main hand works. stow() / unstow() / releaseOff().
@@ -83,13 +85,15 @@ export class GrabbableWorld {
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
   off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
   emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
-  get active() { let n = 0; for (const b of this.bodies) if (b.state === 'awake' || b.state === 'tip') n++; return n; }
+  inRealm(b) { return this.realm === null || b.realm === this.realm; }
+  canLift(b) { return !!b?.grab && this.inRealm(b) && (b.opts.lift ?? 0) <= this.strength; }
+  get active() { let n = 0; for (const b of this.bodies) if (this.inRealm(b) && (b.state === 'awake' || b.state === 'tip')) n++; return n; }
 
   /** the body the ray (origin, unit dir) hits first within `reach`: { body, d } | null */
   pick(o, dir, reach = 2.4) {
     let best = null;
     for (const b of this.bodies) {
-      if (b.held) continue;
+      if (!this.inRealm(b) || b.held) continue;
       const c = b.center, e = b.ext; let t0 = 0, t1 = reach, hit = true;
       for (const k of AXES) {
         const lo = c[k] - e[k] - 0.04, hi = c[k] + e[k] + 0.04;
@@ -106,7 +110,7 @@ export class GrabbableWorld {
     const r = this.pick(o, dir, reach); if (r) return r;
     let best = null, bc = cosMin;
     for (const b of this.bodies) {
-      if (b.held || !b.grab) continue;
+      if (b.held || !this.canLift(b)) continue;
       _v.copy(b.center).sub(o); const d = _v.length(); if (d < 1e-4 || d - Math.max(b.ext.x, b.ext.y, b.ext.z) > reach) continue;
       const c = _v.dot(dir) / d; if (c > bc) { bc = c; best = { body: b, d }; }
     }
@@ -114,7 +118,7 @@ export class GrabbableWorld {
   }
   /** pick up `b` (it springs to a point in front of the camera until release()) */
   grab(b) {
-    if (!b || !b.grab || b.held) return false;
+    if (!this.canLift(b) || b.held) return false;
     if (this.holding) this.release();
     this.wakeAbove(b); b.tipS = null; b.state = 'held'; b.moved = true; this.holding = b;
     b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0; b.turns = [];
@@ -195,7 +199,7 @@ export class GrabbableWorld {
   surfaceY(x, z) {
     let best = null;
     for (const b of this.bodies) {
-      if (b.held || !b.standable || b === this._exclude || b.state === 'tip') continue;
+      if (!this.inRealm(b) || b.held || !b.standable || b === this._exclude || b.state === 'tip') continue;
       if (!b.covers(x, z, this._exclude ? -0.01 : 0.02)) continue;
       const y = b.top; if (best === null || y > best) best = y;
     }
@@ -204,11 +208,11 @@ export class GrabbableWorld {
   /** what you would stand on at (x, z) from height nearY: { y, body } (body null = the ground itself) */
   surfaceAt(x, z, nearY = Infinity, step = 0.7) {
     const y = this._groundAt(x, z, nearY, step); if (y === null) return null;
-    const body = this.bodies.find((b) => !b.held && b.standable && b.covers(x, z, 0.02) && Math.abs(b.top - y) < 1e-4) ?? null;
+    const body = this.bodies.find((b) => this.inRealm(b) && !b.held && b.standable && b.covers(x, z, 0.02) && Math.abs(b.top - y) < 1e-4) ?? null;
     return { y, body };
   }
   /** put every body back where the world started it (also forgets the session copy) */
-  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; } }
+  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
 
   // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
   /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
@@ -238,7 +242,7 @@ export class GrabbableWorld {
   get colliders() {
     const out = this._cols ||= []; let n = 0;
     for (const b of this.bodies) {
-      if (b.held || b.state === 'tip' || !b.standable) continue;
+      if (!this.inRealm(b) || b.held || b.state === 'tip' || !b.standable) continue;
       const o = out[n] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '' }; n++;
       o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name;
     }
@@ -250,12 +254,12 @@ export class GrabbableWorld {
   /** wake whatever rests on b (it is about to move) */
   wakeAbove(b, depth = 0) {
     if (depth > 6) return;
-    for (const o of this.bodies) if (o !== b && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
+    for (const o of this.bodies) if (o !== b && o.realm === b.realm && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
   }
   enforceCap(keep) {
     while (this.active >= this.maxActive) {
       let o = null;
-      for (const b of this.bodies) if (b !== keep && (b.state === 'awake' || b.state === 'tip') && (!o || b.wokeAt < o.wokeAt)) o = b;
+      for (const b of this.bodies) if (b !== keep && this.inRealm(b) && (b.state === 'awake' || b.state === 'tip') && (!o || b.wokeAt < o.wokeAt)) o = b;
       if (!o) break; this.settle(o);
     }
   }
@@ -344,17 +348,19 @@ export class GrabbableWorld {
     // turn with you
     if (P) { _q.setFromAxisAngle(_v2.set(0, 1, 0), P.yaw - b.holdYaw); b.object.quaternion.copy(b.holdQ).premultiply(_q); b.updateExt(); }
   }
-  stepHeld(b, dt) {
+  stepHeld(b, dt, snap = false) {
     this._stepTurns(b, dt); this.computeHold(b);
-    _v.copy(this.holdTarget).sub(b.center); const k = Math.min(1, dt * 16);
+    _v.copy(this.holdTarget).sub(b.center); const k = snap ? 1 : Math.min(1, dt * 16);
     const nx = b.center.x + _v.x * k, nz = b.center.z + _v.z * k; let ny = b.center.y + _v.y * k;
     // keep it out of the rock: the cave floor only exists where the walls are a body width away
     this._exclude = b;
     const gHere = this._groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6);
     this._exclude = null;
     if (gHere !== null) { b.center.x = nx; b.center.z = nz; ny = Math.max(ny, gHere + b.ext.y); }
+    else if (snap && this.player) { b.center.x = this.player.position.x; b.center.z = this.player.position.z; }
     b.center.y = ny;
-    if (dt > 0) b.vel.copy(b.center).sub(this._prevHold).divideScalar(dt).clampLength(0, MAX_V);
+    if (snap) b.vel.set(0, 0, 0);
+    else if (dt > 0) b.vel.copy(b.center).sub(this._prevHold).divideScalar(dt).clampLength(0, MAX_V);
     this._prevHold.copy(b.center); b.syncToObject();
   }
   /**
@@ -397,7 +403,11 @@ export class GrabbableWorld {
       // hanging off the thing under it: slide off the high side
       if (hit.centre === null || hit.centre < s - 0.08) { _v.set(c.x - hit.x, 0, c.z - hit.z); if (_v.lengthSq() > 1e-6) { _v.normalize(); v.x += _v.x * 6 * dt; v.z += _v.z * 6 * dt; } b.still = 0; }
     } else b.grounded = false;
-    if (c.y < Math.min(-90, b.home.p.y - 60)) { /* fell out of the world: back home (realms far below the cave count from their own height) */ b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); v.set(0, 0, 0); this.emit('lost', b); }
+    const recovery = b.recovery ?? b.home;
+    if (c.y < Math.min(-90, recovery.p.y - 60)) {
+      b.object.position.copy(recovery.p); b.object.quaternion.copy(recovery.q);
+      b.syncFromObject(); v.set(0, 0, 0); this.emit('lost', b);
+    }
     b.syncToObject();
     // sleep
     if (b.grounded && v.lengthSq() < SLEEP_V * SLEEP_V) { b.still += dt; if (b.still > SLEEP_T) { b.state = 'sleep'; v.set(0, 0, 0); this.emit('sleep', b); } } else b.still = 0;
@@ -406,7 +416,7 @@ export class GrabbableWorld {
   separate() {
     const B = this.bodies;
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
-      const a = B[i], b = B[j]; if (a.sleeping && b.sleeping) continue;
+      const a = B[i], b = B[j]; if (!this.inRealm(a) || !this.inRealm(b) || (a.sleeping && b.sleeping)) continue;
       if (a.state === 'tip' || b.state === 'tip') continue;
       if ((a.held && a.opts.hold?.passive) || (b.held && b.opts.hold?.passive)) continue; // a tool in the hand does not shove what it is about to work on
       const oy = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom); if (oy < 0.04) continue; // stacked or apart vertically
@@ -431,7 +441,7 @@ export class GrabbableWorld {
     const P = this.player; if (!P || !P.enabled) return;
     const p = P.position, sp = Math.hypot(P.vel.x, P.vel.z); if (sp < 0.4) return;
     for (const b of this.bodies) {
-      if (b.held || b.state === 'tip') continue;
+      if (!this.inRealm(b) || b.held || b.state === 'tip') continue;
       if (b.bottom > p.y + 1.6 || b.top < p.y + 0.05) continue;
       const qx = Math.max(-b.ext.x, Math.min(b.ext.x, p.x - b.center.x)) + b.center.x, qz = Math.max(-b.ext.z, Math.min(b.ext.z, p.z - b.center.z)) + b.center.z;
       const dx = qx - p.x, dz = qz - p.z, d = Math.hypot(dx, dz), reach = P.radius + 0.12;
@@ -440,9 +450,10 @@ export class GrabbableWorld {
       const small = b.top - p.y < 0.32;
       if (!small && b.top - p.y <= STEP && b.standable) continue; // you step onto it instead
       _v2.set(nx, 0, nz);
-      if (small) { if (this.t - (b.kickT ?? -9) > 0.3) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); b.vel.y += 1.2; } continue; } // a kick
+      if (small) { if (this.t - (b.kickT ?? -9) > 0.3) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); b.vel.y += 1.2; this.emit('effort', b, { amount: 0.15 }); } continue; } // a kick
       if (sp > 5) { if (this.t - (b.kickT ?? -9) > 0.4) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); } }
       else { this.wake(b); const push = into * Math.min(1, 1.4 / b.mass); b.vel.x = nx * push; b.vel.z = nz * push; this.wakeAbove(b); }
+      this.emit('effort', b, { amount: 0.45 * into * dt });
     }
   }
   /** the player's obstacles: bodies too tall to step onto, as circles (the player pushes them by walking) */
@@ -450,7 +461,7 @@ export class GrabbableWorld {
     const out = this._obs; out.length = 0; const P = this.player; if (!P || this._exclude) return out;
     const y = P.position.y;
     for (const b of this.bodies) {
-      if (b.held || b.state === 'tip') continue;
+      if (!this.inRealm(b) || b.held || b.state === 'tip') continue;
       if (b.bottom > y + 1.7 || (!b.standable && b.top < y + 0.32)) continue; // standable ones always: their top is a floor to the movement lane
       const o = out[out.length] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '', body: null }; o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.standR = b.standable ? Math.min(b.ext.x, b.ext.z) + 0.05 : 0; o.id = b.id ?? b.object.name; o.body = b;
     }
@@ -465,6 +476,7 @@ export class GrabbableWorld {
     this.playerContact(dt);
     let any = !!this.holding || !!this.offhand;
     for (const b of this.bodies) {
+      if (!this.inRealm(b)) continue;
       if (b.state === 'tip') { this.stepTip(b, dt); any = true; }
       else if (b.state === 'awake') { this.stepBody(b, dt); any = true; }
     }

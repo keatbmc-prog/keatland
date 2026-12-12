@@ -38,10 +38,11 @@ const ICON = {
 };
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onTurn = null, canTurn = null }) {
+  constructor({ player, onInteract, onTap, canTravel = null, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onTurn = null, canTurn = null }) {
     this.offHolding = offHolding; // offHolding() is true while the other hand holds something (the tongs)
     this.onTurn = onTurn; this.canTurn = canTurn; // canTurn() is true while what you carry can be turned (the turn button shows)
     this.onHold = onHold; this.onRelease = onRelease; this.holding = holding; this.canGrab = canGrab; this.onThrow = onThrow; // holding() is true while a prop is in the hand
+    this.canTravel = canTravel;
     this.player = player; this.onInteract = onInteract; this.onTap = onTap;
     this.move = null; this.look = null; this.press = null; this.taps = new Map(); this.enabled = false;
     this.label = ''; this.labelT = 0; this.lastFire = 0;
@@ -186,6 +187,7 @@ export class TouchControls {
   fire() {
     const now = performance.now(); if (now - this.lastFire < 250) return; // one action per tap
     this.lastFire = now;
+    if (this.canTravel?.()) { this.onInteract?.(); return; }
     if (this.holding?.() || this.label === 'release') { this.onRelease?.(); return; } // a tap on X while carrying drops, even if the original press was lost
     this.onInteract?.();
   }
