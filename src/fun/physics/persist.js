@@ -11,7 +11,7 @@ const rotation = (values) => new Quaternion().fromArray(values).normalize();
 const pose = (p, q) => ({ p: p.toArray(), q: q.toArray() });
 
 export function createPropPersistence(world, realms) {
-  const props = new Map(), origins = new Map();
+  const props = new Map(), origins = new Map(), packedOrigins = new Set();
   let gained = 0, pending = false, elapsed = 0;
   const readStrength = () => {
     const amount = Number(localStorage.getItem(STRENGTH));
@@ -24,44 +24,59 @@ export function createPropPersistence(world, realms) {
       if (!key?.startsWith(PROPS)) continue;
       let record;
       try { record = JSON.parse(localStorage.getItem(key)); } catch { continue; }
-      if (!realms.has(record?.realm) || !realms.has(record.home) || record.home === record.realm || !validPose(record)) continue;
+      if (!realms.has(record?.realm) || !realms.has(record.home) || !validPose(record)) continue;
+      if (record.packed === true) { packedOrigins.add(record.home); continue; }
+      if (record.home === record.realm) continue;
       if (!origins.has(record.realm)) origins.set(record.realm, new Set());
       origins.get(record.realm).add(record.home);
     }
   } catch { /* Storage can be disabled. */ }
 
-  function encode(b) {
+  function encode(b, changes) {
     return JSON.stringify({
       home: b.homeRealm, realm: b.realm, ...pose(b.object.position, b.object.quaternion),
-      falling: !b.sleeping,
+      falling: !b.sleeping, packed: b.packed || undefined,
       recovery: b.recovery ? pose(b.recovery.p, b.recovery.q) : undefined,
+      ...changes,
     });
   }
 
   function restore(b) {
+    let raw = null;
     try {
-      const record = JSON.parse(localStorage.getItem(propKey(b.id)));
+      raw = localStorage.getItem(propKey(b.id));
+      const record = JSON.parse(raw);
       if (realms.has(record?.realm) && validPose(record)) {
         b.realm = record.realm;
         b.object.position.copy(vector(record.p));
         b.object.quaternion.copy(rotation(record.q));
         b.syncFromObject();
-        if (record.falling) b.state = 'awake';
+        b.packed = record.packed === true;
+        if (!b.packed && record.falling) b.state = 'awake';
         if (validPose(record.recovery)) b.recovery = { p: vector(record.recovery.p), q: rotation(record.recovery.q) };
       }
     } catch { /* Keep the scene's original pose if storage is unavailable. */ }
-    props.set(b, encode(b));
+    props.set(b, { raw, baseline: encode(b) });
+  }
+
+  function checkpoint(b, changes) {
+    const previous = props.get(b);
+    if (!previous) return false;
+    const key = propKey(b.id), next = encode(b, changes);
+    try {
+      // A stale tab must leave newer ownership and placement records alone.
+      if (localStorage.getItem(key) !== previous.raw) return false;
+      localStorage.setItem(key, next);
+      props.set(b, { raw: next, baseline: next });
+      return true;
+    } catch { return false; }
   }
 
   function save() {
     try {
       // Commit a prop's realm and pose together. Avoid rewriting untouched props from other tabs.
       for (const [b, previous] of props) {
-        if (b.removed) continue;
-        const next = encode(b);
-        if (next === previous) continue;
-        localStorage.setItem(propKey(b.id), next);
-        props.set(b, next);
+        if (!b.removed && encode(b) !== previous.baseline) checkpoint(b);
       }
       if (gained > 0) {
         const strength = readStrength() + gained;
@@ -91,10 +106,9 @@ export function createPropPersistence(world, realms) {
   }
   world.on('reset', (b) => {
     if (!props.has(b)) return;
-    try { localStorage.removeItem(propKey(b.id)); } catch { /* Storage can be disabled. */ }
-    props.set(b, encode(b));
+    checkpoint(b);
   });
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  return { restore, save, effort, update, originsFor: (realm) => origins.get(realm) ?? [] };
+  return { restore, save, effort, update, checkpoint, packedOrigins, originsFor: (realm) => origins.get(realm) ?? [] };
 }

@@ -545,6 +545,9 @@ Small ones are scaled up so you can see them at arm's length.
 - **Backpack and observation journal** sit by the stump near the arrival log. Take the backpack,
   then take the journal. Tap Backpack or press **I** to see what you carry. **J** opens the journal
   directly. Both items and existing animal observations persist in the same browser.
+  Open the backpack while holding a movable prop to stow it. Select its picture with an empty
+  hand to take it out. The backpack checks the object's dimensions and the combined volume of
+  its contents. Packed props stay with you through portals and reloads.
 - **Departure trail** starts at the east edge of the meadow and loops around the end of the
   pasture fence. Look closely at fungi to observe them, then record them with their reference
   photos in the journal. With the journal in your backpack, fungi also become visible in the

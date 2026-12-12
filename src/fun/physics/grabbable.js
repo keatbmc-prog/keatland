@@ -85,8 +85,9 @@ export class GrabbableWorld {
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
   off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
   emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
-  inRealm(b) { return this.realm === null || b.realm === this.realm; }
-  canLift(b) { return !!b?.grab && this.inRealm(b) && (b.opts.lift ?? 0) <= this.strength; }
+  inRealm(b) { return !b.packed && (this.realm === null || b.realm === this.realm); }
+  hasStrength(b) { return !!b?.grab && (b.opts.lift ?? 0) <= this.strength; }
+  canLift(b) { return this.hasStrength(b) && this.inRealm(b); }
   get active() { let n = 0; for (const b of this.bodies) if (this.inRealm(b) && (b.state === 'awake' || b.state === 'tip')) n++; return n; }
 
   /** the body the ray (origin, unit dir) hits first within `reach`: { body, d } | null */
@@ -212,7 +213,7 @@ export class GrabbableWorld {
     return { y, body };
   }
   /** put every body back where the world started it (also forgets the session copy) */
-  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
+  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { if (b.packed) continue; b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
 
   // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
   /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
@@ -254,7 +255,7 @@ export class GrabbableWorld {
   /** wake whatever rests on b (it is about to move) */
   wakeAbove(b, depth = 0) {
     if (depth > 6) return;
-    for (const o of this.bodies) if (o !== b && o.realm === b.realm && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
+    for (const o of this.bodies) if (o !== b && !o.packed && o.realm === b.realm && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
   }
   enforceCap(keep) {
     while (this.active >= this.maxActive) {

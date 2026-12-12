@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
 import { createTools } from './tools.js';
+import { createBackpack } from './backpack.js';
 import { createPropPersistence } from './persist.js';
 
 const HOLD_MS = 220, REACH = 2.3;
@@ -117,8 +118,13 @@ export function initPhysics(ctx) {
   addEventListener('mouseup', (e) => { if (e.button === 0) release(e); }, true);
   addEventListener('blur', () => { S.down = false; S.held = false; }); // (what you hold stays held: a grab is a toggle)
 
+  const backpack = createBackpack({
+    world, persistence, player, canUse: live, buildScenery: ctx.buildScenery,
+    resetInput: () => { S.down = S.held = false; lastFeet.copy(player.position); },
+    setGrip: (held) => fp.setHold(held ? { grip: 1, spread: 0.3 } : null),
+  });
   return {
-    world, group, registerScenery, portable,
+    world, group, registerScenery, portable, backpack,
     // the diagnostics / other lanes' handle (interfaces.md section 3)
     ...Object.fromEntries(['registerBody', 'defineKind', 'spawn', 'impulse', 'counts', 'remove', 'on', 'surfaceAt', 'resetAll'].map((k) => [k, (...a) => world[k](...a)])),
     get colliders() { return world.colliders; },

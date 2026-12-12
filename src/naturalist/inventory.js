@@ -1,5 +1,6 @@
 import { BACKPACK, JOURNAL } from './fieldNotes.js';
 import './inventory.css';
+import { propName, propPreview } from './propPreview.js';
 
 const SECTIONS = { mushroom: 'Fungi', plant: 'Plants' };
 const ITEMS = {
@@ -14,8 +15,8 @@ function node(tag, text, className) {
 }
 
 export class Inventory {
-  constructor({ notes, canOpen, suspend, resume }) {
-    Object.assign(this, { notes, canOpen, suspend, resume });
+  constructor({ notes, backpack, canOpen, suspend, resume }) {
+    Object.assign(this, { notes, backpack, canOpen, suspend, resume });
     this.entries = [];
     this.tab = 'Animals';
     this.button = node('button', 'Backpack', 'field-pack');
@@ -63,7 +64,7 @@ export class Inventory {
     if (view === 'pack') {
       const held = Object.entries(ITEMS).filter(([id]) => this.notes.has(id));
       for (const [, item] of held) body.append(this.control(item.label, () => this.show(item.view), 'field-item'));
-      if (!held.length) body.append(node('p', 'The backpack is empty.'));
+      this.packObjects(body);
     } else if (view === 'journal') {
       this.pages(body);
     } else {
@@ -75,6 +76,56 @@ export class Inventory {
         this.show('journal');
       }));
     }
+  }
+
+  packObjects(body) {
+    const pack = this.backpack;
+    pack.load();
+    const stored = pack.items(), inHand = pack.held();
+    const usage = node('label', 'Space used', 'pack-capacity');
+    const meter = node('meter');
+    meter.max = pack.capacity;
+    meter.value = pack.used();
+    usage.append(meter);
+    body.append(usage);
+
+    const status = node('p', '', 'pack-status');
+    status.setAttribute('role', 'status');
+    if (inHand) {
+      const issue = pack.stowIssue();
+      const stow = this.control('Stow ' + propName(inHand).toLowerCase(), () => {
+        const error = pack.stow();
+        if (error) status.textContent = error;
+        else this.show('pack');
+      }, 'pack-stow');
+      stow.disabled = !!issue;
+      body.append(stow);
+      if (issue) status.textContent = issue;
+    }
+    if (stored.length && inHand && !status.textContent) status.textContent = 'Free your hand to take an object out.';
+    body.append(status);
+
+    if (!stored.length) {
+      if (!this.notes.has(JOURNAL)) body.append(node('p', 'The backpack is empty.'));
+      return;
+    }
+    const grid = node('div', null, 'pack-objects');
+    for (const b of stored) {
+      const name = propName(b);
+      const take = this.control('', () => {
+        const error = pack.take(b);
+        if (error) status.textContent = error;
+        else this.dialog.close();
+      }, 'pack-object');
+      take.setAttribute('aria-label', 'Take out ' + name.toLowerCase());
+      take.disabled = !!inHand;
+      const img = node('img');
+      img.alt = '';
+      img.src = propPreview(b);
+      take.append(img, node('span', name));
+      grid.append(take);
+    }
+    body.append(grid);
   }
 
   control(label, action, className) {

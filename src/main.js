@@ -506,7 +506,7 @@ async function boot() {
     return []; // (the smithy: nothing to note down, only things to make)
   };
   const inventory = new Inventory({
-    notes,
+    notes, backpack: fun.physics.backpack,
     canOpen: () => entered && player.enabled && !transitions.busy,
     suspend: () => {
       const relock = player.locked;
