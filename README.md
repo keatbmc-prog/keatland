@@ -758,6 +758,16 @@ you are carrying with R, the mouse wheel, or the touch turn button. Move through
 framed directory while carrying scenery to take it with you. When the action ring or hint shows a
 portal action, that action takes precedence over release.
 
+Walk into a reachable surface to pull yourself up. Jump and push forward for a higher ledge.
+Walking up to a pile leaves it in place. Sprint into a loose object to kick it. Aim at a surface
+while releasing a prop to set it down there, or use the throw input to send it flying.
+
+Hold **R** or hold the touch turn button to anchor the object in your hand or the one you are
+aiming at. Hold it again while aiming at an anchored object to release it. A quick press still
+turns the object in your hand. Anchored objects and dispensed stools save their poses in this
+browser, including when you leave a realm and return. Run `node tools/test-traversal.mjs` for
+the mantle, ladder, stacking, anchoring, and moving-support checks.
+
 The cave props and selected scenery in the Motors lot, Reception, and the Encounters woods keep
 their position and orientation in this browser. A reload places anything you were still carrying in
 the realm where you last had it. Carrying, pushing, and hitting objects gradually build strength

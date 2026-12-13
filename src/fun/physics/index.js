@@ -12,6 +12,7 @@
 //     phones: the turn button (under the throw button, only while you carry something turnable). A tool turns what it
 //     holds (the tongs roll the bar in their jaws). Bodies with opts.place are set down where you aim when you let go.
 import * as THREE from 'three';
+import { STOOL_KIND } from '../../oddities/dispenser.js';
 import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
 import { createTools } from './tools.js';
@@ -34,10 +35,37 @@ export function initPhysics(ctx) {
   const effects = contactEffects({ scene, world, camera, quality, audio, onDisturbance: ctx.onDisturbance });
   player.onGlance = (force) => world.emit('playerImpact', null, { force, point: camera.position });
   const persistence = createPropPersistence(world, realms);
+  // The dispenser's existing cap also bounds the number of saved instances.
+  const stoolCap = quality.mobile ? 5 : 8;
+  const { hx, hy, hz } = STOOL_KIND.shape;
+  const stoolIds = Array.from({ length: 8 }, (_, i) => 'stool:' + (i + 1));
+  const makeStoolBody = (position, impulse, id) => {
+    const mesh = STOOL_KIND.make(quality);
+    mesh.position.copy(position);
+    group.add(mesh);
+    const b = world.add(mesh, {
+      id, realm: 'hub', persist: true, mass: STOOL_KIND.mass, surface: 'wood',
+      size: [2 * hx, 2 * hy, 2 * hz], center: [0, hy, 0], turn: true, place: true, kind: STOOL_KIND.name,
+    });
+    persistence.restore(b);
+    if (impulse) { world.impulse(b, impulse); persistence.checkpoint(b); }
+    mesh.visible = world.inRealm(b);
+    return b;
+  };
+  for (const id of stoolIds) {
+    const position = persistence.spawned(id);
+    if (position) makeStoolBody(position, null, id);
+  }
+  const spawn = (kind, position, impulse, parent) => {
+    if (kind !== STOOL_KIND.name) return world.spawn(kind, position, impulse, parent);
+    const stools = world.bodies.filter(b => b.opts.kind === kind);
+    const id = stoolIds.find(id => !stools.some(b => b.id === id));
+    return stools.length < stoolCap && id ? makeStoolBody(position, impulse, id) : null;
+  };
   const registerProp = (mesh, opts, realm) => {
     if (mesh.userData.body) return;
     if (mesh.parent !== group) group.attach(mesh);
-    const b = world.add(mesh, { turn: true, ...opts, realm, persist: !opts.fixture });
+    const b = world.add(mesh, { turn: true, place: !opts.fixture, ...opts, realm, persist: !opts.fixture });
     if (b.opts.persist) persistence.restore(b);
     mesh.visible = world.inRealm(b);
   };
@@ -110,6 +138,15 @@ export function initPhysics(ctx) {
   /** turn what you carry (or what the tool you carry holds); mode 'flip' | 'yaw' | 'tilt' */
   const turnHeld = (mode = 'flip', amount) => { if (!live()) return false; if (world.holding && !tools.held()) return world.turnHeld(mode, amount); return tools.turn(mode, amount); };
   const canTurn = () => (world.holding && !tools.held() ? !world.holding.opts.hold?.q && !!world.holding.opts.turn : tools.canTurn());
+  const anchorTarget = () => world.holding ?? aim()?.body;
+  const canAnchor = () => canHandle() && world.canAnchor(anchorTarget());
+  const anchor = () => {
+    if (!canAnchor() || !world.toggleAnchor(anchorTarget())) return false;
+    doinking.cancel();
+    fp.setHold(null);
+    return true;
+  };
+  let turnStart = null;
   const claim = () => world.canLift(aim()?.body) && !world.holding; // a liftable prop under the crosshair claims the press
 
   function press(e) {
@@ -132,9 +169,21 @@ export function initPhysics(ctx) {
     else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
     else if (e.code === 'KeyG' && !e.repeat && beginThrow()) { e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(e.shiftKey ? 'thrust' : 'swing'); // (F, a click, or right click: use the tool you carry)
-    else if (e.code === 'KeyR' && !e.repeat && (world.holding || world.offhand) && live() && turnHeld('flip')) e.stopImmediatePropagation();
+    else if (e.code === 'KeyR' && !e.repeat && (canTurn() || canAnchor())) {
+      turnStart = performance.now();
+      e.stopImmediatePropagation();
+    }
   }, true);
   addEventListener('keyup', (e) => { if (e.code === 'KeyE') release(e);
+    if (e.code === 'KeyR' && turnStart !== null) {
+      const long = performance.now() - turnStart >= 450;
+      turnStart = null;
+      if (canHandle()) {
+        if (long && canAnchor()) anchor();
+        else turnHeld('flip');
+      }
+      e.stopImmediatePropagation();
+    }
     if (e.code === 'KeyG' && finishThrow()) e.stopImmediatePropagation(); }, true);
   addEventListener('mousedown', (e) => {
     if (!canHandle()) return;
@@ -151,7 +200,7 @@ export function initPhysics(ctx) {
   addEventListener('contextmenu', (e) => { if (player.locked) e.preventDefault(); });
   addEventListener('mouseup', (e) => { if (e.button === 0) release(e); }, true);
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) doinking.cancel(); });
-  addEventListener('blur', () => { S.down = false; S.held = false; doinking.cancel(); }); // (what you hold stays held: a grab is a toggle)
+  addEventListener('blur', () => { S.down = false; S.held = false; turnStart = null; doinking.cancel(); }); // (what you hold stays held: a grab is a toggle)
 
   const backpack = createBackpack({
     world, persistence, player, canUse: live, buildScenery: ctx.buildScenery,
@@ -159,9 +208,9 @@ export function initPhysics(ctx) {
     setGrip: (held) => fp.setHold(held ? { grip: 1, spread: 0.3 } : null),
   });
   return {
-    world, group, registerScenery, portable, backpack,
+    world, group, registerScenery, portable, backpack, spawn, canAnchor, anchor,
     // the diagnostics / other lanes' handle (interfaces.md section 3)
-    ...Object.fromEntries(['registerBody', 'defineKind', 'spawn', 'impulse', 'counts', 'remove', 'on', 'surfaceAt', 'resetAll'].map((k) => [k, (...a) => world[k](...a)])),
+    ...Object.fromEntries(['registerBody', 'defineKind', 'impulse', 'counts', 'remove', 'on', 'surfaceAt', 'resetAll'].map((k) => [k, (...a) => world[k](...a)])),
     get colliders() { return world.colliders; },
     pick: (o, d, reach) => world.pick(o, d, reach),
     pre(dt) {
@@ -194,6 +243,8 @@ export function initPhysics(ctx) {
       persistence.update(dt);
     },
     onRealm(r) {
+      persistence.save();
+      turnStart = null;
       doinking.cancel();
       if (!travelling()) dropAll();
       // A destination can be visited first after a reload, before the original scenery was built.
@@ -218,7 +269,7 @@ export function initPhysics(ctx) {
       if (b.opts.persist) persistence.save();
     },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
-    hint() { if (world.holding) return tools.held() ? '' : 'release'; return claim() ? 'hold' : world.offhand ? 'release' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
+    hint() { if (world.holding) return tools.held() ? '' : 'release'; return aim()?.body.anchored ? 'hold turn to unanchor' : claim() ? 'hold' : world.offhand ? 'release' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
     /** a poke / slap at a prop: it takes the hit (hook for fp.reach target.onHit); null if no prop in reach */
     reactionAt() {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;

@@ -40,7 +40,7 @@ export class Dale {
     const bt = signTexture(['DALE', 'BLDG C', 'ACCESS: ALL?'], { w: 256, h: 360, bg: '#f2efe6', fg: '#222', font: 'Oswald', weight: '600', weather: 0.4, seed: 301, border: 6 });
     this.badge = badge(bt); this.badge.position.set(0.1, 1.28, 0.13); this.group.add(this.badge);
     this.cig = cigarette(); this.fig.head.add(this.cig); this.cig.position.set(0.09, 0.07, 0.0); this.cig.rotation.y = Math.PI / 2;
-    this.obs = collision.addObstacle({ x: 0, z: 0, r: 0.38 });
+    this.obs = collision.addObstacle({ x: 0, z: 0, r: 0.38, navigationOnly: true });
     this.adj = {}; for (const k in NODES) this.adj[k] = []; for (const [a, b] of EDGES) { this.adj[a].push(b); this.adj[b].push(a); }
     this.onLine = null; // (text, localPos, mood) => void  (audio babble)
     this.reset();
@@ -96,13 +96,25 @@ export class Dale {
     return d;
   }
 
+  ridden() {
+    if ((this.rideCooldown ?? 0) > 0) return;
+    this.rideCooldown = 3;
+    this.fig.flinch();
+    if (this.mode === 'caught' || this.mode === 'chase') {
+      this.mode = 'wander';
+      this.cool = 12;
+      this.path = [];
+    }
+  }
+
   update(dt, t, playerLocal, camWorld, active) {
     const pl = playerLocal;
     this.fig.lookAt = null;
     if (!active) { this.fig.update(dt, camWorld); return; }
+    this.rideCooldown = Math.max(0, (this.rideCooldown ?? 0) - dt);
     this.lineT -= dt; this.cool -= dt;
     const dist = Math.hypot(pl.x - this.p.x, pl.z - this.p.z);
-    const sees = dist < 13 && this._los(this.p.x, this.p.z, pl.x, pl.z);
+    const sees = Math.abs(pl.y - this.p.y) < 1.6 && dist < 13 && this._los(this.p.x, this.p.z, pl.x, pl.z);
     if (this.mode !== 'chase' && this.mode !== 'caught' && sees && this.cool <= 0) {
       this.mode = 'chase'; this.chaseT = 0; this.say(DALE.notice, 'notice'); this.lineT = 3.5; this.path = [];
     }
@@ -115,7 +127,7 @@ export class Dale {
         if (!this.path.length && this.lastSeen) this._walkTo(pl.x, pl.z, 4.3, dt);
       }
       if (this.lineT <= 0) { this.say(DALE.chase, 'chase'); this.lineT = 3 + Math.random() * 2; }
-      if (dist < 1.45) { this.mode = 'caught'; this.timer = 4.5; this.say(DALE.caught, 'caught'); this.fig.pose = 'stand'; }
+      if (dist < 1.45 && Math.abs(pl.y - this.p.y) < 1.4) { this.mode = 'caught'; this.timer = 4.5; this.say(DALE.caught, 'caught'); this.fig.pose = 'stand'; }
       else if (this.chaseT > 26 || dist > 30) { this.mode = 'giveup'; this.timer = 3; this.say(DALE.giveUp, 'giveup'); this.fig.pose = 'stand'; }
     } else if (this.mode === 'caught' || this.mode === 'giveup') {
       this.fig.pose = 'stand'; this.fig.lookAt = camWorld;

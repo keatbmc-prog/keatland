@@ -39,8 +39,9 @@ const ICON = {
 };
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap, canTravel = null, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onThrowStart = null, onThrowCancel = null, onStrike = null, canStrike = null, onTurn = null, canTurn = null }) {
+  constructor({ player, onInteract, onTap, canTravel = null, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onThrowStart = null, onThrowCancel = null, onStrike = null, canStrike = null, onTurn = null, canTurn = null, onAnchor = null, canAnchor = null }) {
     this.offHolding = offHolding; // offHolding() is true while the other hand holds something (the tongs)
+    this.onAnchor = onAnchor; this.canAnchor = canAnchor;
     this.onTurn = onTurn; this.canTurn = canTurn; // canTurn() is true while what you carry can be turned (the turn button shows)
     this.onHold = onHold; this.onRelease = onRelease; this.holding = holding; this.canGrab = canGrab; this.onThrow = onThrow; // holding() is true while a prop is in the hand
     Object.assign(this, { onThrowStart, onThrowCancel, onStrike, canStrike });
@@ -91,7 +92,7 @@ export class TouchControls {
     for (const k in this.btn) {
       if (k === 'strike' && !this.canStrike?.()) continue;
       if (k === 'throw' && !this.holding?.()) continue; // hidden unless a prop is in the hand
-      if (k === 'turn' && !((this.holding?.() || this.offHolding?.()) && this.canTurn?.())) continue;
+      if (k === 'turn' && !(this.canTurn?.() || this.canAnchor?.())) continue;
       const r = this.btn[k].getBoundingClientRect(); if (!r.width) continue;
       const d = Math.hypot(t.clientX - (r.left + r.width / 2), t.clientY - (r.top + r.height / 2));
       if (d < Math.max(r.width, 56) / 2 + HIT_PAD && d < bd) { bd = d; best = k; }
@@ -195,7 +196,10 @@ export class TouchControls {
           else this.onThrowCancel?.();
         }
         else if (B.name === 'strike' && !cancel && this.enabled) this.onStrike?.(performance.now() - B.t0 >= 255 ? 'thrust' : 'swing'); // toss (or use the tool) on the lift
-        else if (B.name === 'turn' && !cancel && this.enabled) this.onTurn?.();   // turn it over on the lift
+        else if (B.name === 'turn' && !cancel && this.enabled) {
+          if (performance.now() - B.t0 >= 450 && this.canAnchor?.()) this.onAnchor?.();
+          else this.onTurn?.();
+        }
       } else if (this.move?.id === t.identifier) {
         this.move = null; this.player.touch.mv.set(0, 0); this.player.touch.run = false; this.base.classList.remove('on', 'run');
       } else if (this.look?.id === t.identifier) {
@@ -234,7 +238,12 @@ export class TouchControls {
     this.el.classList.toggle('ready', this.enabled);
     this.btn.crouch.classList.toggle('crouched', st === 1); this.btn.crouch.classList.toggle('prone', st === 2);
     this.btn.strike.classList.toggle('show', !!this.canStrike?.());
-    this.btn.throw.classList.toggle('show', hold); this.btn.turn.classList.toggle('show', (hold || !!this.offHolding?.()) && !!this.canTurn?.());
+    this.btn.throw.classList.toggle('show', hold); const anchor = !!this.canAnchor?.();
+    this.btn.turn.classList.toggle('show', !!this.canTurn?.() || anchor);
+    if (anchor !== this.anchorAvailable) {
+      this.anchorAvailable = anchor;
+      this.btn.turn.setAttribute('aria-label', anchor ? 'Turn. Hold to anchor or release.' : 'Turn');
+    }
     this.btn.jump.classList.toggle('on', true);
   }
 }

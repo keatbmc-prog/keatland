@@ -4,6 +4,7 @@
 // FUN:move: jump, crouch, crawl, mantle and squeeze are delegated to src/fun/move/controller.js
 // (`this.ctl`); `state`, `onStateChange(to, from)`, `onLand(impactSpeed)` and `onTeleport()` are the hooks.
 import * as THREE from 'three';
+import { STEP_OVER } from './collision.js';
 import { MoveController, MOVE, CAPSULE } from '../fun/move/controller.js';
 
 const FW = new THREE.Vector3(), RT = new THREE.Vector3(), WISH = new THREE.Vector3(), DIR = new THREE.Vector3();
@@ -18,6 +19,7 @@ export class Player {
     this.bob = 0; this.grounded = true; this.shake = 0; this.lookSmooth = new THREE.Vector2();
     this.onInteract = null;
     this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move + FUN:core hooks
+    this.support = null;
     this.ctl = new MoveController(this);
     addEventListener('keydown', (e) => {
       this.keys.add(e.code);
@@ -42,6 +44,7 @@ export class Player {
     const g = this.collision.groundAt(p.x, p.z, p.y + 2, 4);
     if (g !== null) this.position.y = g;
     this.yaw = yaw; this.pitch = pitch; this.recoil.set(0, 0, 0); this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
+    this.support = null;
     this.ctl.reset();
     this.applyCamera(0);
     this.onTeleport?.(); // FUN:core: once, after the pose is final
@@ -57,6 +60,7 @@ export class Player {
     this.yaw -= dx * 0.0022; this.pitch -= dy * 0.0022;
     this.pitch = THREE.MathUtils.clamp(this.pitch, -1.45, 1.45);
     const M = this.ctl;
+    this.followSupport();
     M.input(dt);
     if (M.mantle) { M.stepMantle(dt); this.applyCamera(dt); return; }
     // wish direction
@@ -90,14 +94,40 @@ export class Player {
       this.jolt(stopped.normalize(), force);
       this.onGlance?.(force);
     }
-    M.afterMove(dt, DIR, Math.hypot(wish.x, wish.z) * dt, Math.hypot(p.x - x0, p.z - z0));
+    M.afterMove(dt, DIR, Math.hypot(wish.x, wish.z) * dt, Math.max(0, (p.x - x0) * DIR.x + (p.z - z0) * DIR.z) / (DIR.length() || 1));
+    this.rememberSupport();
     this.applyCamera(dt);
+  }
+
+  rememberSupport() {
+    const p = this.position;
+    const s = this.grounded ? this.collision.getSurfaceUnder(p.x, p.z, p.y, 0.04, this.ctl.body()) : null;
+    const m = s?.mover;
+    this.support = m && Math.abs(s.y - p.y) < 0.05 ? { mover: m, x: m.x, z: m.z, y: m.top, yaw: m.yaw ?? 0 } : null;
+  }
+
+  followSupport() {
+    const s = this.support;
+    this.support = null;
+    if (!this.grounded || !s || !this.collision.hasMover(s.mover)) return;
+    const m = s.mover, p = this.position;
+    const turn = (m.yaw ?? 0) - s.yaw;
+    const sin = Math.sin(turn), cos = Math.cos(turn), dx = p.x - s.x, dz = p.z - s.z;
+    const x = m.x + dx * cos + dz * sin, z = m.z - dx * sin + dz * cos;
+    const y = p.y + m.top - s.y;
+    if (Math.hypot(x - p.x, y - p.y, z - p.z) > 1.25) return; // portal, reset, or a sudden dislodge
+    const ground = this.collision.getSurfaceUnder(x, z, y, 0.25, this.ctl.body());
+    if (ground.mover !== m) return;
+    const r = this.collision.resolve(x, z, this.radius, ground.y, CAPSULE.crawl.h);
+    if (Math.hypot(r.x - x, r.z - z) > 0.04 || this.collision.clearanceAbove(x, ground.y, z, CAPSULE.crawl.h) < CAPSULE.crawl.h) return;
+    p.set(x, ground.y, z);
+    m.onRide?.();
   }
 
   tryMove(nx, nz) {
     const p = this.position, body = this.ctl.body();
     const r = this.collision.resolve(nx, nz, this.radius, p.y, this.ctl.height);
-    const g = this.collision.groundAt(r.x, r.z, p.y, 0.8, body);
+    const g = this.collision.groundAt(r.x, r.z, p.y, 0.8, body, this.vy > 0 ? 0 : STEP_OVER);
     // also probe the body edge so we don't stand half over the void
     if (g === null) return false;
     // room for a crawl at least. (Standing on a bit of rubble under a low roof, the floor beside you can be the lower one: what counts
@@ -125,7 +155,7 @@ export class Player {
       this.vy -= MOVE.gravity * dt; this.grounded = false;
       return;
     }
-    const g = this.collision.groundAt(p.x, p.z, p.y, 0.8, this.ctl.body());
+    const g = this.collision.groundAt(p.x, p.z, p.y, 0.8, this.ctl.body(), STEP_OVER);
     if (g !== null && p.y > g + 0.001) {
       this.vy -= MOVE.gravity * dt; p.y = Math.max(g, p.y + this.vy * dt); this.grounded = false;
       if (p.y === g) {
@@ -133,6 +163,7 @@ export class Player {
         this.vy = 0; this.grounded = true;
       }
     } else if (g !== null) { p.y = Math.max(p.y, g); this.vy = 0; this.grounded = true; }
+    else { this.vy -= MOVE.gravity * dt; p.y += this.vy * dt; this.grounded = false; }
   }
 
   jolt(direction, force) {

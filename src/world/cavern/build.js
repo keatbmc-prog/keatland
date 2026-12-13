@@ -430,7 +430,7 @@ function* build({ parent, quality, collision }) {
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
   const stoneMat = stoneMaterial(detail);
   const all = mergeGeometries([prep(shell), prep(floor), ...arch], false);
-  const stone = new THREE.Mesh(all, stoneMat); stone.name = 'cavern-stone'; stone.frustumCulled = false; root.add(stone);
+  const stone = new THREE.Mesh(all, stoneMat); stone.name = 'cavern-stone'; stone.userData.collisionManaged = true; stone.frustumCulled = false; root.add(stone);
   yield;
 
   // ------------------------------------------------------------ dressing (instanced)
@@ -495,7 +495,7 @@ function* build({ parent, quality, collision }) {
       const L = lists[gi]; if (!L.length) return;
       const im = new THREE.InstancedMesh(geo, dripMat, L.length);
       L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); });
-      im.frustumCulled = false; im.name = 'cavern-drips-' + gi; root.add(im);
+      im.frustumCulled = false; im.name = 'cavern-drips-' + gi; im.userData.collisionManaged = true; root.add(im);
     });
   }
   yield;
@@ -522,7 +522,7 @@ function* build({ parent, quality, collision }) {
       if (sc > 0.22) collision.addSolid?.({ x, z, r: sc * 0.8, top: fy + sc * (0.15 + (0.55 + (count % 3) * 0.12) * 0.85), kind: 'rubble' }); // FUN:move: rocks to climb on
       lists[count % 3].push([M.clone(), lightLevel(V(x, fy + 0.4, z)).clone()]); count++;
     }
-    lists.forEach((L, gi) => { const im = new THREE.InstancedMesh(geos[gi], dripMat, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.frustumCulled = false; im.name = 'cavern-rubble-' + gi; root.add(im); });
+    lists.forEach((L, gi) => { const im = new THREE.InstancedMesh(geos[gi], dripMat, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.frustumCulled = false; im.name = 'cavern-rubble-' + gi; im.userData.collisionManaged = true; root.add(im); });
   }
   // small warm lights: a little oil-lamp flame where each lamp's light comes from, and candles tucked in
   // niches up the walls, so the dark recedes in points of warm light
@@ -562,7 +562,7 @@ function* build({ parent, quality, collision }) {
       P.set(x, y, z); Q.setFromAxisAngle(V(0, 1, 0), rng() * 6); S.setScalar(0.7 + rng() * 0.9); M.compose(P, Q, S); im.setMatrixAt(i, M);
       im.setColorAt(i, lightLevel(V(x, y + 0.3, z)).clone().multiplyScalar(1.6).addScalar(0.06));
     }
-    im.frustumCulled = false; im.name = 'cavern-grass'; root.add(im);
+    im.frustumCulled = false; im.name = 'cavern-grass'; im.userData.collisionManaged = true; root.add(im);
   }
   yield;
   // glows: lanterns, a few mushrooms, the shaft's dust (one Points cloud, gently flickering)

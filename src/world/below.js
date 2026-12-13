@@ -78,9 +78,9 @@ export function buildBelow({ scene, mats, quality, collision }) {
   tMat.uniforms.uTime = U.time; tMat.uniforms.uHeart = U.heartbeat;
   const radius = (t) => 4.4 + 1.3 * Math.sin(t * Math.PI) + 0.5 * Math.pow(Math.abs(Math.sin(t * 70)), 6) - 1.2 * Math.exp(-t * 30);
   const inner = sweepGeometry(GULLET, { tubular: Math.round(420 * Math.max(0.6, D)), radial: 28, radius, inside: true, noise: 0.08, noiseScale: 0.3 });
-  const innerMesh = new THREE.Mesh(inner, tMat); innerMesh.frustumCulled = false; root.add(innerMesh);
+  const innerMesh = new THREE.Mesh(inner, tMat); innerMesh.frustumCulled = false; innerMesh.userData.collisionManaged = true; root.add(innerMesh);
   const outer = sweepGeometry(GULLET, { tubular: Math.round(200 * Math.max(0.6, D)), radial: 20, radius: (t) => radius(t) + 1.6 + 0.6 * Math.sin(t * 40), noise: 0.2, noiseScale: 0.12 });
-  const outerMesh = new THREE.Mesh(outer, mats.flesh); outerMesh.castShadow = false; root.add(outerMesh);
+  const outerMesh = new THREE.Mesh(outer, mats.flesh); outerMesh.castShadow = false; outerMesh.userData.collisionManaged = true; root.add(outerMesh);
   const gulletCilia = ciliaField(scatterOnGeometry(outer, Math.round(1500 * D), rng, (p) => p.y < -30), { length: 2.2, width: 0.09, tip: 0xff7ab0, root: 0x150a0e, rng });
   root.add(gulletCilia);
   // the exit lip
@@ -111,7 +111,7 @@ export function buildBelow({ scene, mats, quality, collision }) {
     stepGeoms.push(sg);
     steps.push({ x: p.x, z: p.z, y: p.y, yaw: yaw + jitter, hw: w / 2, hd: d / 2 + 0.05, phase: rng() * 6 });
   }
-  const stairMesh = new THREE.Mesh(merge(stepGeoms), organicMaterial({ color: 0x3a3634, color2: 0x121110, veinColor: 0x7fd6c8, veinAmount: 0.25, veinScale: 0.6, breath: 0, roughness: 0.8, emissive: 0xffffff, emissiveMap: getTextures().honeycomb, emissiveIntensity: 0.035, normalMap: getTextures().honeycombNormal, normalScale: 0.8, rim: 0.3, rimColor: 0x1a3a3a })); stairMesh.castShadow = true; stairMesh.receiveShadow = true; root.add(stairMesh);
+  const stairMesh = new THREE.Mesh(merge(stepGeoms), organicMaterial({ color: 0x3a3634, color2: 0x121110, veinColor: 0x7fd6c8, veinAmount: 0.25, veinScale: 0.6, breath: 0, roughness: 0.8, emissive: 0xffffff, emissiveMap: getTextures().honeycomb, emissiveIntensity: 0.035, normalMap: getTextures().honeycombNormal, normalScale: 0.8, rim: 0.3, rimColor: 0x1a3a3a })); stairMesh.castShadow = true; stairMesh.receiveShadow = true; stairMesh.userData.collisionManaged = true; root.add(stairMesh);
   collision.addGround((x, z) => {
     let best = null;
     for (const s of steps) {

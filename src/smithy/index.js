@@ -44,14 +44,14 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   const stone = new THREE.Group(); stone.position.copy(W(R.x, -0.05, R.z)); stone.rotation.y = ry; root.add(stone);
   for (const g of halves) { const m = new THREE.Mesh(g, stoneMat); m.castShadow = !mob; m.receiveShadow = true; stone.add(m); }
   const back = makePortal({ time, width: 1.05, height: 2.0, seed: 7.3 }); back.open = 1; back.mesh.position.set(0, 0.02, 0.05); stone.add(back.mesh);
-  for (const s of [-1, 1]) collision.addObstacle({ x: stone.position.x + tg.x * s * 0.85, z: stone.position.z + tg.z * s * 0.85, r: 0.5, kind: 'smithy-stone' });
+  for (const s of [-1, 1]) collision.addObstacle({ x: stone.position.x + tg.x * s * 0.85, z: stone.position.z + tg.z * s * 0.85, r: 0.5, kind: 'smithy-stone', navigationOnly: true });
   const portalPos = stone.position.clone();
   const atReturn = (p) => { const d = p.clone().sub(portalPos); d.y = 0; const along = d.dot(n), side = d.dot(tg); return along < 0.55 && along > -0.5 && Math.abs(side) < 0.42; };
 
   // ---------------------------------------------------------------- collision: the dirt floor, the furniture, the tin walls
   collision.addGround((x, z) => smithyFloor(x, z));
   const L = (x, z) => [SM.x + x, SM.z + z];
-  const block = (x, z, r, extra = {}) => { const [wx, wz] = L(x, z); return collision.addObstacle({ x: wx, z: wz, r, kind: 'smithy', ...extra }); };
+  const block = (x, z, r, extra = {}) => { const [wx, wz] = L(x, z); return collision.addObstacle({ x: wx, z: wz, r, kind: 'smithy', navigationOnly: true, ...extra }); };
   block(-3.9, -3.55, 0.62); block(-1.55, -1.15, 0.36); block(-3.0, -1.05, 0.36); block(-0.6, -1.9, 0.3); block(-5.35, -3.5, 0.35);
   for (let x = 2.35; x <= 3.6; x += 0.4) block(x, -4.1, 0.38);
   for (let z = -3.0; z <= 1.2; z += 0.45) block(5.45, z, 0.5);

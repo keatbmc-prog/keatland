@@ -70,7 +70,7 @@ export class Figure {
   constructor(kind, { seed = 1 } = {}) {
     const S = SPECS[kind === 'wonka' ? 'keaten' : kind]; this.kind = kind; this.spec = S;
     const k = S.height / 1.8, b = S.build;
-    this.group = new THREE.Group(); this.group.name = 'figure:' + kind;
+    this.group = new THREE.Group(); this.group.name = 'figure:' + kind; this.group.actor = this;
     const body = new THREE.Group(); this.body = body; this.group.add(body); // procedural parts (hidden by GLB overrides)
     const study = castStudies.get(kind);
     if (study) {

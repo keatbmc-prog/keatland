@@ -41,7 +41,7 @@ function windy(mat, amp = 0.08, key = 'kl-story-wind') {
 export function buildExterior({ root, mats, quality, collision }) {
   const D = quality.detail, rng = rngOf(77);
   const W = (x, z) => ({ x: S.x + x, z: S.z + z });
-  const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r }); };
+  const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r, navigationOnly: true }); };
 
   // ---------------------------------------------------------------- ground: desert, lot, sidewalk, road
   const sand = sandTexture(); sand.repeat.set(160, 160);
@@ -138,7 +138,7 @@ export function buildExterior({ root, mats, quality, collision }) {
   moss.group.position.copy(SL.moss); moss.group.rotation.y = Math.PI * 0.78; // looking at the empty spot
   moss.pose = 'hold';
   const conv = catalyticConverter(); moss.hold(conv, 'R', V(-0.12, -0.12, 0.1)); conv.rotation.set(0, 0.3, 0.2);
-  root.add(moss.group); obstacle(SL.moss.x, SL.moss.z, 0.35);
+  root.add(moss.group);
 
   // ---------------------------------------------------------------- lamp posts (rusted, double heads)
   const rust = rustMat(0x6a4630), dark = std({ color: 0x2d2a26, roughness: 0.6, metalness: 0.6 });

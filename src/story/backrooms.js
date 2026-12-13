@@ -20,7 +20,7 @@ export function buildBackrooms({ root, collision, quality }) {
   const rng = rngOf(909);
   const g = new THREE.Group(); g.name = 'backrooms'; root.add(g);
   const W = (x, z) => ({ x: S.x + x, z: S.z + z });
-  const wallSeg = (x1, z1, x2, z2, r = 0.12) => { const a = W(x1, z1), b = W(x2, z2); return collision.addWall({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r }); };
+  const wallSeg = (x1, z1, x2, z2, r = 0.12, top) => { const a = W(x1, z1), b = W(x2, z2); return collision.addWall({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r, top }); };
   const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r }); };
 
   // ---------------------------------------------------------------- materials
@@ -50,7 +50,7 @@ export function buildBackrooms({ root, collision, quality }) {
   plan.hole(tileCell[0], tileCell[1]); plan.hole(tileCell[0], tileCell[1] - 1); // a 1 x 2 m gap in the grid
   const built = plan.build({ y: FLOOR, exterior: ext, baseboard });
   g.add(built.group);
-  built.walls.forEach((w) => wallSeg(w.x1, w.z1, w.x2, w.z2));
+  built.walls.forEach(w => wallSeg(w.x1, w.z1, w.x2, w.z2, 0.12, S.y + FLOOR + 3.35));
   collision.addGround((x, z) => (plan.at(x - S.x, z - S.z) !== null ? S.y + FLOOR : null));
   // roof slabs over each room (from outside: one long low windowless building); the hall's slab
   // stops for the office room that sits on top of it, over the ceiling tile
@@ -185,7 +185,6 @@ export function buildBackrooms({ root, collision, quality }) {
       box(0.42, 0.36, 0.4, crt, x - 0.2, FLOOR + 0.95, z - 0.12, { parent: g }); box(0.34, 0.26, 0.01, std({ color: 0x1a2218, emissive: 0x1a3020, emissiveIntensity: 0.5 }), x - 0.2, FLOOR + 0.96, z + 0.085, { parent: g });
       box(0.22, 0.06, 0.28, crt, x + 0.45, FLOOR + 0.79, z, { parent: g }); // adding machine
       for (let k = 0; k < 4; k++) box(0.21, 0.01, 0.3, std({ color: 0xf2efe6 }), x + 0.3 + (rng() - 0.5) * 0.3, FLOOR + 0.77 + k * 0.01, z + (rng() - 0.5) * 0.1, { parent: g });
-      wallSeg(x - 0.9, z - 0.5, x + 0.9, z - 0.5, 0.06); wallSeg(x - 0.9, z - 0.5, x - 0.9, z + 0.9, 0.06); obstacle(x, z, 0.45); obstacle(x + 0.5, z, 0.4);
     }
     // the remains of the Humane Realizations chair (it got here before you did)
     const uph = std({ color: 0x2a2a2e, roughness: 0.9 });
@@ -207,7 +206,6 @@ export function buildBackrooms({ root, collision, quality }) {
   const D = SL.desk;
   const deskWood = std({ map: woodTexture(171, '#6a4a2a'), roughness: 0.55 });
   box(1.7, 0.06, 0.85, deskWood, D.x, FLOOR + 0.76, D.z, { parent: office }); box(0.45, 0.74, 0.8, deskWood, D.x - 0.6, FLOOR + 0.37, D.z, { parent: office }); box(0.45, 0.74, 0.8, deskWood, D.x + 0.6, FLOOR + 0.37, D.z, { parent: office });
-  obstacle(D.x - 0.45, D.z, 0.55); obstacle(D.x + 0.45, D.z, 0.55);
   const topY = FLOOR + 0.79;
   // brochure: front and back laid side by side
   const broF = signPlane(signTexture(SIGNS.brochureFront, { w: 768, h: 1024, bg: '#a3261c', fg: '#f2e6c8', font: 'Oswald', weight: '600', sizes: [1.6, 1.25, 0.42], weather: 0.25, seed: 172 }), 0.24, 0.32); broF.rotation.set(-Math.PI / 2, 0, 0.05); broF.position.set(D.x - 0.15, topY + 0.002, D.z + 0.15); office.add(broF);
@@ -224,11 +222,10 @@ export function buildBackrooms({ root, collision, quality }) {
   const chair = new THREE.Group(); chair.position.set(D.x, FLOOR, D.z + 0.95); chair.rotation.y = Math.PI + 0.35; office.add(chair);
   { const uph = std({ color: 0x3a2a24, roughness: 0.8 }); box(0.5, 0.09, 0.48, uph, 0, 0.48, 0, { parent: chair }); box(0.48, 0.6, 0.08, uph, 0, 0.85, -0.25, { parent: chair }); cyl(0.025, 0.025, 0.4, frame, 0, 0.25, 0, { parent: chair, seg: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; const l = box(0.28, 0.03, 0.04, frame, Math.cos(a) * 0.14, 0.05, Math.sin(a) * 0.14, { parent: chair }); l.rotation.y = -a; }
     const note = signPlane(signTexture(SIGNS.haveASeat, { w: 384, h: 256, bg: '#f6e27a', fg: '#2a2a50', font: 'Caveat', weight: '700', weather: 0.2, seed: 176 }), 0.18, 0.12); note.position.set(0, 0.9, -0.205); note.rotation.y = 0; chair.add(note); const n2 = note.clone(); n2.rotation.y = Math.PI; n2.position.z = -0.295; chair.add(n2); }
-  obstacle(D.x, D.z + 0.95, 0.35);
   // Keaten (no wig now), pulling the chair out
   const keaten = new Figure('keaten', { seed: 21 });
   keaten.group.position.set(D.x + 0.75, FLOOR, D.z + 0.95); keaten.group.rotation.y = -0.4; keaten.pose = 'pull';
-  office.add(keaten.group); obstacle(D.x + 0.75, D.z + 0.95, 0.35);
+  office.add(keaten.group);
   // Freedomland: the poster, the diorama under it, BENEFITS, CRTs, cabinets, the compass rose
   const fp = freedomlandPoster();
   const poster = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.0 * 0.62), std({ map: fp, roughness: 0.7 })); poster.position.set(15.5, FLOOR + 1.85, O.z0 + 0.09); office.add(poster);
@@ -253,7 +250,6 @@ export function buildBackrooms({ root, collision, quality }) {
     for (const [x, z] of [[8, O.z0 + 0.5], [9.1, O.z0 + 0.5], [22.4, O.z0 + 0.5], [23.3, -86]]) {
       const cabinet = box(0.55, 1.35, 0.65, cab, x, FLOOR + 0.675, z, { parent: office });
       if (x === 23.3) movableScenery(cabinet, 'backrooms-filing-cabinet', 14, 54, { surface: 'metal', tip: true });
-      else obstacle(x, z, 0.45);
     }
     for (const [x, z, ry] of [[8.5, O.z0 + 0.55, 0], [22.4, O.z0 + 0.55, 0]]) { const tv = new THREE.Group(); tv.position.set(x, FLOOR + 1.6, z); tv.rotation.y = ry; office.add(tv); box(0.6, 0.48, 0.5, std({ color: 0x2a2826, roughness: 0.5 }), 0, 0, 0, { parent: tv }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.36), std({ map: fpTV, emissive: 0xffffff, emissiveMap: fpTV, emissiveIntensity: 0.7, roughness: 0.2 })); scr.position.z = 0.252; tv.add(scr); }
     const rose = canvasTexture(512, 512, (c, w, h) => { c.clearRect(0, 0, w, h); c.translate(w / 2, h / 2); for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.fillStyle = i % 2 ? '#a3261c' : '#d49a2a'; c.beginPath(); c.moveTo(0, -(i % 2 ? 150 : 240)); c.lineTo(28, 0); c.lineTo(-28, 0); c.fill(); } c.strokeStyle = '#6a3a1a'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 160, 0, 7); c.stroke(); }, { wrap: false });
@@ -271,7 +267,7 @@ export function buildBackrooms({ root, collision, quality }) {
     box(0.25, 2.25, 0.12, frame, 0, 1.125, -half + 0.06, { parent: dg }); box(0.25, 2.25, 0.12, frame, 0, 1.125, half - 0.06, { parent: dg });
     box(0.25, 0.55, Lp.z1 - Lp.z0, wallMat, 0, 2.525, 0, { parent: dg });
     const leaves = [-1, 1].map((s) => {
-      const hinge = new THREE.Group(); hinge.position.set(0, 0, s * (half - 0.12)); dg.add(hinge);
+      const hinge = new THREE.Group(); hinge.userData.collisionManaged = true; hinge.position.set(0, 0, s * (half - 0.12)); dg.add(hinge);
       const w = half - 0.13;
       const leaf = box(0.06, 2.15, w, doorMat, 0, 1.09, -s * w / 2, { parent: hinge });
       const win = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.5), wired); win.position.set(0.035, 1.55, -s * w / 2); win.rotation.y = Math.PI / 2; hinge.add(win); const win2 = win.clone(); win2.position.x = -0.035; win2.rotation.y = -Math.PI / 2; hinge.add(win2);
@@ -309,7 +305,7 @@ export function buildBackrooms({ root, collision, quality }) {
   const worksLeaves = []; // the Catecholamine Works double door (swings open into the factory)
   const wk = new THREE.Group(); wk.position.set(worksX, FLOOR, Lp.z1 - 0.09); g.add(wk);
   { const steel = std({ color: 0xb8b8b0, metalness: 0.8, roughness: 0.3 });
-    for (const s of [-1, 1]) { const hinge = new THREE.Group(); hinge.position.set(s * 0.72, 0, 0); wk.add(hinge); box(0.7, 2.2, 0.06, steel, -s * 0.35, 1.1, 0, { parent: hinge }); const w = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3 })); w.position.set(-s * 0.35, 1.6, -0.04); w.rotation.y = Math.PI; hinge.add(w); worksLeaves.push({ hinge, s }); }
+    for (const s of [-1, 1]) { const hinge = new THREE.Group(); hinge.userData.collisionManaged = true; hinge.position.set(s * 0.72, 0, 0); wk.add(hinge); box(0.7, 2.2, 0.06, steel, -s * 0.35, 1.1, 0, { parent: hinge }); const w = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3 })); w.position.set(-s * 0.35, 1.6, -0.04); w.rotation.y = Math.PI; hinge.add(w); worksLeaves.push({ hinge, s }); }
     const gap = box(0.02, 2.2, 0.02, std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 4 }), 0, 1.1, -0.04, { parent: wk, cast: false });
     const under = box(1.4, 0.02, 0.02, std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 4 }), 0, 0.01, -0.05, { parent: wk, cast: false });
     const ws1 = signPlane(signTexture(SIGNS.works, { w: 1024, h: 200, bg: '#2a2a2a', fg: '#e8c070', font: 'Rye', weather: 0.2, seed: 188, border: 6, borderColor: '#b8913e' }), 1.4, 0.27); ws1.position.set(0, 2.5, -0.05); ws1.rotation.y = Math.PI; wk.add(ws1);

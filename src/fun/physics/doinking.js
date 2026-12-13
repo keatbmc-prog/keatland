@@ -28,7 +28,7 @@ export function createDoinking(world) {
     if (b.opts.fixture === 'pendulum') {
       b.fixtureVelocity ??= new Vector3();
       b.fixtureVelocity.addScaledVector(dir, Math.min(9, speed * source.mass / Math.max(1, b.mass)));
-    } else if (!b.opts.fixture) {
+    } else if (!b.opts.fixture && !b.anchored) {
       const impulse = Math.min(22, speed * source.mass * b.mass * 1.35 / (source.mass + b.mass));
       world.shove(b, dir, impulse);
       if (b.state !== 'tip') b.vel.y += Math.min(3.2, Math.max(0, dir.y) * impulse / b.mass + Math.max(0, speed - 4) * .11);
@@ -167,7 +167,7 @@ export function createDoinking(world) {
       impulse.copy(contact.center).sub(b.center).normalize();
       const closing = Math.max(0, impulse.dot(velocity));
       pushBody(b, contact, impulse, closing, point.clone());
-      const share = contact.opts.fixture ? 1.2 : Math.min(1.35, contact.mass * 1.45 / (b.mass + contact.mass));
+      const share = (contact.anchored || contact.opts.fixture) ? 1.2 : Math.min(1.35, contact.mass * 1.45 / (b.mass + contact.mass));
       b.vel.addScaledVector(impulse, -share * closing).multiplyScalar(.91);
       impact(b, closing, { source: contact, point: point.clone(), energy: 0.5 * b.mass * closing ** 2 * contact.mass / (b.mass + contact.mass) });
     } else {

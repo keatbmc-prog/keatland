@@ -63,7 +63,7 @@ export function dustMotes(count, box3, color = 0xffe2b0, size = 1) {
 export function buildReception({ root, collision, quality, voiceTrees }) {
   const rng = rngOf(301);
   const W = (x, z) => ({ x: S.x + x, z: S.z + z });
-  const wall = (x1, z1, x2, z2, r = 0.16) => { const a = W(x1, z1), b = W(x2, z2); return collision.addWall({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r }); };
+  const wall = (x1, z1, x2, z2, r = 0.16) => { const a = W(x1, z1), b = W(x2, z2); return collision.addWall({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r, top: S.y + SL.rH }); };
   const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r }); };
   const g = new THREE.Group(); g.name = 'reception'; root.add(g);
 
@@ -202,7 +202,6 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   const card = std({ map: cardboardTexture(), roughness: 0.95 });
   const desk = box(1.35, 0.82, 0.82, card, Hd.x, FLOOR + 0.41, Hd.z, { parent: g });
   const flap = box(1.35, 0.02, 0.35, card, Hd.x, FLOOR + 0.8, Hd.z + 0.55, { parent: g }); flap.rotation.x = 0.55;
-  obstacle(Hd.x - 0.35, Hd.z, 0.5); obstacle(Hd.x + 0.35, Hd.z, 0.5);
   const hrSign = signPlane(signTexture(SIGNS.hrBox, { w: 768, h: 512, bg: '#e9dfc6', fg: '#2a2219', font: 'Caveat', weight: '700', sizes: [1.6, 0.85, 0.65], weather: 0.3, seed: 81 }), 0.72, 0.48);
   hrSign.position.set(Hd.x - 0.15, FLOOR + 0.42, Hd.z + 0.415); g.add(hrSign);
   const feel = signPlane(signTexture(SIGNS.feelings, { w: 256, h: 256, bg: '#f4a6b8', fg: '#2a1a20', font: 'Caveat', weight: '700', weather: 0.2, seed: 82 }), 0.16, 0.16); feel.position.set(Hd.x + 0.45, FLOOR + 0.52, Hd.z + 0.416); feel.rotation.z = 0.08; g.add(feel);
@@ -231,7 +230,6 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.pose = 'sit';
   const kMug = mug(signTexture(['HR'], { w: 256, h: 128, bg: '#f0ebe0', fg: '#2a2a2a', font: 'Rye', weather: 0.1, seed: 87 })); keaten.hold(kMug, 'R', V(0, -0.1, 0.06));
   g.add(keaten.group);
-  const keatenObs = obstacle(Hd.x, Hd.z - 0.95, 0.4);
   // Complaints box, its mop, and the sign on two short wires.
   {
     const carton = new THREE.Group(); carton.position.set(Hd.x + 1.4, FLOOR, Hd.z - 0.2); g.add(carton);
@@ -326,7 +324,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
         if (surge < 1 || b.held || Math.abs(b.object.quaternion.x) + Math.abs(b.object.quaternion.z) > .42) return;
         air.set(0, 0, 1).applyQuaternion(b.object.quaternion);
         for (const other of b.sys.bodies) {
-          if (other === b || !b.sys.inRealm(other) || other.held || other.opts.fixture || other.mass > 1.4) continue;
+          if (other === b || !b.sys.inRealm(other) || other.held || other.anchored || other.opts.fixture || other.mass > 1.4) continue;
           delta.copy(other.center).sub(b.center);
           const along = delta.dot(air);
           if (along < .14 || along > 2.3 || delta.lengthSq() - along ** 2 > .28 + .14 * along) continue;
@@ -364,7 +362,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
       st.phase = 'idle'; st.t = 0; st.sealed = false; st.keatenGone = false; st.walkPath = null;
       plaque.rotation.y = 0; seal.visible = false; doorG.visible = true; doorWall.off = true;
       chairHome.forEach((h, o) => { o.position.copy(h.p); o.rotation.copy(h.r); }); flying.length = 0;
-      keaten.group.visible = true; keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.group.rotation.y = 0; keaten.pose = 'sit'; keatenObs.off = false; keatenObs.x = S.x + Hd.x; keatenObs.z = S.z + Hd.z - 0.95;
+      keaten.group.visible = true; keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.group.rotation.y = 0; keaten.pose = 'sit';
     },
     update(dt, t, pl /* player local */, camLocal) {
       keaten.update(dt, camLocal.clone().add(S));
@@ -378,7 +376,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
       } else if (st.phase === 'collapsed') {
         if (!st.sealed && st.t > 0.6) { st.sealed = true; seal.visible = true; doorG.visible = false; doorWall.off = false; api.onSeal?.(); }
         if (st.t > 4.5) { keaten.pose = 'stand'; }
-        if (st.t > 6.5) { st.phase = 'leaving'; st.t = 0; st.walkPath = [V(Hd.x + 1.6, FLOOR, Hd.z - 1.6), V(9.5, FLOOR, -32.5), V(9.5, FLOOR, -48.4), V(12.5, FLOOR, -48.6), V(12.5, FLOOR, -69.5), V(7.5, FLOOR, -69.5)]; keatenObs.off = true; }
+        if (st.t > 6.5) { st.phase = 'leaving'; st.t = 0; st.walkPath = [V(Hd.x + 1.6, FLOOR, Hd.z - 1.6), V(9.5, FLOOR, -32.5), V(9.5, FLOOR, -48.4), V(12.5, FLOOR, -48.6), V(12.5, FLOOR, -69.5), V(7.5, FLOOR, -69.5)]; }
       } else if (st.phase === 'leaving' && st.walkPath) {
         const tgt = st.walkPath[0], p = keaten.group.position;
         const d = V(tgt.x - p.x, 0, tgt.z - p.z), L = d.length();

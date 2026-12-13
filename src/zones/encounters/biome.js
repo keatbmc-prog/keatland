@@ -44,7 +44,7 @@ export function buildBiome({ root, quality, collision }) {
   const terrainMat = organicMaterial({ color: 0xffffff, color2: 0x3a2620, veinColor: 0xff7aa8, veinAmount: 0.1, veinScale: 0.35, breath: 0, roughness: 0.95, rim: 0.05, normalMap: T.fleshNormal, normalScale: 1.1, colorScale: 0.02 });
   terrainMat.vertexColors = true;
   shadeTrail(terrainMat, mobile);
-  const terrain = new THREE.Mesh(tg, terrainMat); terrain.position.copy(EN); terrain.receiveShadow = true; root.add(terrain); out.meshes.terrain = terrain;
+  const terrain = new THREE.Mesh(tg, terrainMat); terrain.position.copy(EN); terrain.receiveShadow = true; terrain.userData.collisionManaged = true; root.add(terrain); out.meshes.terrain = terrain;
 
   // ------------------------------------------------------------------ water: the farm pond and the creek
   const waterMat = new THREE.ShaderMaterial({
@@ -101,7 +101,7 @@ export function buildBiome({ root, quality, collision }) {
   }
   const trunks = new THREE.Mesh(mergeGeometries(trunkG), barkMat); trunks.position.copy(EN); trunks.castShadow = trunks.receiveShadow = true;
   const crowns = new THREE.Mesh(mergeGeometries(crownG), leafMat); crowns.position.copy(EN); crowns.castShadow = true; crowns.receiveShadow = true;
-  root.add(trunks, crowns);
+  crowns.userData.collisionManaged = true; root.add(trunks, crowns);
 
   // ------------------------------------------------------------------ Ashe junipers (instanced): shaggy trunk + dense dark blue-green lumps
   const jParts = [];
@@ -113,13 +113,13 @@ export function buildBiome({ root, quality, collision }) {
   const jMat = organicMaterial({ color: 0xffffff, color2: 0x1a2a22, veinColor: 0xff7aa8, veinAmount: 0.04, veinScale: 2.5, breath: 0.03, breathScale: 0.5, roughness: 0.92, rim: 0.4, rimColor: 0x7a4a6a, normalMap: T.fleshNormal, normalScale: 2.8, colorScale: 0.6 });
   jMat.vertexColors = true;
   const jun = new THREE.InstancedMesh(jGeo, jMat, F.junipers.length); jun.castShadow = !mobile; jun.receiveShadow = true;
-  { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); F.junipers.forEach((j, i) => { q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.08, rng() * 6.28, (rng() - 0.5) * 0.08)); s.set(j.s, j.s * (0.85 + rng() * 0.4), j.s); m.compose(V(EN.x + j.x, EN.y + hAt(j.x, j.z), EN.z + j.z), q, s); jun.setMatrixAt(i, m); collision.addObstacle({ x: EN.x + j.x, z: EN.z + j.z, r: 0.45 * j.s }); }); }
+  { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(); F.junipers.forEach((j, i) => { q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.08, rng() * 6.28, (rng() - 0.5) * 0.08)); s.set(j.s, j.s * (0.85 + rng() * 0.4), j.s); m.compose(V(EN.x + j.x, EN.y + hAt(j.x, j.z), EN.z + j.z), q, s); jun.setMatrixAt(i, m); collision.addObstacle({ x: EN.x + j.x, z: EN.z + j.z, r: 0.45 * j.s, navigationOnly: true }); }); }
   jun.computeBoundingSphere(); root.add(jun);
 
   // ------------------------------------------------------------------ stone: the limestone outcrop, the toad grotto, loose and wet rocks
   const stoneG = [];
   const stoneAt = (x, z, s, sq = [1.3, 0.55, 1.1], seed = 0) => { const b = blobGeometry(s, { detail: mobile ? 2 : 3, noise: 0.32, ridge: 0.12, seed: seed + x * 0.37, squash: sq }); b.translate(x, hAt(x, z) + s * sq[1] * 0.45, z); return tint(canon(b), (v, c) => { const n = fbm3(v.x * 1.5, v.y * 1.5, v.z * 1.5, 2); c.setHex(0xc9bca0).lerp(new THREE.Color(0x7a8a5a), sstep(v.y - hAt(v.x, v.z), 0.1, 0.6) * 0.0 + 0.15 * Math.max(0, n)).lerp(new THREE.Color(0x6a5a50), 0.3 * Math.max(0, -n)); }); };
-  F.ledges.forEach((l, i) => { stoneG.push(stoneAt(l.x, l.z, l.s, [1.6, 0.5, 1.2], i)); collision.addObstacle({ x: EN.x + l.x, z: EN.z + l.z, r: l.s * 1.3 }); });
+  F.ledges.forEach((l, i) => { stoneG.push(stoneAt(l.x, l.z, l.s, [1.6, 0.5, 1.2], i)); collision.addObstacle({ x: EN.x + l.x, z: EN.z + l.z, r: l.s * 1.3, navigationOnly: true }); });
   // the toad king's stone: a flat-topped boulder at the water's edge, rimmed with moss
   { const s = 0.75; const b = blobGeometry(s, { detail: 3, noise: 0.2, seed: 5, squash: [1.4, 0.62, 1.2] }); b.translate(KING.x, POND.level + 0.18, KING.z); stoneG.push(tint(canon(b), (v, c) => c.setHex(0xd2c4a6).lerp(new THREE.Color(0x6a7a3a), sstep(v.y, POND.level + 0.32, POND.level + 0.1) * 0.6))); out.kingTop = V(KING.x, POND.level + 0.18 + s * 0.62, KING.z); }
   const stoneMat = organicMaterial({ color: 0xffffff, color2: 0xb0a488, veinColor: 0xffb050, veinAmount: 0.12, veinScale: 1.4, breath: 0.006, roughness: 0.8, rim: 0.2, rimColor: 0x9a6a8a, normalMap: T.stoneNormal, normalScale: 1.6, colorScale: 0.4 });
@@ -139,7 +139,7 @@ export function buildBiome({ root, quality, collision }) {
     if (i === 1 || i === 7) looseStone(geometry, l.x, l.z, 'woods-grotto-stone-' + i, 5 + i * .3, 34);
     else {
       stoneG.push(geometry);
-      collision.addObstacle({ x: EN.x + l.x, z: EN.z + l.z, r: l.s * 0.95 });
+      collision.addObstacle({ x: EN.x + l.x, z: EN.z + l.z, r: l.s * 0.95, navigationOnly: true });
     }
   });
   const movableShore = [0, 1, 3, 2, 5];
@@ -160,7 +160,7 @@ export function buildBiome({ root, quality, collision }) {
     a.y = hAt(a.x, a.z) + L.r * 0.8; b.y = hAt(b.x, b.z) + L.r * 0.8;
     woodG.push(tint(canon(sweepGeometry(new THREE.LineCurve3(a, b), { tubular: 10, radial: 10, capStart: true, capEnd: true, radius: (t, an) => L.r * (1 + 0.1 * Math.sin(an * 5 + t * 8)) })), (v, c) => c.setHex(0x6a5444).lerp(new THREE.Color(0x8a7a6a), 0.4 * Math.max(0, fbm3(v.x, v.y * 3, v.z, 2)))));
     for (let k = 0; k < 3; k++) { const P = a.clone().lerp(b, 0.2 + k * 0.3); out.logTops.push(P.clone().setY(P.y + L.r * 0.95)); }
-    for (let k = 0; k <= 4; k++) { const P = a.clone().lerp(b, k / 4); collision.addObstacle({ x: EN.x + P.x, z: EN.z + P.z, r: L.r + 0.15 }); }
+    for (let k = 0; k <= 4; k++) { const P = a.clone().lerp(b, k / 4); collision.addObstacle({ x: EN.x + P.x, z: EN.z + P.z, r: L.r + 0.15, navigationOnly: true }); }
   }
   { // the snag: a dead tree standing in the pond, bleached, two bare limbs
     const s = F.snag, y0 = POND.level - 0.6, tc = new THREE.CatmullRomCurve3([V(s.x, y0, s.z), V(s.x + 0.2, y0 + 2.4, s.z - 0.1), V(s.x - 0.1, y0 + 4.6, s.z + 0.1)]);
@@ -177,13 +177,13 @@ export function buildBiome({ root, quality, collision }) {
   { // the stump the field journal rests on
     const y0 = hAt(STUMP.x, STUMP.z) - 0.1;
     woodG.push(tint(canon(sweepGeometry(new THREE.LineCurve3(V(STUMP.x, y0, STUMP.z), V(STUMP.x, y0 + 0.62, STUMP.z)), { tubular: 4, radial: 16, capEnd: true, radius: (t, a) => 0.42 * (1 + 0.25 * (1 - t) ** 3) * (1 + 0.06 * Math.sin(a * 7)) })), (v, c) => { const r = Math.hypot(v.x - STUMP.x, v.z - STUMP.z); c.setHex(v.y > y0 + 0.6 ? 0xc4a07a : 0x5a4434); if (v.y > y0 + 0.6 && Math.sin(r * 60) > 0.6) c.setHex(0x9a7a5a); }));
-    out.stumpTop = V(STUMP.x, y0 + 0.64, STUMP.z); collision.addObstacle({ x: EN.x + STUMP.x, z: EN.z + STUMP.z, r: 0.5 });
+    out.stumpTop = V(STUMP.x, y0 + 0.64, STUMP.z); collision.addObstacle({ x: EN.x + STUMP.x, z: EN.z + STUMP.z, r: 0.5, navigationOnly: true });
   }
   out.postTops = [];
-  for (const p of F.posts) { const y0 = hAt(p.x, p.z) - 0.1; const g = new THREE.CylinderGeometry(0.08, 0.11, 1.45, 7); g.translate(p.x, y0 + 0.72, p.z); woodG.push(tint(canon(g), (v, c) => c.setHex(0x6a5a4c))); out.postTops.push(V(p.x, y0 + 1.46, p.z)); collision.addObstacle({ x: EN.x + p.x, z: EN.z + p.z, r: 0.3 }); }
+  for (const p of F.posts) { const y0 = hAt(p.x, p.z) - 0.1; const g = new THREE.CylinderGeometry(0.08, 0.11, 1.45, 7); g.translate(p.x, y0 + 0.72, p.z); woodG.push(tint(canon(g), (v, c) => c.setHex(0x6a5a4c))); out.postTops.push(V(p.x, y0 + 1.46, p.z)); collision.addObstacle({ x: EN.x + p.x, z: EN.z + p.z, r: 0.3, navigationOnly: true }); }
   for (let i = 0; i < F.posts.length - 1; i++) for (const h of [0.55, 1.05]) { const a = F.posts[i], b = F.posts[i + 1]; const pa = V(a.x, hAt(a.x, a.z) + h, a.z), pb = V(b.x, hAt(b.x, b.z) + h, b.z); woodG.push(tint(canon(sweepGeometry(new THREE.CatmullRomCurve3([pa, pa.clone().lerp(pb, 0.5).add(V(0, -0.08, 0)), pb]), { tubular: 6, radial: 3, radius: () => 0.012 })), (v, c) => c.setHex(0x8a8a90))); }
   // a fence line you cannot cross (the wire): a row of small obstacles
-  for (let i = 0; i < F.posts.length - 1; i++) { const a = F.posts[i], b = F.posts[i + 1]; for (let k = 1; k < 4; k++) collision.addObstacle({ x: EN.x + a.x + (b.x - a.x) * k / 4, z: EN.z + a.z + (b.z - a.z) * k / 4, r: 0.35 }); }
+  for (let i = 0; i < F.posts.length - 1; i++) { const a = F.posts[i], b = F.posts[i + 1]; for (let k = 1; k < 4; k++) collision.addObstacle({ x: EN.x + a.x + (b.x - a.x) * k / 4, z: EN.z + a.z + (b.z - a.z) * k / 4, r: 0.35, navigationOnly: true }); }
   const woodMat = organicMaterial({ color: 0xffffff, color2: 0x3a2c24, veinColor: 0xff7aa8, veinAmount: 0.14, veinScale: 1.4, breath: 0.008, roughness: 0.88, rim: 0.22, rimColor: 0x5a2a4a, normalMap: T.barkNormal, normalScale: 1.4, colorScale: 0.4 });
   woodMat.vertexColors = true;
   const wood = new THREE.Mesh(mergeGeometries(woodG), woodMat); wood.position.copy(EN); wood.castShadow = wood.receiveShadow = true; root.add(wood); out.meshes.wood = wood;
@@ -226,7 +226,7 @@ export function buildBiome({ root, quality, collision }) {
         grass.setMatrixAt(k++, m);
       }
     }
-    grass.count = k; grass.computeBoundingSphere(); grass.receiveShadow = true; root.add(grass);
+    grass.count = k; grass.computeBoundingSphere(); grass.receiveShadow = true; grass.userData.collisionManaged = true; root.add(grass);
   }
   { // leaf litter: oak and juniper debris, rust / amber / plum
     const lg = new THREE.PlaneGeometry(0.2, 0.13, 6, 1); { const p = lg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = Math.abs(x) / 0.1; p.setY(i, p.getY(i) * Math.max(0.04, 1 - k * k)); p.setZ(i, Math.abs(x) * 0.25); } } lg.rotateX(-Math.PI / 2);
@@ -236,7 +236,7 @@ export function buildBiome({ root, quality, collision }) {
     const cols = [0x8a4a28, 0xa86a30, 0x6a3a2a, 0x5a2a3a, 0xc08a40, 0x7a5a3a];
     const trees = [...F.oaks, ...F.junipers];
     for (let t = 0; k < n && t < n * 5; t++) { const tr = trees[Math.floor(rng() * trees.length)], a = rng() * 6.28, r = Math.sqrt(rng()) * (tr.s ? 4 * tr.s : 3); const x = tr.x + Math.cos(a) * r, z = tr.z + Math.sin(a) * r; if (!placeOK(x, z)) continue; q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.4, rng() * 6.28, (rng() - 0.5) * 0.4)); const sc = 0.6 + rng() * 0.9; s.set(sc, sc, sc); m.compose(V(EN.x + x, EN.y + hAt(x, z) + 0.015, EN.z + z), q, s); lit.setMatrixAt(k, m); lit.setColorAt(k, col.setHex(cols[Math.floor(rng() * cols.length)]).multiplyScalar(0.8 + rng() * 0.4)); k++; }
-    lit.count = k; lit.computeBoundingSphere(); lit.receiveShadow = true; root.add(lit);
+    lit.count = k; lit.computeBoundingSphere(); lit.receiveShadow = true; lit.userData.collisionManaged = true; root.add(lit);
   }
   { // wildflowers (a cheap stem + bloom), lily pads and cattails merged into one mesh
     const fl = [];
@@ -246,7 +246,7 @@ export function buildBiome({ root, quality, collision }) {
     out.lilyPads = [];
     for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.32 + rng() * 0.1, r = pondR(a) * (0.5 + rng() * 0.25); const x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r; const pad = new THREE.CircleGeometry(0.32 + rng() * 0.18, 14, 0.25, 6.0); pad.rotateX(-Math.PI / 2); pad.translate(x, POND.level + 0.012, z); fl.push(tint(canon(pad), (v, c) => c.setHex(0x3e6a30).lerp(new THREE.Color(0x8a4a5a), 0.25 * Math.max(0, Math.sin(v.x * 9))))); out.lilyPads.push(V(x, POND.level + 0.02, z)); if (i % 3 === 1) { const lo = new THREE.IcosahedronGeometry(0.09, 1); lo.scale(1, 0.7, 1); lo.translate(x + 0.12, POND.level + 0.08, z); fl.push(tint(canon(lo), (v, c) => c.setHex(0xf0a0c0))); } }
     for (let i = 0; i < 26; i++) { const a = 0.4 + rng() * 5.4, r = pondR(a) * (0.86 + rng() * 0.14); const x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r; if (Math.hypot(x - KING.x, z - KING.z) < 1.6) continue; const y0 = Math.max(POND.level - 0.1, hAt(x, z)); const H = 0.9 + rng() * 0.7; const c = new THREE.CatmullRomCurve3([V(x, y0, z), V(x + 0.05, y0 + H * 0.6, z), V(x + 0.12 * (rng() - 0.5), y0 + H, z + 0.1 * (rng() - 0.5))]); fl.push(tint(canon(sweepGeometry(c, { tubular: 4, radial: 3, radius: () => 0.012 })), (v, cc) => cc.setHex(0x5a6a30))); const head = new THREE.CapsuleGeometry(0.035, 0.16, 2, 6); head.translate(x + 0.02, y0 + H * 0.78, z); fl.push(tint(canon(head), (v, cc) => cc.setHex(0x5a3424))); }
-    const flm = new THREE.Mesh(mergeGeometries(fl), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, emissive: 0x140608 })); flm.position.copy(EN); root.add(flm);
+    const flm = new THREE.Mesh(mergeGeometries(fl), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, emissive: 0x140608 })); flm.position.copy(EN); flm.userData.collisionManaged = true; root.add(flm);
   }
 
   // ------------------------------------------------------------------ the dusk sky: amber at the horizon, rose, then plum overhead; a low sun

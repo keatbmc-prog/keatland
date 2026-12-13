@@ -7,6 +7,7 @@ import { makeMaterials, U, getTextures } from './materials/library.js';
 import { texturesReady, setMaxAnisotropy } from './materials/textures.js';
 import { CollisionWorld } from './player/collision.js';
 import { Player } from './player/player.js';
+import { inhabitantSurface } from './player/movingSurface.js';
 import { cavernBuilder } from './world/cavern/build.js';
 import { SPOTS } from './world/cavern/plan.js';
 import { buildCemetery, CEM_WALK } from './world/cemetery.js';
@@ -148,7 +149,13 @@ async function boot() {
   const rng = mulberry32(5);
   const spores = sporeField(Math.round(quality.particles * 0.4), { center: new THREE.Vector3(-2, 0, 2), radius: 26, height: 14, yMin: -1, rng }); scene.add(spores); // dust motes in the cave's air
   const spores2 = sporeField(Math.round(quality.particles * 0.3), { center: new THREE.Vector3(70, 0, -190), radius: 40, height: 80, yMin: -175, rng }); scene.add(spores2);
-  collision.addDynamic(() => flock.obstacles);
+  const residentSurfaces = [
+    ...hubCast.residents.map(({ rig }) => inhabitantSurface(rig.root, {
+      head: rig.head, crown: rig.study.head[1] * 1.5, radius: 0.26, standRadius: 0.18,
+    })),
+    ...flock.creatures.map(c => inhabitantSurface(c.root, { radius: c.radius, standRadius: c.radius * 0.7 })),
+  ];
+  collision.addDynamic(() => collision.geometry.realm === 'hub' ? residentSurfaces.map(read => read()).filter(Boolean) : []);
 
   // --- the Instagram portal: a self-twisting photo cube in the hub, a gallery inside it
   const photos = await loadPhotos('./gallery/', quality.mobile ? { maxEdge: 320, atlasCell: 128 } : { maxEdge: 512, atlasCell: 256 }); // phones: smaller textures (GPU memory)
@@ -175,7 +182,11 @@ async function boot() {
   // --- the Smithy's way in: a lever on the sword's boulder opens a heat portal beside it (src/smithy/gate.js)
   const smSounds = smithySounds(() => ctx.audio);
   const gate = buildGate({ scene, sword, collision, quality, sounds: smSounds, time: U.time, hubFloor, ctx });
+  for (const root of [heart.group, eye.group, flock.root, shrine.group]) {
+    if (root) root.userData.collisionManaged = true;
+  }
   const hubRealm = scene.children.filter((o) => !o.isLight && o !== sky);
+  const hubGeometry = hubRealm.filter(o => o !== cavernHolder);
   // --- the cemetery, where you arrive (dropped once you are underground)
   let cemetery = intro ? buildCemetery({ scene, quality, collision }) : null;
   const cemBg = new THREE.Color(0.3, 0.32, 0.32), caveBg = new THREE.Color(0x120c08);
@@ -217,7 +228,7 @@ async function boot() {
     diag.noteTransition(realm, r); // (two numbers per realm change, for the leak check)
     holdExp(false); // (before any realm saves the renderer's settings)
     if (r === 'hub' && build && !cavern.done) cavern.finish(); // (normally long since grown, during the cemetery)
-    realm = r; player.noRun = r === 'cemetery'; player.speedCap = r === 'cemetery' ? CEM_WALK : 0; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery', sm = r === 'smithy';
+    realm = r; collision.setRealm(r); player.noRun = r === 'cemetery'; player.speedCap = r === 'cemetery' ? CEM_WALK : 0; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery', sm = r === 'smithy';
     hubRealm.forEach((o) => (o.visible = h)); if (gallery) gallery.root.visible = r === 'gallery'; if (jungle) jungle.root.visible = jg;
     if (cemetery) cemetery.root.visible = cm;
     sky.visible = !jg && !st && !wk && !cm && !sm && r !== 'encounters'; scene.background = jg ? jungleBg : cm ? cemBg : sm ? smithyBg : hubBg; scene.fog.color.copy(jg ? jungleFog : cm ? cemBg : sm ? smithyFog : hubFog);
@@ -308,6 +319,20 @@ async function boot() {
     // the story realm's art direction (toon shading, rims, alive props, eyes, speaker critters)
     storyStyle = restyleStory({ scene, story, works, collision, quality, keep: lazy ? Object.values(mats).filter((m) => m?.isMaterial) : [] });
     fun?.physics.registerScenery(story.root, 'story');
+    for (const zone of [story, works]) {
+      const surfaces = [];
+      zone.root.traverse(o => {
+        const actor = o.actor;
+        if (!actor) return;
+        surfaces.push(inhabitantSurface(o, {
+          head: actor.head, crown: actor.rig ? actor.rig.study.head[1] * 1.5 : 0.22,
+          radius: 0.34, standRadius: 0.22,
+          onRide: actor === story.dale.fig ? () => story.dale.ridden() : undefined,
+        }));
+      });
+      const id = zone === story ? 'story' : 'works';
+      collision.addDynamic(() => collision.geometry.realm === id ? surfaces.map(read => read()).filter(Boolean) : []);
+    }
     registerSlot('character:keatenWorks', works.cast.keaten.fig.group, [works.cast.keaten.fig.body]);
     registerSlot('character:daleWorks', works.cast.dale.fig.group, [works.cast.dale.fig.body]);
     registerSlot('character:worker', works.cast.worker.fig.group, [works.cast.worker.fig.body]);
@@ -507,7 +532,7 @@ async function boot() {
     onThrowCancel: () => fun.physics.cancelThrow(),
     canStrike: () => !!fun.physics.world.holding && !fun.physics.holdingTool(),
     onStrike: (mode) => fun.physics.useHeld(mode),
-    onTurn: () => fun.physics.turnHeld?.('flip'), canTurn: () => !!fun.physics.canTurn?.(), // turn over what you carry (the tongs: roll the bar)
+    onTurn: () => fun.physics.turnHeld?.('flip'), onAnchor: () => fun.physics.anchor(), canAnchor: () => fun.physics.canAnchor(), canTurn: () => !!fun.physics.canTurn?.(), // turn over what you carry (the tongs: roll the bar)
     onTap: (x, y) => { // tap a gallery photo to open it (in the smithy, with a tool in hand: use it)
       if (realm === 'smithy' && fun.physics.holdingTool?.() && !transitions.busy) { fun.physics.useHeld(); return; }
       if (realm !== 'gallery' || transitions.busy || !entered) return;
@@ -611,6 +636,11 @@ async function boot() {
     if (growCave && !cavern.done) cavern.step(quality.mobile ? 4 : 6); // the cave grows a few ms a frame while you walk (and fall)
     playerUniform.value.copy(player.position);
     FOLIAGE.uPlayer.value.copy(player.position);
+    if (entered) {
+      const roots = realm === 'hub' ? hubGeometry : [({ cemetery, gallery, jungle, story, works, encounters: enc, smithy })[realm]?.root];
+      for (const root of roots) collision.addGeometry(root, realm);
+      if (realm === 'hub' && cavern.done) collision.addGeometry(cavern.result.root, realm);
+    }
     fun?.pre?.(dt);
     if (!transitions.update(dt) && !inventory.open && !window.__keatland?.freeCam) player.update(dt);
     inventory.refreshButton(entered);

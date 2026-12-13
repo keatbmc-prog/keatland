@@ -198,7 +198,6 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   }
   steel.rod(V(ST.c.x, 0, ST.c.z), V(ST.c.x, ST.y0 + 1, ST.c.z), 0.24, 0x3a3d40, 16);
   { const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stairPts), nSteps * 3, 0.04, 6, false); rails.add(tube, new THREE.Matrix4(), 0xc9a227); }
-  collision.addObstacle({ x: ST.c.x + WORKS.x, z: ST.c.z + WORKS.z, r: ST.r + 0.25 });
 
   // ---------------------------------------------------------------- vats
   // the vats are alive: teal-glazed steel that slowly breathes, candy-pink domes
@@ -228,7 +227,6 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     // stencilled label plate
     const tex = signTexture(LABELS[i], { w: 1024, h: 360, bg: '#d9d2bd', fg: LCOL[i], font: 'Oswald', weight: '700', sizes: [1, 0.42], weather: 0.7, seed: 30 + i, border: 10 });
     const lab = signPlane(tex, Math.min(5.2, r * 1.25), Math.min(5.2, r * 1.25) * 0.35, { roughness: 0.7 }); lab.position.copy(V(x, 1.2 + h * 0.62, z).addScaledVector(f, r + 0.03)); lab.lookAt(lab.position.clone().add(f)); g.add(lab);
-    collision.addObstacle({ x: x + WORKS.x, z: z + WORKS.z, r: r + 0.45 });
     vats.push({ x, z, r, h, top: V(x, h + 1.2 + r * 0.42, z), label: LABELS[i][0] });
   });
 
@@ -295,7 +293,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   for (let x = CV.x0; x <= CV.x1; x += D < 0.7 ? 0.5 : 0.25) steel.at(cylGeo(8), V(x, CV.y - 0.08, CV.z), V(0.05, 1.04, 0.05), 0x9aa0a4, new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2));
   const beltTex = canvasStripe(); beltTex.repeat.set(cvLen / 0.6, 1);
   const belt = new THREE.Mesh(new THREE.PlaneGeometry(cvLen, 1.0), std({ map: beltTex, roughness: 0.85, color: 0x555048 })); belt.rotation.x = -Math.PI / 2; belt.position.set((CV.x0 + CV.x1) / 2, CV.y - 0.01, CV.z); belt.receiveShadow = true; g.add(belt);
-  collision.addWall({ x1: CV.x0 + WORKS.x, z1: CV.z + WORKS.z, x2: CV.x1 + WORKS.x, z2: CV.z + WORKS.z, r: 0.7 });
+  collision.addWall({ x1: CV.x0 + WORKS.x, z1: CV.z + WORKS.z, x2: CV.x1 + WORKS.x, z2: CV.z + WORKS.z, r: 0.55, top: WORKS.y + CV.y });
   // bottles: amber glass, label colour by stage
   const nB = Math.round(cvLen / 0.55);
   const bottleGeo = new THREE.LatheGeometry([[0, 0], [0.07, 0], [0.075, 0.02], [0.075, 0.17], [0.06, 0.21], [0.025, 0.25], [0.022, 0.3], [0.026, 0.31], [0, 0.31]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
@@ -304,7 +302,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   const caps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), std({ color: 0xd8d2c4, metalness: 0.7, roughness: 0.3 }), nB);
   const LC = [new THREE.Color(0x4fa36a), new THREE.Color(0xc0291c), new THREE.Color(0xe0b020)];
   for (let i = 0; i < nB; i++) labels.setColorAt(i, LC[i % 3]);
-  bottles.castShadow = true; g.add(bottles, labels, caps);
+  bottles.castShadow = true; labels.userData.collisionManaged = caps.userData.collisionManaged = true; g.add(bottles, labels, caps);
   const bottleState = { off: 0, speed: 0.55 };
   const dummy = new THREE.Object3D();
   function updateBottles(dt) {
@@ -328,14 +326,13 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     const t = signTexture([name], { w: 512, h: 128, bg: '#c9a227', fg: '#1c1a16', font: 'Oswald', weight: '700', weather: 0.5, seed: x | 0 });
     const s = signPlane(t, 2.2, 0.55); s.position.set(x, h - 0.5, z - d / 2 - 0.01); s.rotation.y = Math.PI; g.add(s);
     for (let k = 0; k < 8; k++) glow.at(SPH, V(x - w * 0.35 + (k % 4) * 0.22, 1.3 + Math.floor(k / 4) * 0.22, z - d / 2 - 0.02), 0.05, [0xff3010, 0x30ff60, 0xffc020][k % 3]);
-    collision.addObstacle({ x: x + WORKS.x, z: z + WORKS.z, r: Math.max(w, d) * 0.55 });
   };
   machine(CV.x0 - 2.6, CV.z, 4.8, 3.4, 3.6, 'FILLER 1'); machine(CV.x1 + 2.6, CV.z, 4.8, 3.4, 3.6, 'CAPPER 2');
   // the bottler housing (Moss gets washed onto this)
   { const B = WL.bottler; const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, WL.bottlerTop, 2.4), machMat); m.position.set(B.x, WL.bottlerTop / 2, B.z); m.castShadow = m.receiveShadow = true; g.add(m);
     const top = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.06, 2.5), std({ map: treadPlate(), metalness: 0.7, roughness: 0.45 })); top.position.set(B.x, WL.bottlerTop + 0.03, B.z); top.receiveShadow = true; g.add(top);
     collision.addGround((x, z) => { const lx = x - WORKS.x - B.x, lz = z - WORKS.z - B.z; return Math.abs(lx) < 1.6 && Math.abs(lz) < 1.2 ? WORKS.y + WL.bottlerTop + 0.06 : null; });
-    bottlerObs = collision.addObstacle({ x: B.x + WORKS.x, z: B.z + WORKS.z, r: 1.4 }); }
+    bottlerObs = collision.addObstacle({ x: B.x + WORKS.x, z: B.z + WORKS.z, r: 1.4, top: WORKS.y + WL.bottlerTop + 0.06 }); }
   // the stainless dopamine pipe right above it
   const dopa = [V(CV.x0 - 1.0, WL.dopaPipeY, 23.4), V(-4, WL.dopaPipeY, 23.4), V(-4, 21, 23.4)];
   route(dopa, 0.22, 0xc8ccce);
@@ -376,7 +373,6 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   };
   setGauge(0.1);
   { const t = signTexture(['NOREPINEPHRINE:', 'EMERGENCY DISTRIBUTION ONLY'], { w: 1024, h: 300, bg: '#efe8d6', fg: '#b01e14', font: 'Oswald', weight: '700', sizes: [1, 0.72], weather: 0.5, seed: 81, border: 10 }); const s = signPlane(t, 1.9, 0.56); s.position.set(NP.x, 3.0, NP.z - 0.34); s.rotation.y = Math.PI; g.add(s); }
-  collision.addObstacle({ x: NP.x + WORKS.x, z: NP.z + WORKS.z, r: 0.55 });
 
   // ---------------------------------------------------------------- the giant doors (west)
   const BD = WL.bigDoors;
@@ -384,7 +380,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   const doorMat = std({ map: doorTex, metalness: 0.6, roughness: 0.55 });
   const leaves = [];
   for (const s of [-1, 1]) {
-    const hinge = new THREE.Group(); hinge.position.set(-hx + 0.25, 0, s < 0 ? BD.z0 : BD.z1); g.add(hinge);
+    const hinge = new THREE.Group(); hinge.userData.collisionManaged = true; hinge.position.set(-hx + 0.25, 0, s < 0 ? BD.z0 : BD.z1); g.add(hinge);
     const w = (BD.z1 - BD.z0) / 2;
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.35, BD.h, w), doorMat); leaf.position.set(0, BD.h / 2, -s * w / 2); leaf.castShadow = leaf.receiveShadow = true; hinge.add(leaf);
     const bm = std({ color: 0x2c2a26, metalness: 0.6, roughness: 0.5 });
@@ -431,7 +427,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   const grate = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), std({ map: (() => { const t = grating(); t.repeat.set(3, 3); return t; })(), alphaTest: 0.5, metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide })); grate.rotation.x = -Math.PI / 2; grate.position.set(DR.x, -0.03, DR.z); g.add(grate);
   const throat = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 5, 32, 1, true), std({ color: 0x0e0c0a, side: THREE.BackSide })); throat.position.set(DR.x, -2.5, DR.z); g.add(throat);
   // the plug (as wide as a tractor tire)
-  const plug = new THREE.Group(); plug.position.set(DR.x, 0.0, DR.z); g.add(plug);
+  const plug = new THREE.Group(); plug.userData.collisionManaged = true; plug.position.set(DR.x, 0.0, DR.z); g.add(plug);
   { const rub = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.22, 0.42, 40), std({ color: 0x1b1a19, roughness: 0.7 })); rub.position.y = 0.05; rub.castShadow = true; plug.add(rub);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 32), std({ color: 0x8d9193, metalness: 0.85, roughness: 0.35 })); cap.position.y = 0.3; plug.add(cap);
     const eye = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 8, 20), cap.material); eye.position.y = 0.5; plug.add(eye);
@@ -439,7 +435,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   const plugEye = () => plug.localToWorld(V(0, 0.5, 0));
   // chain: links along a sagging curve from the plug eye to wherever it is being hauled from
   const nLinks = 60;
-  const chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.07, 0.022, 6, 12), std({ color: 0x5a5550, metalness: 0.85, roughness: 0.4 }), nLinks); chain.visible = false; chain.castShadow = true; g.add(chain);
+  const chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.07, 0.022, 6, 12), std({ color: 0x5a5550, metalness: 0.85, roughness: 0.4 }), nLinks); chain.visible = false; chain.userData.collisionManaged = true; chain.castShadow = true; g.add(chain);
   const setChain = (aLocal, bLocal, sag = 0.6) => {
     chain.visible = true;
     for (let i = 0; i < nLinks; i++) {
@@ -454,7 +450,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(WL.pullVatR * 1.02, WL.pullVatR * 1.02, 0.08, 36), std({ map: treadPlate(45), metalness: 0.7, roughness: 0.4 })); lid.position.set(PV.x, WL.pullVatH + 0.04, PV.z); lid.receiveShadow = true; g.add(lid);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; steel.at(cylGeo(6), V(PV.x + Math.cos(a) * WL.pullVatR * 1.06, 0.1, PV.z + Math.sin(a) * WL.pullVatR * 1.06), V(0.08, 0.2, 0.08), 0x8d9193); }
     collision.addGround((x, z) => (Math.hypot(x - WORKS.x - PV.x, z - WORKS.z - PV.z) < WL.pullVatR - 0.1 ? WORKS.y + WL.pullVatH + 0.08 : null));
-    pullVatObs = collision.addObstacle({ x: PV.x + WORKS.x, z: PV.z + WORKS.z, r: WL.pullVatR + 0.05 }); }
+    pullVatObs = collision.addObstacle({ x: PV.x + WORKS.x, z: PV.z + WORKS.z, r: WL.pullVatR + 0.05, top: WORKS.y + WL.pullVatH + 0.08 }); }
 
   // ---------------------------------------------------------------- the Cathartic Jettison Protocol panel
   const CJ = WL.cjp; const cjpYaw = Math.atan2(DR.x - CJ.x, DR.z - CJ.z);
@@ -474,7 +470,6 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     const pq = signPlane(t, 1.5, 0.62, { metalness: 0.7, roughness: 0.35 }); pq.position.set(0, 0.62, 0.01); cjp.add(pq);
     const note = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.3), new THREE.MeshStandardMaterial({ map: handText(['DO NOT ACTIVATE JUST BECAUSE', 'YOU CAN HANDLE WHAT COMES OUT'], { w: 1024, h: 210, size: 70, color: '#121212', rot: -0.02 }), transparent: true, roughness: 0.9 })); note.position.set(0, 0.17, 0.012); cjp.add(note); }
   const cjpFront = () => cjp.localToWorld(V(0, 1.4, 1.2));
-  collision.addObstacle({ x: CJ.x + WORKS.x, z: CJ.z + WORKS.z, r: 1.45 });
 
   // ---------------------------------------------------------------- monitors + clock (facing north)
   const MO = WL.monitors;
@@ -542,8 +537,8 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     if (Math.hypot(x - NP.x, z - NP.z) < 3 || Math.hypot(x - WL.stair.c.x, z - WL.stair.c.z) < 5.5 || Math.abs(z - CV.z) < 3 || (x < -26 && Math.abs(z) < 10) || (x > 26 && Math.abs(z - FR.z) < 4)) continue;
     if (WL.vats.some(([vx, vz, vr]) => Math.hypot(x - vx, z - vz) < vr + 1.5) || WL.columns.some(([cx2, cz2]) => Math.hypot(x - cx2, z - cz2) < 2)) continue;
     const k = rng();
-    if (k < 0.55) { const n = 1 + Math.floor(rng() * 3); for (let j = 0; j < n; j++) { const px = x + (j % 2) * 0.62, pz = z + Math.floor(j / 2) * 0.62; steel.rod(V(px, 0, pz), V(px, 0.88, pz), 0.29, [0x2e4f7a, 0x8a2f22, 0x3f6e4a, 0xc9a227][Math.floor(rng() * 4)], 14); } collision.addObstacle({ x: x + 0.3 + WORKS.x, z: z + WORKS.z, r: 0.75 }); }
-    else { steel.beam(V(x, 0.07, z), V(x, 0.07, z + 1.2), 1.0, 0.14, 0x8a6a44); for (let j = 0; j < 3; j++) steel.at(BOX, V(x, 0.14 + 0.2 + j * 0.36, z + 0.6), V(0.9, 0.34, 1.1), [0xa98a5e, 0x9a7a52][j % 2]); collision.addObstacle({ x: x + WORKS.x, z: z + 0.6 + WORKS.z, r: 0.8 }); }
+    if (k < 0.55) { const n = 1 + Math.floor(rng() * 3); for (let j = 0; j < n; j++) { const px = x + (j % 2) * 0.62, pz = z + Math.floor(j / 2) * 0.62; steel.rod(V(px, 0, pz), V(px, 0.88, pz), 0.29, [0x2e4f7a, 0x8a2f22, 0x3f6e4a, 0xc9a227][Math.floor(rng() * 4)], 14); } }
+    else { steel.beam(V(x, 0.07, z), V(x, 0.07, z + 1.2), 1.0, 0.14, 0x8a6a44); for (let j = 0; j < 3; j++) steel.at(BOX, V(x, 0.14 + 0.2 + j * 0.36, z + 0.6), V(0.9, 0.34, 1.1), [0xa98a5e, 0x9a7a52][j % 2]); }
   }
 
   // assemble batches

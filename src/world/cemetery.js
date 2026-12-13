@@ -68,7 +68,7 @@ export function buildCemetery({ scene, quality, collision }) {
   const ground = (lx, lz) => cemHeight(lx, lz);
   const W = (lx, lz) => V(CEM.x + lx, CEM.y + ground(lx, lz), CEM.z + lz);
   const obstacles = [];
-  const ob = (lx, lz, r) => { const o = { x: CEM.x + lx, z: CEM.z + lz, r }; obstacles.push(o); collision.addObstacle(o); };
+  const ob = (lx, lz, r) => { const o = { x: CEM.x + lx, z: CEM.z + lz, r, navigationOnly: true }; obstacles.push(o); collision.addObstacle(o); };
 
   // ------------------------------------------------------------ the ground
   const seg = mobile ? 96 : 150;

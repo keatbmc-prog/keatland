@@ -37,7 +37,7 @@ export function createPropPersistence(world, realms) {
     return JSON.stringify({
       home: b.homeRealm, realm: b.realm, ...pose(b.object.position, b.object.quaternion),
       condition: b.condition || undefined,
-      falling: !b.sleeping, packed: b.packed || undefined,
+      anchored: b.anchored || undefined, falling: !b.sleeping, packed: b.packed || undefined,
       recovery: b.recovery ? pose(b.recovery.p, b.recovery.q) : undefined,
       ...changes,
     });
@@ -56,7 +56,8 @@ export function createPropPersistence(world, realms) {
         b.packed = record.packed === true;
         b.condition = [1, 2].includes(record.condition) ? record.condition : 0;
         if (b.condition) applyCondition(b, b.condition);
-        if (!b.packed && record.falling) b.state = 'awake';
+        b.anchored = !b.packed && record.anchored === true;
+        if (!b.packed && !b.anchored && record.falling) b.state = 'awake';
         if (validPose(record.recovery)) b.recovery = { p: vector(record.recovery.p), q: rotation(record.recovery.q) };
       }
     } catch { /* Keep the scene's original pose if storage is unavailable. */ }
@@ -109,11 +110,19 @@ export function createPropPersistence(world, realms) {
     world.on(event, (b) => { if (b.opts.persist) pending = true; });
   }
   world.on('impact', (b, info) => { if (b.opts.persist && info.changed) checkpoint(b); });
+  world.on('anchor', (b) => checkpoint(b));
   world.on('reset', (b) => {
     if (!props.has(b)) return;
     checkpoint(b);
   });
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  return { restore, save, effort, update, checkpoint, packedOrigins, originsFor: (realm) => origins.get(realm) ?? [] };
+  function spawned(id) {
+    try {
+      const record = JSON.parse(localStorage.getItem(propKey(id)));
+      if (realms.has(record?.realm) && validPose(record)) return vector(record.p);
+    } catch { /* No saved instance. */ }
+    return null;
+  }
+  return { restore, save, effort, update, checkpoint, spawned, packedOrigins, originsFor: (realm) => origins.get(realm) ?? [] };
 }

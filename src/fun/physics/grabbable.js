@@ -11,12 +11,16 @@
 // else that walks on collision.groundAt) steps onto them. Tall ones are player obstacles and get pushed.
 // API: /workspace/keatland-missions/grabbable-api.md; the interfaces.md section 3 names (registerBody, defineKind, spawn, impulse, colliders, counts, update) are adapters below.
 import * as THREE from 'three';
-import { profile, restitution } from './contact.js';
+import { STEP_OVER } from '../../player/collision.js';
+import { MOVE } from '../move/controller.js';
+import { profile, restitution, contactPoint } from './contact.js';
 
-const G = 18, STEP = 0.55, SLEEP_V = 0.12, SLEEP_T = 0.4, MAX_V = 14;
+const G = 18, SLEEP_V = 0.12, SLEEP_T = 0.4, MAX_V = 14;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _box = new THREE.Box3();
 const _inv = new THREE.Vector3(), _eu = new THREE.Euler();
 const oldHold = new THREE.Vector3(), oldHoldQ = new THREE.Quaternion(), oldFlight = new THREE.Vector3();
+const rayOrigin = new THREE.Vector3(), rayUp = new THREE.Vector3();
+const contact = new THREE.Vector3();
 const rollingAxis = new THREE.Vector3(), rollingQ = new THREE.Quaternion();
 
 export class Body {
@@ -31,10 +35,10 @@ export class Body {
       object.position.copy(p); object.quaternion.copy(q); par?.add(object);
     }
     this.realm = this.homeRealm = opts.realm ?? 'hub';
-    this.mass = opts.mass ?? 1; this.grab = opts.grab !== false; this.standable = opts.standable !== false;
+    this.mass = opts.mass ?? 1; this.grab = opts.grab !== false;
     this.tip = opts.tip ?? 'auto';
-    this.vel = new THREE.Vector3(); this.state = 'sleep'; this.still = 0; this.wokeAt = 0; this.grounded = true;
-    this.ext = new THREE.Vector3(); // world AABB half extents
+    this.vel = new THREE.Vector3(); this.state = 'sleep'; this.anchored = false; this.support = null; this.still = 0; this.wokeAt = 0; this.grounded = true;
+    this.ext = new THREE.Vector3(); this.inverse = new THREE.Quaternion(); // world AABB half extents
     this.center = new THREE.Vector3(); this.syncFromObject();
     this.home = { p: object.position.clone(), q: object.quaternion.clone() };
     this.moved = false; this.removed = false; this.tipS = null; this.holdQ = new THREE.Quaternion(); this.holdYaw = 0;
@@ -43,8 +47,26 @@ export class Body {
   syncFromObject() { this.center.copy(this.offset).applyQuaternion(this.object.quaternion).add(this.object.position); this.updateExt(); }
   syncToObject() { this.object.position.copy(this.offset).applyQuaternion(this.object.quaternion).negate().add(this.center); }
   updateExt() { // |R| * half
+    this.inverse.copy(this.object.quaternion).invert();
     _m.makeRotationFromQuaternion(this.object.quaternion); const e = _m.elements, h = this.half;
     this.ext.set(Math.abs(e[0]) * h.x + Math.abs(e[4]) * h.y + Math.abs(e[8]) * h.z, Math.abs(e[1]) * h.x + Math.abs(e[5]) * h.y + Math.abs(e[9]) * h.z, Math.abs(e[2]) * h.x + Math.abs(e[6]) * h.y + Math.abs(e[10]) * h.z);
+  }
+  // Vertical ray against the oriented collision box. A tilted object's
+  // AABB is only its broad phase, not a flat platform above empty space.
+  surface(x, z) {
+    if (!this.covers(x, z)) return null;
+    rayOrigin.set(x - this.center.x, 0, z - this.center.z).applyQuaternion(this.inverse);
+    rayUp.set(0, 1, 0).applyQuaternion(this.inverse);
+    let low = -Infinity, high = Infinity, normalY = 0;
+    for (const k of AXES) {
+      const at = rayOrigin[k], d = rayUp[k], half = this.half[k];
+      if (Math.abs(d) < 1e-7) { if (Math.abs(at) > half) return null; continue; }
+      const a = (-half - at) / d, b = (half - at) / d;
+      low = Math.max(low, Math.min(a, b));
+      if (Math.max(a, b) < high) { high = Math.max(a, b); normalY = Math.abs(d); }
+      if (low > high) return null;
+    }
+    return normalY >= 0.58 ? this.center.y + high : null;
   }
   get bottom() { return this.center.y - this.ext.y; }
   get top() { return this.center.y + this.ext.y; }
@@ -84,13 +106,33 @@ export class GrabbableWorld {
     object.userData.body = b;
     return b;
   }
-  remove(b) { if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; b.object.parent?.remove(b.object); b.removed = true; }
+  remove(b) { this.wakeAbove(b); if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; b.object.parent?.remove(b.object); b.removed = true; }
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
   off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
   emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
-  inRealm(b) { return !b.packed && (this.realm === null || b.realm === this.realm); }
+  inRealm(b) { return !b.removed && !b.packed && (this.realm === null || b.realm === this.realm); }
   hasStrength(b) { return !!b?.grab && (b.opts.lift ?? 0) <= this.strength; }
-  canLift(b) { return this.hasStrength(b) && this.inRealm(b); }
+  canLift(b) { return this.hasStrength(b) && this.inRealm(b) && !b.anchored; }
+  canAnchor(b) { return !!b?.opts.persist && this.inRealm(b) && !b.tool; }
+  toggleAnchor(b) {
+    if (!this.canAnchor(b) || b === this.offhand) return false;
+    if (b.anchored) {
+      b.anchored = false;
+      b.vel.set(0, 0, 0);
+      this.wakeAbove(b);
+      this.wake(b);
+    } else {
+      if (b === this.holding) this.holding = null;
+      b.anchored = true;
+      b.state = 'sleep';
+      b.turns = [];
+      b.tipS = null;
+      b.vel.set(0, 0, 0);
+    }
+    this.collision.refresh();
+    this.emit('anchor', b);
+    return true;
+  }
   get active() { let n = 0; for (const b of this.bodies) if (this.inRealm(b) && (b.state === 'awake' || b.state === 'tip')) n++; return n; }
 
   /** the body the ray (origin, unit dir) hits first within `reach`: { body, d } | null */
@@ -114,7 +156,7 @@ export class GrabbableWorld {
     const r = this.pick(o, dir, reach); if (r) return r;
     let best = null, bc = cosMin;
     for (const b of this.bodies) {
-      if (b.held || !this.canLift(b)) continue;
+      if (b.held || (!this.canLift(b) && !b.anchored)) continue;
       _v.copy(b.center).sub(o); const d = _v.length(); if (d < 1e-4 || d - Math.max(b.ext.x, b.ext.y, b.ext.z) > reach) continue;
       const c = _v.dot(dir) / d; if (c > bc) { bc = c; best = { body: b, d }; }
     }
@@ -190,7 +232,7 @@ export class GrabbableWorld {
   }
   /** a push on `b` along the horizontal `dir` (unit-ish) with `strength` (m/s for a mass-1 body); tall things topple */
   shove(b, dir, strength = 3) {
-    if (!b || b.held) return;
+    if (!b || b.held || b.anchored) return;
     if (b.opts.fixture) { this.doinking?.nudgeFixture(b, dir, strength / b.mass); return; }
     _v.set(dir.x, 0, dir.z); if (_v.lengthSq() < 1e-6) return; _v.normalize();
     const dv = strength / Math.max(0.2, b.mass);
@@ -201,23 +243,26 @@ export class GrabbableWorld {
     this.emit('push', b, { strength: dv });
   }
   /** the highest standable body top under (x, z) (null if none): the collision ground for body tops */
-  surfaceY(x, z) {
+  surfaceY(x, z, maxY = Infinity) {
     let best = null;
+    this.surfaceBody = null;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held || !b.standable || b === this._exclude || b.state === 'tip') continue;
-      if (!b.covers(x, z, this._exclude ? -0.01 : 0.02)) continue;
-      const y = b.top; if (best === null || y > best) best = y;
+      if (!this.inRealm(b) || b.held || b === this._exclude || b.state === 'tip' || b.opts.fixture) continue;
+      const y = b.surface(x, z);
+      if (y !== null && y <= maxY && (best === null || y > best)) {
+        best = y;
+        this.surfaceBody = b;
+      }
     }
     return best;
   }
   /** what you would stand on at (x, z) from height nearY: { y, body } (body null = the ground itself) */
   surfaceAt(x, z, nearY = Infinity, step = 0.7) {
-    const y = this._groundAt(x, z, nearY, step); if (y === null) return null;
-    const body = this.bodies.find((b) => this.inRealm(b) && !b.held && b.standable && b.covers(x, z, 0.02) && Math.abs(b.top - y) < 1e-4) ?? null;
-    return { y, body };
+    const y = this._groundAt(x, z, nearY, step);
+    return y === null ? null : { y, body: this.surfaceBody };
   }
   /** put every body back where the world started it (also forgets the session copy) */
-  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { if (b.packed) continue; b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
+  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { if (b.packed) continue; b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.anchored = false; b.support = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
 
   // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
   /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
@@ -241,26 +286,24 @@ export class GrabbableWorld {
     if (count > this.maxTotal) { const old = this.bodies.find((o) => o !== b && o.sleeping && o.opts.kind); if (old) { old.object.parent?.remove(old.object); this.remove(old); } }
     return b;
   }
-  impulse(b, v) { if (!b || b.held) return; this.wake(b); this.wakeAbove(b); b.vel.addScaledVector(v, 1 / Math.max(0.2, b.mass)).clampLength(0, MAX_V); }
+  impulse(b, v) { if (!b || b.held || b.anchored) return; this.wake(b); this.wakeAbove(b); b.vel.addScaledVector(v, 1 / Math.max(0.2, b.mass)).clampLength(0, MAX_V); }
   counts() { const a = this.active; return { total: this.bodies.length, awake: a, sleeping: this.bodies.length - a }; }
   update(dt) { this.step(dt); }
-  /** `{x, z, r, top, bottom, id}` per standable body, for collision.addDynamic(() => physics.colliders) (movement lane's y-aware resolve) */
   get colliders() {
-    const out = this._cols ||= []; let n = 0;
-    for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held || b.state === 'tip' || !b.standable) continue;
-      const o = out[n] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '' }; n++;
-      o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.id = b.id ?? b.object.name;
-    }
-    out.length = n; return out;
+    return this.obstacles().map(({ x, z, r, top, bottom, id }) => ({ x, z, r, top, bottom, id }));
   }
 
   // ---------------------------------------------------------------- simulation
-  wake(b) { if (b.state === 'sleep') { b.state = 'awake'; b.still = 0; b.wokeAt = this.t; this.enforceCap(b); } b.moved = true; }
+  wake(b) { if (b.anchored) return; if (b.state === 'sleep') { b.state = 'awake'; b.still = 0; b.wokeAt = this.t; this.enforceCap(b); } b.moved = true; }
   /** wake whatever rests on b (it is about to move) */
   wakeAbove(b, depth = 0) {
-    if (depth > 6) return;
-    for (const o of this.bodies) if (o !== b && !o.packed && o.realm === b.realm && o.state === 'sleep' && Math.abs(o.bottom - b.top) < 0.06 && overlapXZ(o, b, -0.01)) { this.wake(o); this.wakeAbove(o, depth + 1); }
+    if (depth >= this.bodies.length) return;
+    for (const o of this.bodies) {
+      if (o === b || o.packed || o.realm !== b.realm || !o.sleeping || o.anchored) continue;
+      if (o.support !== b && (Math.abs(o.bottom - b.top) >= 0.08 || !overlapXZ(o, b))) continue;
+      this.wake(o);
+      this.wakeAbove(o, depth + 1);
+    }
   }
   enforceCap(keep) {
     while (this.active >= this.maxActive) {
@@ -276,6 +319,7 @@ export class GrabbableWorld {
     b.vel.set(0, 0, 0); b.state = 'sleep'; b.syncToObject(); this.emit('sleep', b);
   }
   startTip(b, dir) {
+    if (b.anchored) return;
     this.wakeAbove(b); if (b.state === 'sleep') { b.state = 'awake'; b.wokeAt = this.t; this.enforceCap(b); }
     const w = Math.abs(dir.x) * b.ext.x + Math.abs(dir.z) * b.ext.z;
     const pivot = new THREE.Vector3(b.center.x + dir.x * w, b.bottom, b.center.z + dir.z * w);
@@ -289,7 +333,7 @@ export class GrabbableWorld {
     b.object.quaternion.copy(s.q0).premultiply(_q);
     b.center.copy(s.c0).sub(s.pivot).applyQuaternion(_q).add(s.pivot);
     if (s.a >= Math.PI / 2 - 1e-4) this.finishTip(b, s.w);
-    else b.syncToObject();
+    else { b.updateExt(); b.syncToObject(); }
   }
   finishTip(b, w = 4) {
     const s = b.tipS; if (!s) return;
@@ -308,12 +352,18 @@ export class GrabbableWorld {
   /** a floor for props only (a table top, a forge bed): fn(x, z, maxY) -> y or null; the player never stands on these */
   addSurface(fn) { (this.surfaceFns ||= []).push(fn); return fn; }
   _groundAt(x, z, nearY, step) {
-    let g = this.collision.groundAt(x, z, nearY, step); const s = this.surfaceY(x, z);
+    let g = this.collision.groundAt(x, z, nearY, step);
+    const maxY = nearY + step;
+    const geometric = this.collision.geometryFloor(x, z, g ?? nearY - 50, maxY);
+    if (geometric !== null && (g === null || geometric > g)) g = geometric;
+    const s = this.surfaceY(x, z, maxY);
     if (this.surfaceFns) for (const f of this.surfaceFns) { const y = f(x, z, nearY + step); if (y !== null && y !== undefined && y <= nearY + step && (g === null || y > g)) g = y; }
     // the tops of the world's solids (a car roof, an altar, a stone): props rest on them (the plain floor lookup does not offer them)
-    const S = this.solids(), maxY = nearY + step;
+    const S = this.solids();
     for (let i = 0; i < S.length; i++) { const o = S[i]; if (o.off || o.top > maxY || (g !== null && o.top <= g)) continue; if (Math.hypot(x - o.x, z - o.z) < (o.standR ?? o.r)) g = o.top; }
-    return s !== null && s <= nearY + step && (g === null || s > g) ? s : g;
+    if (s !== null && (g === null || s > g)) return s;
+    this.surfaceBody = null;
+    return g;
   }
   /** a body that is below a solid's top is against its side: slide out along the circle and bounce a little (a car, an altar, a stone) */
   bumpSolids(b, prevBottom) {
@@ -334,7 +384,7 @@ export class GrabbableWorld {
     for (let i = 0; i < 5; i++) {
       const x = c.x + (i === 0 ? 0 : (i & 1 ? ex : -ex)), z = c.z + (i === 0 ? 0 : (i & 2 ? ez : -ez));
       const y = this._groundAt(x, z, nearY, reach);
-      if (i === 0) centre = y;
+      if (i === 0) { centre = y; if (out) out.body = this.surfaceBody; }
       if (y !== null && (best === null || y > best)) { best = y; if (out) out.set(x, y, z); }
     }
     this._exclude = null;
@@ -402,15 +452,20 @@ export class GrabbableWorld {
     c.x += v.x * dt; c.z += v.z * dt; c.y += v.y * dt;
     if (spec || b.throwGrace !== undefined) this.doinking?.fly(b, oldFlight);
     this.bumpSolids(b, prevBottom);
+    const rb = Math.min(b.ext.x, b.ext.z);
+    const r = this.collision.geometry.resolve(c.x, c.z, rb, Math.max(b.bottom, prevBottom) + 0.06, b.top);
+    if (r.x !== c.x) v.x *= -0.3;
+    if (r.z !== c.z) v.z *= -0.3;
+    c.x = r.x; c.z = r.z;
     // the rock: no floor where the body now is = a wall (or the edge of the world): back out, bounce
     this._exclude = b; const gc = this._groundAt(c.x, c.z, c.y + 0.3, 50); this._exclude = null;
     if (gc === null && this._groundAt(ox, oz, Infinity, 0) !== null) { c.x = ox; c.z = oz; v.x *= -0.35; v.z *= -0.35; }
     // floor / stack
-    const hit = _inv; const s = this.supportUnder(b, hit, 0.35 + Math.max(0, -v.y * dt));
+    const hit = _inv; const s = this.supportUnder(b, hit, 0.035 + Math.max(0, prevBottom - b.bottom));
     if (s !== null && b.bottom <= s + 1e-3) {
       const vy = -v.y; c.y = s + b.ext.y;
       if (vy > 2.2) { v.y = vy * restitution(b); this.emit('impact', b, { speed: vy }); } else v.y = 0;
-      b.grounded = true;
+      b.grounded = true; b.support = hit.body;
       const roll = b.opts.roll;
       const speed = Math.hypot(v.x, v.z);
       rollingAxis.set(v.z, 0, -v.x).normalize();
@@ -430,7 +485,7 @@ export class GrabbableWorld {
       const f = Math.exp(-dt * (rolls ? 1.25 : spec?.friction ?? 7)); v.x *= f; v.z *= f;
       // hanging off the thing under it: slide off the high side
       if (hit.centre === null || hit.centre < s - 0.08) { _v.set(c.x - hit.x, 0, c.z - hit.z); if (_v.lengthSq() > 1e-6) { _v.normalize(); v.x += _v.x * 6 * dt; v.z += _v.z * 6 * dt; } b.still = 0; }
-    } else b.grounded = false;
+    } else { b.grounded = false; b.support = null; }
     const recovery = b.recovery ?? b.home;
     if (c.y < Math.min(-90, recovery.p.y - 60)) {
       b.object.position.copy(recovery.p); b.object.quaternion.copy(recovery.q);
@@ -449,52 +504,71 @@ export class GrabbableWorld {
       const a = B[i], b = B[j]; if (a.sleeping && b.sleeping) continue;
       if (a.state === 'tip' || b.state === 'tip') continue;
       if (this.doinking?.striking(a) || this.doinking?.striking(b)) continue;
-      if ((a.held && a.opts.hold?.passive) || (b.held && b.opts.hold?.passive)) continue; // a tool in the hand does not shove what it is about to work on
+      if ((a.held && (a.opts.hold?.passive || a.opts.place)) || (b.held && (b.opts.hold?.passive || b.opts.place))) continue; // a tool in the hand does not shove what it is about to work on
       const oy = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom); if (oy < 0.04) continue; // stacked or apart vertically
       const dx = b.center.x - a.center.x, dz = b.center.z - a.center.z;
       const px = a.ext.x + b.ext.x - Math.abs(dx), pz = a.ext.z + b.ext.z - Math.abs(dz);
       if (px <= 0 || pz <= 0) continue;
       // tiny vertical overlap: one is resting on the other's edge - lift instead of shoving sideways
       if (oy < 0.12) continue;
-      const wa = a.held ? 0 : b.held ? 1 : a.sleeping ? 0.25 : b.sleeping ? 0.75 : 0.5, wb = 1 - wa;
+      if (!contactPoint(a, a.center, a.object.quaternion, b, contact)) continue;
+      const fixedA = a.anchored || a.held, fixedB = b.anchored || b.held;
+      if (fixedA && fixedB) continue;
+      const invA = fixedA ? 0 : 1 / a.mass, invB = fixedB ? 0 : 1 / b.mass;
+      const wa = invA / (invA + invB), wb = 1 - wa;
       const relV = (px < pz ? (b.vel.x - a.vel.x) * Math.sign(dx || 1) : (b.vel.z - a.vel.z) * Math.sign(dz || 1));
       if (px < pz) { const s = Math.sign(dx || 1) * px; a.center.x -= s * wa; b.center.x += s * wb; }
       else { const s = Math.sign(dz || 1) * pz; a.center.z -= s * wa; b.center.z += s * wb; }
       const hitV = -relV; // closing speed
       const mover = a.held || (!a.sleeping && a.vel.lengthSq() > b.vel.lengthSq()) ? a : b, other = mover === a ? b : a;
-      if (hitV > 3 && !other.held) { _v2.set(other.center.x - mover.center.x, 0, other.center.z - mover.center.z); this.shove(other, _v2, hitV * 0.6 * mover.mass); this.emit('impact', other, { speed: hitV, source: mover, energy: 0.5 * mover.mass * hitV * hitV }); }
-      else { if (other.sleeping && !other.held && hitV > 0.2) this.wake(other); }
+      if (hitV > 3 && !other.held && !other.anchored) { _v2.set(other.center.x - mover.center.x, 0, other.center.z - mover.center.z); this.shove(other, _v2, hitV * 0.6 * mover.mass); this.emit('impact', other, { speed: hitV, source: mover, energy: 0.5 * mover.mass * hitV * hitV }); }
+      else if (other.sleeping && hitV > 0.2) this.wake(other);
       if (!a.held) { a.syncToObject(); if (!a.sleeping) this.wakeAbove(a); } if (!b.held) { b.syncToObject(); if (!b.sleeping) this.wakeAbove(b); }
     }
   }
-  /** player contact: walking into a tall body pushes it, running into a tippy one knocks it over; small ones get kicked */
+  /** Keep loose-object kicks and pushes clear of the stack and mantle paths. */
   playerContact(dt) {
-    const P = this.player; if (!P || !P.enabled) return;
-    const p = P.position, sp = Math.hypot(P.vel.x, P.vel.z); if (sp < 0.4) return;
+    const P = this.player;
+    if (!P?.enabled || P.grounded === false || P.ctl?.mantle) return;
+    const p = P.position, speed = Math.hypot(P.vel.x, P.vel.z);
+    if (speed < 0.4) return;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held || b.state === 'tip' || b.opts.fixture) continue;
-      if (b.bottom > p.y + 1.6 || b.top < p.y + 0.05) continue;
-      const qx = Math.max(-b.ext.x, Math.min(b.ext.x, p.x - b.center.x)) + b.center.x, qz = Math.max(-b.ext.z, Math.min(b.ext.z, p.z - b.center.z)) + b.center.z;
-      const dx = qx - p.x, dz = qz - p.z, d = Math.hypot(dx, dz), reach = P.radius + 0.12;
-      if (d > reach || d < 1e-5) continue;
-      const nx = dx / d, nz = dz / d, into = (P.vel.x * nx + P.vel.z * nz); if (into < 0.3) continue;
-      const small = b.top - p.y < 0.32;
-      if (!small && b.top - p.y <= STEP && b.standable) continue; // you step onto it instead
-      _v2.set(nx, 0, nz);
-      if (small) { if (this.t - (b.kickT ?? -9) > 0.3) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); b.vel.y += 1.2; this.emit('effort', b, { amount: 0.15 }); } continue; } // a kick
-      if (sp > 5) { if (this.t - (b.kickT ?? -9) > 0.4) { b.kickT = this.t; this.shove(b, _v2, into * 1.2); } }
-      else { this.wake(b); const push = into * Math.min(1, 1.4 / b.mass); b.vel.x = nx * push; b.vel.z = nz * push; this.wakeAbove(b); }
-      this.emit('effort', b, { amount: 0.45 * into * dt });
+      if (!this.inRealm(b) || b.anchored || b.held || b.state === 'tip' || b.opts.fixture) continue;
+      const rise = b.top - p.y;
+      if (b.bottom > p.y + 1.6 || rise < 0.05 || this.t - (b.kickT ?? -9) < 0.4) continue;
+      const dx = Math.max(-b.ext.x, Math.min(b.ext.x, p.x - b.center.x)) + b.center.x - p.x;
+      const dz = Math.max(-b.ext.z, Math.min(b.ext.z, p.z - b.center.z)) + b.center.z - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d > P.radius + 0.12 || d < 1e-5) continue;
+      const nx = dx / d, nz = dz / d, into = P.vel.x * nx + P.vel.z * nz;
+      if (into < 0.3 || this.bodies.some(o => o !== b && this.inRealm(o) && !o.held && !o.opts.fixture &&
+        overlapXZ(o, b) && (Math.abs(o.bottom - b.top) < 0.08 || Math.abs(o.top - b.bottom) < 0.08))) continue;
+      const small = rise < 0.32;
+      const facing = -Math.sin(P.yaw) * nx - Math.cos(P.yaw) * nz;
+      if (!small && rise <= STEP_OVER + 0.02) continue;
+      if (!small && speed <= 5 && P.ctl && rise <= MOVE.reachGround && facing >= MOVE.mantleCone) continue;
+      if (small || speed > 5) {
+        b.kickT = this.t;
+        this.shove(b, _v2.set(nx, 0, nz), into * 1.2);
+        if (small && b.state !== 'tip') b.vel.y += 1.2;
+      } else {
+        this.wakeAbove(b);
+        this.wake(b);
+        const push = into * Math.min(1, 1.4 / b.mass);
+        b.vel.x = nx * push; b.vel.z = nz * push;
+      }
+      this.emit('effort', b, { amount: small ? 0.15 : 0.45 * into * dt });
     }
   }
-  /** the player's obstacles: bodies too tall to step onto, as circles (the player pushes them by walking) */
   obstacles() {
-    const out = this._obs; out.length = 0; const P = this.player; if (!P || this._exclude) return out;
-    const y = P.position.y;
+    const out = this._obs; out.length = 0;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held || b.state === 'tip' || b.opts.fixture) continue;
-      if (b.bottom > y + 1.7 || (!b.standable && b.top < y + 0.32)) continue; // standable ones always: their top is a floor to the movement lane
-      const o = out[out.length] ||= { x: 0, z: 0, r: 0, top: 0, bottom: 0, id: '', body: null }; o.x = b.center.x; o.z = b.center.z; o.r = Math.min(b.ext.x, b.ext.z) * 0.6 + Math.max(b.ext.x, b.ext.z) * 0.3; o.top = b.top; o.bottom = b.bottom; o.standR = b.standable ? Math.min(b.ext.x, b.ext.z) + 0.05 : 0; o.id = b.id ?? b.object.name; o.body = b;
+      if (!this.inRealm(b) || b.held || b.state === 'tip') continue;
+      const o = b.collider ??= { id: b.id ?? b.object.name, body: b, surface: (x, z) => b.surface(x, z) };
+      o.x = b.center.x; o.z = b.center.z; o.hx = b.ext.x; o.hz = b.ext.z;
+      o.r = Math.max(o.hx, o.hz); o.top = b.top; o.bottom = b.bottom; o.yaw = b.object.rotation.y;
+      o.mover = o;
+      if (o.hx >= 0.035 && o.hz >= 0.035) out.push(o);
     }
     return out;
   }
