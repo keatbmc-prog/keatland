@@ -2,8 +2,8 @@
 // initPhysics(ctx) -> { pre, post, onRealm, onTeleport, hint, reactionAt, holdStart, holdEnd, physics... }
 // The system is src/fun/physics/grabbable.js (documented in /workspace/keatland-missions/grabbable-api.md).
 //   - tap = the normal poke / slap / pat (a prop in reach just takes the hit: a push)
-//   - grabbing is a toggle: hold E / mouse for HOLD_MS (a tool: at once) = grab, and it stays in your hand after you let go of the
-//     button; the next press of E (or a click, for something that is not a tool) puts it down. Phone: the X button grabs at once and
+//   - grabbing is a toggle: press E / mouse on a loose prop (or a tool) = grab at once, and it stays in your hand after you let go of the
+//     button; the next press of E (or a click, for something that is not a tool) puts it down. A press on nothing liftable is the usual poke / slap. Phone: the X button grabs at once and
 //     it stays held when the thumb lifts; the next tap on X puts it down; the throw button tosses it toward the screen centre.
 //   - two hands: a tool can be moved to the off hand (world.stow(): the tongs, once they hold steel), so the main hand is free to
 //     take the hammer, crank the blower, flip a switch. With the main hand empty, the toggle's press makes the off hand let go
@@ -16,7 +16,7 @@ import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
 import { createTools } from './tools.js';
 
-const HOLD_MS = 220, REACH = 2.3;
+const REACH = 2.3;
 
 export function initPhysics(ctx) {
   const { scene, camera, player, collision, quality, fp, transitions, audio } = ctx;
@@ -39,7 +39,7 @@ export function initPhysics(ctx) {
   const useHeld = () => (world.holding && live() ? tools.use() : false);
   const assist = !!quality.touch; // phones: the crosshair is forgiving (the grabbable nearest the view axis)
   const aim = () => (live() ? (assist ? world.pickNear : world.pick).call(world, camera.position, camera.getWorldDirection(dir), REACH) : null);
-  // press state for keyboard / mouse: pending (down, < HOLD_MS) -> held (grabbed) ; touch uses holdStart/holdEnd directly
+  // press state for keyboard / mouse: down -> held (grabbed on the press) ; touch uses holdStart/holdEnd directly
   const S = { down: false, t: 0, held: false, tap: false };
   const tryGrab = () => { const h = aim(); if (h?.body.grab && world.grab(h.body)) { fp.setHold({ grip: 1, spread: 0.3 }); return true; } return false; };
   const drop = () => { const b = world.holding; if (b) { if (b.opts.place && live()) world.placeHeld(REACH + 0.1); else world.release(); } fp.setHold(world.holding ? { grip: 1, spread: 0.3 } : null); };
@@ -58,9 +58,9 @@ export function initPhysics(ctx) {
   function press(e) {
     if (S.down) return; const h = claim() ? aim() : null; if (!h) return;
     S.key = e.type === 'keydown';
-    e.stopImmediatePropagation(); e.preventDefault?.(); // not a tap yet: wait to see whether it becomes a hold
+    e.stopImmediatePropagation(); e.preventDefault?.();
     S.down = true; S.t = 0; S.held = false;
-    if (h.body.tool && tryGrab()) S.held = true; // a tool comes to hand on the press itself (nobody slaps a hammer)
+    if (tryGrab()) S.held = true; // one press: it comes to hand at once and stays (the next press puts it down)
   }
   function release(e) {
     if (!S.down) return;
@@ -98,7 +98,6 @@ export function initPhysics(ctx) {
     pick: (o, d, reach) => world.pick(o, d, reach),
     pre(dt) {
       if (!ctx.entered()) return;
-      if (S.down && !S.held) { S.t += dt * 1000; if (S.t >= HOLD_MS && tryGrab()) S.held = true; else if (S.t >= HOLD_MS && !aim()) S.t = HOLD_MS; }
       if (realms.has(ctx.realm())) world.step(dt);
       tools.update(dt);
     },
