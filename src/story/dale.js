@@ -154,5 +154,6 @@ export class Dale {
       else if (this.task.act === 'listen') { this.fig.head.rotation.z = 0.35; }
       else if (this.task.act === 'smoke') { AR.sh.rotation.x = -1.2; AR.el.rotation.x = -1.9 + Math.max(0, Math.sin(t * 0.8)) * 0.4; }
     } else this.fig.head.rotation.z = 0;
+    this.fig.rig?.updateEdit?.();
   }
 }

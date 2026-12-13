@@ -1,7 +1,8 @@
 // A figure faces +Z with its feet at the origin. Joints are Groups, so poses are just rotations:
 // figure.pose = 'stand' | 'sit' | 'walk' | 'powerwalk' | 'hold' | 'floor' | 'pull' | 'swim' | 'ballet' | 'heave' | 'lounge'.
 import * as THREE from 'three';
-import { createHumanoid, poseHumanoid, studies } from '../characters/rig.js';
+import { registerSkinEdit } from '../characters/modelEdits.js';
+import { createHumanoid, poseHumanoid, studies, workerStudy } from '../characters/rig.js';
 import { canvasTexture } from '../materials/textures.js';
 import { mulberry32 } from '../core/noise.js';
 import { Eyeball } from './style/goop.js';
@@ -72,13 +73,14 @@ export class Figure {
     const k = S.height / 1.8, b = S.build;
     this.group = new THREE.Group(); this.group.name = 'figure:' + kind; this.group.actor = this;
     const body = new THREE.Group(); this.body = body; this.group.add(body); // procedural parts (hidden by GLB overrides)
-    const study = castStudies.get(kind);
+    const study = kind === 'worker' ? workerStudy : castStudies.get(kind);
     if (study) {
       const rig = this.rig = createHumanoid(study, { sceneProps:true });
       const modelHeight = study.hip + study.chest + .11 + study.head[1]*1.52;
       this.unit = S.height / modelHeight;
       rig.root.scale.setScalar(this.unit);
       body.add(rig.root);
+      registerSkinEdit(rig);
       this.pelvis = rig.pelvis;
       this.spine = rig.spine;
       this.head = rig.head;
@@ -86,10 +88,12 @@ export class Figure {
       this.legs = rig.limbs.map(({side,thigh,shin,foot}) => ({ s:side, hip:thigh, knee:shin, ankle:foot }));
       this.arms = rig.limbs.map(({side,upper,elbow,hand}) => ({ s:side, sh:upper, el:elbow, hand }));
       // Speech bubbles and handheld props use the same animated joints as the skinned mesh.
-      this.mouthInner = new THREE.Mesh(new THREE.PlaneGeometry(.09,.037), new THREE.MeshBasicMaterial({color:0x412829}));
-      this.mouthInner.position.set(0,study.head[1]*.34,.157);
-      this.mouthInner.visible = false;
-      rig.head.add(this.mouthInner);
+      if (kind !== 'worker') {
+        this.mouthInner = new THREE.Mesh(new THREE.PlaneGeometry(.09,.037), new THREE.MeshBasicMaterial({color:0x412829}));
+        this.mouthInner.position.set(0,study.head[1]*.34,.157);
+        this.mouthInner.visible = false;
+        rig.head.add(this.mouthInner);
+      }
       this.eyes = []; this.brows = [];
       this.k = k;
       this.t = 0; this.talkT = 0; this.talkLoud = false; this.squash = 0;
@@ -395,7 +399,8 @@ export class Figure {
     const syl = talking ? Math.max(0, Math.sin(t * (this.talkLoud ? 15 : 12.5)) * (0.6 + 0.4 * Math.sin(t * 4.1 + 1.3))) : 0;
     const open = talking ? 0.25 + syl * (this.talkLoud ? 1.0 : 0.75) : 0;
     this._mo = (this._mo ?? 0) + (open - (this._mo ?? 0)) * Math.min(1, dt * 22);
-    if (this.rig) { this.mouthInner.visible = talking; this.mouthInner.scale.y = .17 + this._mo*.9; }
+    if (this.rig?.mesh.morphTargetDictionary?.speak !== undefined) this.rig.mesh.morphTargetInfluences[0] = this._mo;
+    else if (this.rig) { this.mouthInner.visible = talking; this.mouthInner.scale.y = .17 + this._mo*.9; }
     else if (this.mouthInner) { this.mouthInner.scale.y = 0.22 + this._mo * 1.1; this.mouthInner.scale.x = 1.25 - this._mo * 0.25; this.lip.scale.y = 0.3 + this._mo * 0.9; }
     const tgt = this.lookAt || cameraPos;
     const shut = this.flinchT >= 0 && this.flinchT < 0.22; // a hard blink: lids shut and the iris hidden for a clear close
@@ -407,6 +412,7 @@ export class Figure {
     let sq = Math.sin(t * 2.2) * 0.018 + syl * 0.03;
     if (this.pose === 'walk' || this.pose === 'powerwalk') sq += Math.abs(Math.sin(t * (this.pose === 'powerwalk' ? 2.3 : 1.7) * Math.PI)) * 0.04 - 0.02;
     this.squash += (sq - this.squash) * Math.min(1, dt * 12);
+    this.rig?.updateEdit?.();
     if (!this.rig) this.body.scale.set(1 - this.squash * 0.5, 1 + this.squash, 1 - this.squash * 0.5);
   }
   /** start the mouth flapping for `dur` seconds (called by the speech layer when this figure says a line) */

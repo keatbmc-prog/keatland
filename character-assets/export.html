@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Keatland character GLB export</title>
+<label>Character <select id="character">
+<option>Keat</option><option>Moss</option><option>Dale</option><option>HR Keat</option><option>Factory Keat</option>
+<option>Photonlite</option><option>Factory Worker</option><option>Gloria</option><option>Mortimer</option><option>Dot</option><option>Big Rhonda</option><option>Wendell</option>
+</select></label>
+<button id="download">Download GLB</button>
+<script type="module">
+import './export.js';
+document.querySelector('#download').onclick = () => window.characterExport(document.querySelector('#character').value);
+</script>

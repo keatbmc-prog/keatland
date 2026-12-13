@@ -460,6 +460,12 @@ async function boot() {
         moss.flinch(Math.sign(-R.dot(X)) || 1); } };
     }
     { const b = fun.physics.reactionAt?.(_rd); if (b) return b; } // FUN:physics (a loose prop: poke / slap pushes it)
+    if (realm === 'hub') {
+      const { rig } = hubCast.photon;
+      if (rayNear(rig.head.getWorldPosition(_rh),.31,2.4)) {
+        return { kind:'photonlight', style:'poke', onHit:()=>hubCast.greetPhoton(player.position) };
+      }
+    }
     if (realm === 'hub') for (const c of flock.creatures) if (rayNear(c.headPos(_rh), 0.25 + 0.5 * c.spec.h, 2.5)) return { kind: 'gnome', pat: true, onSlap: () => c.pat(), at: (out) => { c.headPos(out); out.y += 0.16 * c.spec.h; return out; } }; // a forgiving cone: the hoods are small and low; at = the crown, so the palm can sit on it
     return null;
   };
@@ -864,7 +870,7 @@ async function boot() {
     sys('audio', null, 'audio', () => audio, () => null); sys('music', null, 'audio', () => music, () => null); sys('caveAudio', null, 'audio', () => caveAudio, () => null);
     sys('jungleAudio', null, 'audio', () => jAudio, () => null); sys('voice', null, 'audio', () => voice, () => null); sys('toadNav', null, 'ui', () => toadNav, () => null);
     const figs = (list) => list.filter((c) => c && c.obj);
-    diag.registerCharacters('hub', () => [...flock.creatures.map((c) => ({ name: c.name, obj: c.root })), ...hubCast.residents.map(({rig}) => ({ name: rig.study.name, obj: rig.root }))]);
+    diag.registerCharacters('hub', () => [...flock.creatures.map((c) => ({ name: c.name, obj: c.root })), ...hubCast.residents.map(({rig}) => ({ name: rig.study.displayName ?? rig.study.name, obj: rig.root }))]);
     diag.registerCharacters('jungle', () => figs([{ name: 'stalker', obj: stalker?.group }]));
     diag.registerCharacters('story', () => (story ? figs([{ name: 'moss', obj: story.exterior.moss.group }, { name: 'keaten (reception)', obj: story.reception.keaten.group }, { name: 'keaten (backrooms)', obj: story.back.keaten.group }, { name: 'dale', obj: story.dale.fig.group }]) : []));
     diag.registerCharacters('works', () => (works?.cast ? figs(['keaten', 'dale', 'worker'].map((w) => ({ name: w, obj: works.cast[w]?.fig?.group }))) : []));

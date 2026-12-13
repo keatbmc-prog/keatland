@@ -5,6 +5,7 @@
 // not look at you. (Only the sword's burst makes them flinch.) Their ceremony still drives U.ritual,
 // which the chant, the runes, the light shafts and the heart listen to.
 import * as THREE from 'three';
+import { registerRigidEdit } from '../characters/modelEdits.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sweepGeometry } from '../geometry/sweep.js';
 import { U } from '../materials/library.js';
@@ -90,6 +91,7 @@ class Creature {
       const cm = new THREE.Mesh(mergeGeometries(sp.map((g) => { g.deleteAttribute('aSway'); g.deleteAttribute('aPhase'); return g; }), false), new THREE.MeshLambertMaterial({ color: 0xc8b070, emissive: 0x3a2a10 })); this.body.add(cm);
     }
     scene.add(this.root);
+    registerRigidEdit(spec.name,this.root);
     // runtime state
     this.pos = V(0, 0, 0); this.heading = 0; this.target = null; this.gait = this.rng() * 10;
     this.look = null; this.mode = 'idle'; this.pause = 0; this.startle = 0; this.raise = 0;

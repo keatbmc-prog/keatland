@@ -45,8 +45,6 @@ export function buildCast(root) {
   keaten.fig.hold(cane, 'R', V(0, -0.08, 0.03));
   const hat = new THREE.Group(); { const m = std({ color: 0x552e61, roughness: 0.5 }); const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.104, 0.135, 8), m); crown.position.y = 0.0675; hat.add(crown); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.18, 0.022, 8), m); hat.add(brim); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.026, 8), std({ color: 0xb58b49 })); band.position.y = 0.012; hat.add(band); }
   hat.position.set(-0.035, 0.37, -0.02); hat.rotation.z = -0.18; hat.visible = false; keaten.fig.head.add(hat);
-  // the worker's hard hat
-  { const hh = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0xf2c12a, roughness: 0.4 })); hh.position.y = 0.16; worker.fig.head.add(hh); const br = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.01, 18), hh.material); br.position.y = 0.165; worker.fig.head.add(br); }
   // the Moss v3.5 pen
   const pen = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 10), std({ color: 0x1d3a6a, metalness: 0.4, roughness: 0.3 })); b.rotation.z = Math.PI / 2; pen.add(b); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.04, 10), std({ color: 0xd8d2c4, metalness: 0.9, roughness: 0.2 })); c.rotation.z = Math.PI / 2; c.position.x = 0.06; pen.add(c); }
   pen.visible = false;

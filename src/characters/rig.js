@@ -17,6 +17,18 @@ studies.push({
   shirt:0x72448a, pants:0x42343e, boot:0x3c2937,
 });
 
+export const photonliteStudy = {
+  ...studies[0], name:'Photonlite', displayName:'Photon Light', motion:'Keat', outfit:'photonlite',
+  width:1.13, head:[.154,.232,.149], skin:0xb87950, hair:0x27201c,
+  shirt:0x292a29, pants:0x2a2c34, boot:0x35312c,
+};
+
+export const workerStudy = {
+  ...studies[0], name:'Factory Worker', motion:'Keat', outfit:'worker',
+  width:1.12, head:[.157,.218,.143], skin:0xc98a60, hair:0x3b2921,
+  shirt:0x1f8294, pants:0x3a3459, boot:0x272233,
+};
+
 const material = new T.MeshLambertMaterial({ vertexColors:true });
 const ankle = .16;
 const clamp = T.MathUtils.clamp;
@@ -25,6 +37,7 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
   const {hip,knee,chest,arm,fore,width:w,skin,shirt,pants,boot,hair} = s;
   const moss = s.name === 'Moss', dale = s.name === 'Dale', keat = !moss && !dale;
   const hr = s.name === 'HR Keat', factory = s.outfit === 'factory';
+  const photon = s.outfit === 'photonlite', worker = s.outfit === 'worker';
   const root = new T.Group();
   const bones = [], positions = [], colors = [], indices = [], weights = [];
   const shoulder = (moss ? .277 : .248)*w, leg = .135*w, neckY = hip+chest;
@@ -136,6 +149,17 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
         print(0x9aab79,side,[[x+.021,hip+y-.019],[x+.049,hip+y-.014],[x+.052,hip+y-.031],[x+.032,hip+y-.039]]);
       }
     }
+  } else if (photon) {
+    loft([[neckY-.085,.146,.128,0,-.005,spine,0x181918],
+      [neckY+.072,.127,.114,0,-.025,spine,0x353633]],8);
+    patch(spine,0x17191a,[[-.105,neckY+.02,.13],[.105,neckY+.02,.13],[0,neckY-.235,.172]]);
+    for (const side of [-1,1]) {
+      patch(spine,0x454540,[[side*.122,neckY+.052,.106],[side*.142,neckY-.005,.127],
+        [side*.024,neckY-.23,.156],[side*.006,neckY-.24,.168]]);
+      ribbon(spine,0x161819,side*.165,hip+.215,.152,side*-.044,.143,.009,.015);
+    }
+    ribbon(spine,0x605c55,0,hip+.168,.151,0,chest-.40,.021,.008);
+    ribbon(spine,0x77736a,0,neckY-.278,.175,0,.042,0,.015);
   } else {
     const placket = factory?0xb383b9:keat?0x23252b:dale?0x484936:0xa28b6c;
     ribbon(spine,placket,0,hip+.16,.149,dale?.038:0,chest-.18,-.027,.012);
@@ -174,14 +198,29 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
     patch(head,moss?0xa6d6c5:0xe1bd93,[[x-.034,y-.003,.148],[x+.033,y-.005,.149],[x+.027,y-.017,.15],[x-.029,y-.017,.15]]);
     ribbon(head,0x242220,x+.006,y-.016,.153,0,.015,0,.013);
     patch(head,hair,[[x-.05,y+.029,.143],[x+.044,y+.043+side*(dale?.023:.007),.14],[x+.048,y+.022,.144],[x-.044,y+.016,.145]]);
-    if(keat) loft([[headY+.092,.016,.015,side*hw,.017,head,0x9d7450],[headY+.14,.02,.017,side*hw,.017,head,0xb89160]],5);
+    if(keat && !photon) loft([[headY+.092,.016,.015,side*hw,.017,head,0x9d7450],[headY+.14,.02,.017,side*hw,.017,head,0xb89160]],5);
   }
   const noseY=headY+hh*.67;
   const nose=[[-.026,noseY-.026,.142],[.033,noseY-.031,.142],[.009,noseY+.054,.142],[.016,noseY-.018,.205]];
   patch(head,skin,[nose[0],nose[2],nose[3]]);
   patch(head,tint(skin,.72).getHex(),[nose[2],nose[1],nose[3]]);
   patch(head,tint(skin,.60).getHex(),[nose[1],nose[0],nose[3]]);
-  ribbon(head,0x643d32,-.043,headY+hh*.36,.146,.09,dale?.021:.004,.001,.009);
+  const mouthStart = positions.length;
+  const mouthY = headY+hh*.36;
+  ribbon(head,worker?0x472720:0x643d32,-.043,mouthY,worker?.153:.146,.09,dale?.021:.004,.001,.009);
+  const mouthEnd = positions.length;
+  if (worker) {
+    const brim = headY+hh*1.34;
+    loft([
+      [brim,.169,.146,0,.027,head,0xc89822],
+      [brim+.021,.171,.146,0,.027,head,0xf2c12a],
+      [brim+.034,.146,.132,0,-.006,head,0xd9a622],
+      [brim+.103,.115,.103,0,-.008,head,0xf2c12a],
+      [brim+.135,.064,.068,0,-.010,head,0xf8d34c],
+    ]);
+    patch(head,0x7f573e,[[-.078,headY+.087,.13],[-.024,headY+.036,.126],
+      [.048,headY+.038,.123],[.085,headY+.082,.13],[.063,headY+.014,.091],[-.050,headY+.014,.091]]);
+  }
   if (hr) {
     const cord = [0xd6c4a2,0xe7d8b2,0xbcaa8b,0xdacdaf];
     const crown = headY + hh*1.51;
@@ -213,10 +252,30 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
       [brim+.171,.092,.082,-.066,-.019,head,0x774680],
     ]);
   }
-  if(keat) {
+  if (photon) {
+    loft([
+      [headY+hh*.97,hw*.97,hd*.92,0,-.032,head,0x352b24],
+      [headY+hh*1.25,hw*.99,hd*1.03,-.006,-.018,head,hair],
+      [headY+hh*1.56,hw*.76,hd*.84,.013,-.018,head,hair],
+    ]);
+    for (let i=0;i<7;i++) {
+      const x = (i-3)*.037;
+      loft([[headY+hh*1.28,.031,.054,x,.053,head,hair],
+        [headY+hh*1.56,.029,.045,x+.027,.040,head,0x302722],
+        [headY+hh*(1.72+.09*Math.sin(i*.64)),.004,.008,x+.073,-.003,head,0x382e27]],5);
+    }
+    for (const side of [-1,1]) {
+      patch(head,0x614331,[[side*.139,headY+.143,.093],[side*.102,headY+.107,.135],
+        [side*.052,headY+.099,.146],[side*.040,headY+.045,.139],[side*.019,headY+.023,.102],
+        [side*.082,headY+.044,.112],[side*.128,headY+.086,.108]]);
+    }
+    patch(head,0x583b2b,[[-.047,headY+.058,.147],[.047,headY+.058,.147],
+      [.030,headY+.022,.129],[-.031,headY+.022,.129]]);
+    ribbon(head,0x634332,-.066,headY+.098,.151,.132,.003,.001,.009);
+  } else if(keat && !worker) {
     patch(head,hair,[[-.11,headY+.106,.141],[-.012,headY+.122,.164],[.105,headY+.101,.142],[.033,headY+.092,.165],[-.007,headY+.105,.166]]);
     loft([[headY-.026,.016,.029,.01,.104,head,hair],[headY+.028,.058,.053,.008,.123,head,hair],[headY+.072,.086,.033,0,.117,head,hair]],6);
-  } else {
+  } else if (!worker) {
     loft([
       [headY+hh*.87,hw*.98,hd*.98,-.015,-.045,head,hair,head,0,.055],
       [headY+hh*1.22,hw*1.09,hd*1.08,-.019,-.026,head,hair,head,0,.058],
@@ -244,9 +303,9 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
       [h-.147,handWidth*.55,.031,x-side*.009,.016,hand,moss?metal:skin],
       [h-.092,handWidth,.044,x,.01,hand,moss?metal:skin],
       [h-.026,handWidth*.81,.046,x,0,hand,moss?metal:skin],
-      [h+.026,.047,.046,x,0,elbow,moss?0x303938:skin,hand,.50],
-      [e-.14,.065*w,.061,x,0,elbow,moss?metal:skin],
-      [e-.038,.083*w,.079,x,-.005,elbow,moss?0x444d48:skin,upper,.20],
+      [h+.026,photon?.062:.047,photon?.057:.046,x,0,elbow,photon?0x1e201f:moss?0x303938:skin,hand,.50],
+      [e-.14,(photon?.083:.065)*w,photon?.078:.061,x,0,elbow,photon?shirt:moss?metal:skin],
+      [e-.038,.083*w,.079,x,-.005,elbow,photon?shirt:moss?0x444d48:skin,upper,.20],
       [e+.025,.085*w,.082,x,-.007,upper,shirt,elbow,.48],
       [e+.087,.104*w,.090,x,-.006,upper,shirt],
       [y-.142,(moss?.107:.093)*w,moss?.105:.094,x,-.014,upper,shirt],
@@ -281,7 +340,8 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
       [ankle-.111,flare,.178,lx+side*.023,.067,foot,boot],
       [ankle-.055,flare*.94,.173,lx+side*.022,.061,foot,boot],
       [ankle+.064,flare*.76,.089,lx,0,foot,boot,shin,.31],
-      [ankle+.105,flare*.85,.09,lx,0,shin,pants],
+      [ankle+.105,flare*.85,.09,lx,0,shin,photon?boot:pants],
+      ...(photon?[[ankle+.255,flare*.89,.092,lx,0,shin,boot],[ankle+.29,flare*.96,.10,lx,0,shin,pants]]:[]),
       [knee-.204,flare*.90,.092,lx,0,shin,pants],
       [knee-.072,flare,.105,lx,0,shin,pants,thigh,.18],
       [knee+.04,flare*1.02,.11,lx,0,thigh,pants,shin,.45],
@@ -289,12 +349,20 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
       [hip-.07,.138*w,.140,lx,0,thigh,pants,pelvis,.55],
       [hip+.037,.121*w,.127,lx,0,pelvis,pants],
     ]);
-    if(!moss) {
+    if(!moss && (!photon || side===1)) {
       const px=lx+side*.043;
       patch(thigh,tint(pants,.83).getHex(),[[px-.062,hip-.22,.123],[px+.064,hip-.241,.123],[px+.052,hip-.397,.109],[px-.052,hip-.373,.113]]);
       ribbon(thigh,tint(pants,1.2).getHex(),px-.062,hip-.236,.13,.117,-.019,-.003,.009);
     }
-    for(let i=0;i<3;i++) ribbon(foot,0x8d7157,lx-.04,ankle+i*.015-.039,.169-i*.027,.08,.006,0,.004);
+    if (photon) {
+      for(let i=0;i<5;i++) {
+        const laceY=ankle+.095+i*.028;
+        ribbon(shin,0x625951,lx-.041,laceY,.092,.082,.025,0,.004);
+        ribbon(shin,0x544b44,lx+.041,laceY,.093,-.082,.025,0,.004);
+      }
+    } else {
+      for(let i=0;i<3;i++) ribbon(foot,0x8d7157,lx-.04,ankle+i*.015-.039,.169-i*.027,.08,.006,0,.004);
+    }
   }
 
   const geometry=new T.BufferGeometry();
@@ -303,6 +371,14 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
   geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
   geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
   geometry.computeVertexNormals();
+  if (worker) {
+    const delta = new Float32Array(positions.length);
+    for (let i=mouthStart+1;i<mouthEnd;i+=3) delta[i] = (positions[i]-mouthY)*1.75;
+    const mouth = new T.Float32BufferAttribute(delta,3);
+    mouth.name = 'speak';
+    geometry.morphAttributes.position = [mouth];
+    geometry.morphTargetsRelative = true;
+  }
   const mesh=new T.SkinnedMesh(geometry,material);
   mesh.castShadow=true;
   mesh.name=s.name+' low-poly mesh';
@@ -574,4 +650,42 @@ export function poseHumanoid(rig, action, t, pace = 1) {
   else if (action === 'crouch') crouchPose(rig, phase);
   else if (action === 'reach') reachPose(rig, phase);
   else if (action === 'shrug') shrugPose(rig, phase);
+}
+
+// The glasses stay parented to the head for glTF compatibility. During the
+// pull, their local transform counteracts the head and keeps the frame in hand.
+export function poseShadesOff(rig, glasses, seconds) {
+  poseHumanoid(rig,'stand',0);
+  const acquire = ease(seconds,.16,.77);
+  const pull = ease(seconds,.87,1.22);
+  const lower = ease(seconds,1.22,2.12);
+  rig.head.rotation.x = -.11*acquire + .11*lower;
+  rig.head.rotation.y = .09*acquire - .09*lower;
+  rig.head.rotation.z = .065 - .087*acquire + .047*lower;
+  rig.root.updateWorldMatrix(true,true);
+
+  const l = rig.limbs[1];
+  const face = vector(0,rig.study.head[1]*.83,.171);
+  const grip = vector(.14,.025,0);
+  const tip = vector(-1,-.18,.06).lerp(vector(-.1,-1,.02),lower).normalize();
+  const handOrientation = palmOrientation(tip,forward);
+  glasses.position.copy(face);
+  glasses.position.z += .178*pull + .043*Math.sin(Math.PI*lower);
+  glasses.position.y -= .84*lower;
+  glasses.position.x += .23*lower;
+  glasses.rotation.set(.80*lower,-.29*lower,.47*lower);
+  const gripPoint = grip.applyQuaternion(glasses.quaternion).add(glasses.position);
+  const wristTarget = rig.spine.worldToLocal(rig.head.localToWorld(gripPoint))
+    .addScaledVector(tip,-.105).sub(l.collar.position).sub(l.upper.position);
+  const wrist = vector(.08,-rig.study.arm-rig.study.fore+.034,.033).lerp(wristTarget,acquire);
+  solveLimb(l.upper,l.elbow,l.hand,wrist,vector(.81,-.72,.17),direction=>
+    palmOrientation(direction,forward).slerp(handOrientation,acquire));
+
+  if (seconds >= .87) {
+    // Match the actual wrist even when the IK target reaches the arm's limit.
+    rig.root.updateWorldMatrix(true,true);
+    const wristInSpine = rig.spine.worldToLocal(l.hand.getWorldPosition(new T.Vector3()));
+    const held = rig.head.worldToLocal(rig.spine.localToWorld(wristInSpine.addScaledVector(tip,.105)));
+    glasses.position.copy(held.sub(vector(.14,.025,0).applyQuaternion(glasses.quaternion)));
+  }
 }
