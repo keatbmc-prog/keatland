@@ -1,5 +1,5 @@
-// Whispers: the dream noticing you. Lines from the 2D prototype (SAMPLE copy, to be replaced by
-// Keaten's own words) are written INTO the world - chalked on the floor, scratched into stone -
+// Whispers: the dream noticing you. Lines from Keaten's own collection, Letters & Occasional Squiggles
+// (Section I, Keatisms), are written INTO the world - chalked on the floor, scratched into stone -
 // and only write themselves in when you come close, stroke by stroke, then fade when you leave.
 import * as THREE from 'three';
 import { textTexture } from '../materials/textures.js';
@@ -7,12 +7,12 @@ import { U } from '../materials/library.js';
 
 export const WHISPERS = [
   // text lines, position, yaw (direction the text reads facing), size, colour, surface
-  { lines: ['Shh. It is still asleep.', 'You are walking around inside its dream.'], pos: [0, 0.03, 21.2], yaw: 0, w: 5.2, color: '#a9d3cc' },
-  { lines: ['Don\u2019t count the eyes.', 'They are already counting you.'], pos: [0, 0.4, -36], yaw: 0, w: 4.2, color: '#f4e04d', surface: 'bridge' },
-  { lines: ['Everything here is very large', 'and slightly too close.'], pos: [-5.5, 0.03, 2.5], yaw: 0.7, w: 6, color: '#a9d3cc' },
-  { lines: ['The honeycomb is not a wall.', 'It is a skin. Please wipe your feet.'], pos: [-2.2, 0.03, -15.5], yaw: 0.35, w: 3.8, color: '#e3a6c4' },
-  { lines: ['If it wakes up, act natural.', 'Be a doorknob.'], pos: [0, 0.2, -49.5], yaw: 0, w: 4.4, color: '#ffb36a', surface: 'maw' },
-  { lines: ['The toads aren\u2019t guarding the treasure.', 'They\u2019re guarding you from the treasure.'], pos: [-8.4, 0.03, -8.4], yaw: -0.85, w: 4.6, color: '#d8ff6a' },
+  { lines: ['I get to be a figment', 'of my own imagination.'], pos: [0, 0.03, 21.2], yaw: 0, w: 5.2, color: '#a9d3cc' },
+  { lines: ['The place exists whether the visitor', 'understands it or not.'], pos: [0, 0.4, -36], yaw: 0, w: 4.2, color: '#f4e04d', surface: 'bridge' },
+  { lines: ['There\u2019s no such thing as wrong.', 'There\u2019s just other options.'], pos: [-5.5, 0.03, 2.5], yaw: 0.7, w: 6, color: '#a9d3cc' },
+  { lines: ['They simply exist, and that is', 'their measure of the universal flow.'], pos: [-2.2, 0.03, -15.5], yaw: 0.35, w: 3.8, color: '#e3a6c4' },
+  { lines: ['Jump for the stars.', 'The worst that can happen is', 'breaking an ankle or hip.'], pos: [0, 0.2, -49.5], yaw: 0, w: 4.4, color: '#ffb36a', surface: 'maw' },
+  { lines: ['A living digital embodiment', 'of my noggin.'], pos: [-8.4, 0.03, -8.4], yaw: -0.85, w: 4.6, color: '#d8ff6a' },
 ];
 
 export function buildWhispers(scene, groundAt) {
