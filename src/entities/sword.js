@@ -106,7 +106,7 @@ export class Sword {
     this.swordG.rotation.set(0.08, 0.6, -0.1);
     this.restY = this.swordG.position.y;
     this.group.add(this.swordG);
-    collision.addObstacle({ x: base.x, z: base.z, r: 2.0 });
+    collision.addObstacle({ x: base.x, z: base.z, r: 2.0, navigationOnly: true });
     // lights & fx
     this.light = new THREE.PointLight(0x9fe8ff, 0, 18, 2); this.light.position.set(0, 2.2, 0); this.group.add(this.light);
     this.halo = glowSprite(0x9fe8ff, 3.5, 0); this.halo.position.set(0, 1.8, 0); this.group.add(this.halo);

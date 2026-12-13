@@ -40,7 +40,7 @@ export function createGrabbables({ scene, collision, ground, quality, physics = 
           for (let s = 0.05; s <= 1.5; s += 0.05) { const x = position.x + hx / hl * s, z = position.z + hz / hl * s; if (collision.groundAt(x, z, _pos.y, 5) !== null) { _pos.x = x; _pos.z = z; break; } }
         }
         const body = p.spawn(kind.name, _pos, imp); if (!body) return null;
-        if (body.mesh) body.mesh.rotation.y = yaw;
+        if (body.mesh) { body.mesh.rotation.y = yaw; body.syncFromObject?.(); }
         mine.push(body); return body;
       }
       return null; // no physics lane: nothing to drop
@@ -49,6 +49,9 @@ export function createGrabbables({ scene, collision, ground, quality, physics = 
     get bodies() { return ready() ? prune() : []; }, // physics Bodies (mesh, top, sleeping)
   };
   const _imp = new THREE.Vector3(), _pos = new THREE.Vector3();
-  const prune = () => { for (let i = mine.length - 1; i >= 0; i--) if (mine[i].removed || (mine[i].mesh && !mine[i].mesh.parent)) mine.splice(i, 1); return mine; };
+  const prune = () => {
+    const stored = ready()?.world?.bodies.filter(b => b.opts.kind === 'stool');
+    if (stored) return stored;
+ for (let i = mine.length - 1; i >= 0; i--) if (mine[i].removed || (mine[i].mesh && !mine[i].mesh.parent)) mine.splice(i, 1); return mine; };
   return api;
 }

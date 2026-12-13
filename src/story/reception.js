@@ -5,6 +5,7 @@
 // in a mop-head wig. Walk up to the box and the plaque turns, the chair collapses, the trees say
 // "groooowth...", and the door you came in by is no longer there. The only way on is the
 // fluorescent corridor beyond the wrecked chair.
+import { movableScenery } from '../fun/physics/scenery.js';
 import * as THREE from 'three';
 import { S, SL, FLOOR } from './layout.js';
 import { V, std, box, cyl, tiledBox } from './kit.js';
@@ -62,7 +63,7 @@ export function dustMotes(count, box3, color = 0xffe2b0, size = 1) {
 export function buildReception({ root, collision, quality, voiceTrees }) {
   const rng = rngOf(301);
   const W = (x, z) => ({ x: S.x + x, z: S.z + z });
-  const wall = (x1, z1, x2, z2, r = 0.16) => { const a = W(x1, z1), b = W(x2, z2); return collision.addWall({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r }); };
+  const wall = (x1, z1, x2, z2, r = 0.16) => { const a = W(x1, z1), b = W(x2, z2); return collision.addWall({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r, top: S.y + SL.rH }); };
   const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r }); };
   const g = new THREE.Group(); g.name = 'reception'; root.add(g);
 
@@ -179,12 +180,18 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   const tag = signPlane(signTexture(SIGNS.converterTag, { w: 256, h: 256, bg: '#f6e27a', fg: '#2a2a50', font: 'Caveat', weight: '700', weather: 0.2, seed: 74 }), 0.09, 0.09); tag.position.set(C.x - 3.25, topY + 0.13, C.z + 0.13); tag.rotation.set(-0.4, 0.3, 0.1); g.add(tag);
   // behind the counter: mini-fridge with the Human Pretzel magnet, a stool, the banner
   { const fx = C.x + 2.5, fz = C.z - 1.5;
-    box(0.55, 0.85, 0.55, std({ color: 0xece6d8, roughness: 0.35, metalness: 0.1 }), fx, FLOOR + 0.425, fz, { parent: g }); box(0.02, 0.3, 0.03, frame, fx + 0.2, FLOOR + 0.55, fz + 0.29, { parent: g });
-    const pretzel = new THREE.Mesh(new THREE.TorusKnotGeometry(0.035, 0.012, 64, 8, 2, 3), std({ color: 0xd9a47e, roughness: 0.5 })); pretzel.position.set(fx - 0.08, FLOOR + 0.66, fz + 0.29); pretzel.scale.z = 0.4; g.add(pretzel);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), std({ color: 0xd9a47e })); head.position.set(fx - 0.08, FLOOR + 0.725, fz + 0.29); g.add(head);
-    const lbl = signPlane(signTexture([SIGNS.pretzel], { w: 256, h: 64, bg: '#a3261c', fg: '#fff', font: 'Oswald', weight: '600', weather: 0.1, seed: 75 }), 0.1, 0.025); lbl.position.set(fx - 0.08, FLOOR + 0.6, fz + 0.282); g.add(lbl);
-    obstacle(fx, fz, 0.4);
-    cyl(0.18, 0.18, 0.05, std({ color: 0x3a2a1a }), C.x - 1, FLOOR + 0.7, C.z - 0.9, { parent: g }); cyl(0.02, 0.02, 0.7, frame, C.x - 1, FLOOR + 0.35, C.z - 0.9, { parent: g, seg: 6 });
+    const fridge = new THREE.Group(); fridge.position.set(fx, FLOOR, fz); g.add(fridge);
+    box(0.55, 0.85, 0.55, std({ color: 0xece6d8, roughness: 0.35, metalness: 0.1 }), 0, 0.425, 0, { parent: fridge }); box(0.02, 0.3, 0.03, frame, 0.2, 0.55, 0.29, { parent: fridge });
+    const pretzel = new THREE.Mesh(new THREE.TorusKnotGeometry(0.035, 0.012, 64, 8, 2, 3), std({ color: 0xd9a47e, roughness: 0.5 })); pretzel.position.set(-0.08, 0.66, 0.29); pretzel.scale.z = 0.4; fridge.add(pretzel);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), std({ color: 0xd9a47e })); head.position.set(-0.08, 0.725, 0.29); fridge.add(head);
+    const lbl = signPlane(signTexture([SIGNS.pretzel], { w: 256, h: 64, bg: '#a3261c', fg: '#fff', font: 'Oswald', weight: '600', weather: 0.1, seed: 75 }), 0.1, 0.025); lbl.position.set(-0.08, 0.6, 0.282); fridge.add(lbl);
+    movableScenery(fridge, 'reception-fridge', 17, 68, { surface: 'metal' });
+    const stool = new THREE.Group();
+    stool.position.set(C.x - 1, FLOOR, C.z - 0.9);
+    g.add(stool);
+    cyl(0.18, 0.18, 0.05, std({ color: 0x3a2a1a }), 0, 0.7, 0, { parent: stool });
+    cyl(0.02, 0.02, 0.7, frame, 0, 0.35, 0, { parent: stool, seg: 6 });
+    movableScenery(stool, 'reception-stool', 1.2, 0, { surface: 'wood' });
   }
   const bannerTex = signTexture(SIGNS.banner, { w: 2048, h: 320, bg: '#f2e6c8', fg: '#a3261c', font: 'Rye', sizes: [1.15, 0.7, 0.7], weather: 0.5, seed: 76, border: 10 });
   const banner = signPlane(bannerTex, 6.6, 1.03, { side: THREE.DoubleSide }); banner.position.set(C.x, FLOOR + 2.45, C.z - 0.9); g.add(banner);
@@ -195,7 +202,6 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   const card = std({ map: cardboardTexture(), roughness: 0.95 });
   const desk = box(1.35, 0.82, 0.82, card, Hd.x, FLOOR + 0.41, Hd.z, { parent: g });
   const flap = box(1.35, 0.02, 0.35, card, Hd.x, FLOOR + 0.8, Hd.z + 0.55, { parent: g }); flap.rotation.x = 0.55;
-  obstacle(Hd.x - 0.35, Hd.z, 0.5); obstacle(Hd.x + 0.35, Hd.z, 0.5);
   const hrSign = signPlane(signTexture(SIGNS.hrBox, { w: 768, h: 512, bg: '#e9dfc6', fg: '#2a2219', font: 'Caveat', weight: '700', sizes: [1.6, 0.85, 0.65], weather: 0.3, seed: 81 }), 0.72, 0.48);
   hrSign.position.set(Hd.x - 0.15, FLOOR + 0.42, Hd.z + 0.415); g.add(hrSign);
   const feel = signPlane(signTexture(SIGNS.feelings, { w: 256, h: 256, bg: '#f4a6b8', fg: '#2a1a20', font: 'Caveat', weight: '700', weather: 0.2, seed: 82 }), 0.16, 0.16); feel.position.set(Hd.x + 0.45, FLOOR + 0.52, Hd.z + 0.416); feel.rotation.z = 0.08; g.add(feel);
@@ -224,15 +230,27 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.pose = 'sit';
   const kMug = mug(signTexture(['HR'], { w: 256, h: 128, bg: '#f0ebe0', fg: '#2a2a2a', font: 'Rye', weather: 0.1, seed: 87 })); keaten.hold(kMug, 'R', V(0, -0.1, 0.06));
   g.add(keaten.group);
-  const keatenObs = obstacle(Hd.x, Hd.z - 0.95, 0.4);
-  // complaints box + the mop
-  { const cb2 = box(0.6, 0.45, 0.45, card, Hd.x + 1.4, FLOOR + 0.225, Hd.z - 0.2, { parent: g }); const lab = signPlane(signTexture([SIGNS.complaints], { w: 512, h: 128, bg: '#e9dfc6', fg: '#2a2219', font: 'Caveat', weight: '700', weather: 0.2, seed: 88 }), 0.5, 0.12); lab.position.set(Hd.x + 1.4, FLOOR + 0.25, Hd.z + 0.03); g.add(lab);
-    const mopPole = cyl(0.014, 0.014, 1.5, std({ color: 0xb02a2a }), Hd.x + 1.85, FLOOR + 0.75, Hd.z - 0.1, { parent: g, seg: 6 }); mopPole.rotation.z = 0.25;
-    const mopHead = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.25, 12, 1, true), std({ color: 0xe2d6b8, roughness: 1, side: THREE.DoubleSide })); mopHead.position.set(Hd.x + 2.03, FLOOR + 0.12, Hd.z - 0.1); g.add(mopHead);
-    obstacle(Hd.x + 1.45, Hd.z - 0.2, 0.4); }
-  // the career ladder sign hanging from the ceiling
-  { const lad = signPlane(signTexture(SIGNS.careerLadder, { w: 512, h: 1280, bg: '#efe6d0', fg: '#2a2219', font: 'Oswald', weight: '600', weather: 0.5, seed: 89, border: 10 }), 0.75, 1.9, { side: THREE.DoubleSide }); lad.position.set(Hd.x - 2.4, FLOOR + 1.95, Hd.z - 0.6); lad.rotation.y = 0.2; g.add(lad);
-    for (const s of [-1, 1]) cyl(0.004, 0.004, 0.25, frame, Hd.x - 2.4 + s * 0.33, FLOOR + 3.0, Hd.z - 0.6, { parent: g, seg: 4 }); }
+  // Complaints box, its mop, and the sign on two short wires.
+  {
+    const carton = new THREE.Group(); carton.position.set(Hd.x + 1.4, FLOOR, Hd.z - 0.2); g.add(carton);
+    box(0.6, 0.45, 0.45, card, 0, 0.225, 0, { parent: carton });
+    const lab = signPlane(signTexture([SIGNS.complaints], { w: 512, h: 128, bg: '#e9dfc6', fg: '#2a2219', font: 'Caveat', weight: '700', weather: 0.2, seed: 88 }), 0.5, 0.12);
+    lab.position.set(0, 0.25, 0.23); carton.add(lab);
+    movableScenery(carton, 'reception-complaints-box', 0.9, 0, { surface: 'paper' });
+    const mop = new THREE.Group(); mop.position.set(Hd.x + 1.85, FLOOR, Hd.z - 0.1); g.add(mop);
+    const pole = cyl(0.014, 0.014, 1.5, std({ color: 0xb02a2a }), 0, 0.75, 0, { parent: mop, seg: 6 });
+    pole.rotation.z = 0.25;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.25, 12, 1, true), std({ color: 0xe2d6b8, roughness: 1, side: THREE.DoubleSide }));
+    head.position.set(0.18, 0.12, 0); mop.add(head);
+    movableScenery(mop, 'reception-mop', 0.85, 0, { surface: 'wood', standable: false });
+  }
+  {
+    const wire = new THREE.Group(); wire.position.set(Hd.x - 2.4, FLOOR + 3.12, Hd.z - 0.6); g.add(wire);
+    const lad = signPlane(signTexture(SIGNS.careerLadder, { w: 512, h: 1280, bg: '#efe6d0', fg: '#2a2219', font: 'Oswald', weight: '600', weather: 0.5, seed: 89, border: 10 }), 0.75, 1.9, { side: THREE.DoubleSide });
+    lad.position.y = -1.17; lad.rotation.y = 0.2; wire.add(lad);
+    for (const side of [-1, 1]) cyl(0.004, 0.004, 0.25, frame, side * 0.33, -0.12, 0, { parent: wire, seg: 4 });
+    movableScenery(wire, 'reception-ladder-sign', 1.6, 0, { surface: 'wood', fixture: 'pendulum', grab: false, standable: false });
+  }
   // posters, the facilities map, the waiting area
   const poster = (lines, x, y, z, ry, w, h, o = {}) => { const p = signPlane(signTexture(lines, { w: 768, h: Math.round(768 * h / w), weather: 0.5, seed: Math.round(x * 7 + z * 3), ...o }), w, h); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); const fr = box(w + 0.06, h + 0.06, 0.02, std({ color: 0x2a2219, roughness: 0.6 }), x, y, z, { parent: g, cast: false }); fr.rotation.y = ry; fr.position.addScaledVector(V(Math.sin(ry), 0, Math.cos(ry)), -0.012); return p; };
   poster(SIGNS.hrPoster, 1.6, FLOOR + 1.7, rz0 + 0.16, 0, 1.3, 0.95, { bg: '#f2e6c8', fg: '#3a2a1a', font: 'Oswald', weight: '500', sizes: [1.15, 0.9, 0.9, 0.9], border: 16 });
@@ -244,20 +262,37 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   poster(SIGNS.map, cb + 1.1, FLOOR + 1.55, rz0 + 0.16, 0, 0.85, 1.15, { bg: '#e8eef0', fg: '#1d2a44', font: 'Oswald', weight: '500', sizes: [0.9, 0.6, 0.7, 0.7, 0.7, 0.7, 1.15, 0.5], border: 14, borderColor: '#a3261c' });
   // waiting chairs + a table of Keatland Motors brochures facing the window
   { const seatM = std({ color: 0x5a3a2a, roughness: 0.7 });
-    for (let i = 0; i < 3; i++) { const x = -10.5 + i * 0.7, z = -16.2; box(0.6, 0.06, 0.55, seatM, x, FLOOR + 0.45, z, { parent: g }); box(0.6, 0.5, 0.06, seatM, x, FLOOR + 0.72, z - 0.25, { parent: g }); for (const s of [-1, 1]) box(0.04, 0.45, 0.5, frame, x + s * 0.28, FLOOR + 0.22, z, { parent: g }); }
-    obstacle(-9.8, -16.2, 1.0);
-    box(0.8, 0.45, 0.5, woodLight, -7.6, FLOOR + 0.225, -16.0, { parent: g });
+    for (let i = 0; i < 3; i++) {
+      const seat = new THREE.Group();
+      seat.position.set(-10.5 + i * 0.7, FLOOR, -16.2);
+      g.add(seat);
+      box(0.6, 0.06, 0.55, seatM, 0, 0.45, 0, { parent: seat });
+      box(0.6, 0.5, 0.06, seatM, 0, 0.72, -0.25, { parent: seat });
+      for (const s of [-1, 1]) box(0.04, 0.45, 0.5, frame, s * 0.28, 0.22, 0, { parent: seat });
+      movableScenery(seat, 'reception-chair-' + i, 1.8, 3, { surface: 'wood' });
+    }
+    const table = new THREE.Group(); table.position.set(-7.6, FLOOR, -16); g.add(table);
+    box(0.8, 0.45, 0.5, woodLight, 0, 0.225, 0, { parent: table });
     const bro = signPlane(signTexture(['2026 KEATLAND MOTORS', 'PRE-OWNED · PRE-JACKED · POST-CATALYTIC'], { w: 512, h: 360, bg: '#a3261c', fg: '#f2e6c8', font: 'Oswald', weight: '600', sizes: [1, 0.45], weather: 0.3, seed: 91 }), 0.21, 0.15);
-    for (let i = 0; i < 3; i++) { const b = bro.clone(); b.rotation.set(-Math.PI / 2, 0, (rng() - 0.5) * 0.6); b.position.set(-7.7 + i * 0.1, FLOOR + 0.452 + i * 0.002, -16 + (rng() - 0.5) * 0.1); g.add(b); }
-    obstacle(-7.6, -16.0, 0.4);
+    for (let i = 0; i < 3; i++) { const b = bro.clone(); b.rotation.set(-Math.PI / 2, 0, (rng() - 0.5) * 0.6); b.position.set(-0.1 + i * 0.1, 0.452 + i * 0.002, (rng() - 0.5) * 0.1); table.add(b); }
+    movableScenery(table, 'reception-brochure-table', 7.5, 31, { surface: 'wood' });
     // a dead plant
-    cyl(0.18, 0.14, 0.4, std({ color: 0x8a4a2a }), 13.8, FLOOR + 0.2, -15.2, { parent: g }); for (let i = 0; i < 7; i++) { const st = cyl(0.006, 0.006, 0.7, std({ color: 0x6b5a3a }), 13.8 + (rng() - 0.5) * 0.15, FLOOR + 0.7, -15.2 + (rng() - 0.5) * 0.15, { parent: g, seg: 4 }); st.rotation.set((rng() - 0.5) * 0.8, 0, (rng() - 0.5) * 0.8); }
-    obstacle(13.8, -15.2, 0.3);
+    const plant = new THREE.Group();
+    plant.position.set(13.8, FLOOR, -15.2);
+    g.add(plant);
+    cyl(0.18, 0.14, 0.4, std({ color: 0x8a4a2a }), 0, 0.2, 0, { parent: plant });
+    for (let i = 0; i < 7; i++) {
+      const stem = cyl(0.006, 0.006, 0.7, std({ color: 0x6b5a3a }), (rng() - 0.5) * 0.15, 0.7, (rng() - 0.5) * 0.15, { parent: plant, seg: 4 });
+      stem.rotation.set((rng() - 0.5) * 0.8, 0, (rng() - 0.5) * 0.8);
+    }
+    movableScenery(plant, 'reception-plant', 1.4, 0, { standable: false, surface: 'ceramic' });
   }
   // puddles (the roof leaks) and a mop bucket
   { const pm = new THREE.MeshStandardMaterial({ color: 0x9a8a70, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false, envMapIntensity: 1.5 });
     for (const [x, z, r] of [[-2.5, -19, 0.9], [9.5, -22.5, 0.6], [-11, -30, 1.1]]) { const p = new THREE.Mesh(new THREE.CircleGeometry(r, 24), pm); p.rotation.x = -Math.PI / 2; p.scale.set(1, 0.6 + rng() * 0.4, 1); p.position.set(x, FLOOR + 0.004, z); p.renderOrder = 2; g.add(p); }
-    cyl(0.17, 0.14, 0.32, std({ color: 0xd8a020, roughness: 0.5 }), 10.4, FLOOR + 0.16, -22.2, { parent: g }); obstacle(10.4, -22.2, 0.25); }
+    const bucket = cyl(0.17, 0.14, 0.32, std({ color: 0xd8a020, roughness: 0.5 }), 10.4, FLOOR + 0.16, -22.2, { parent: g });
+    movableScenery(bucket, 'reception-bucket', 0.7, 0, { surface: 'plastic', roll: 'drum' });
+  }
 
   // the queue: chrome stanchions and sagging belts from the door to the counter, a sign on a post
   { const post = std({ color: 0xc8c8c8, metalness: 0.9, roughness: 0.25 }), belt = std({ color: 0x8a2a20, roughness: 0.6 });
@@ -268,19 +303,39 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     qs.position.set(2.4, FLOOR + 1.12, -16.4); g.add(qs); cyl(0.012, 0.012, 0.3, post, 2.4, FLOOR + 0.98, -16.4, { parent: g, seg: 6 }); }
   // a water cooler (empty), a snack machine that only takes exact change, a floor fan, boxes
   { const plast = std({ color: 0xe8e2d4, roughness: 0.5 });
-    box(0.36, 1.0, 0.36, plast, 14.9, FLOOR + 0.5, -19, { parent: g }); const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 16), new THREE.MeshStandardMaterial({ color: 0xbcd8e8, roughness: 0.05, transparent: true, opacity: 0.45 })); jug.position.set(14.9, FLOOR + 1.22, -19); g.add(jug); obstacle(14.9, -19, 0.3);
+    box(0.36, 1.0, 0.36, plast, 14.9, FLOOR + 0.5, -19, { parent: g }); const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 16), new THREE.MeshStandardMaterial({ color: 0xbcd8e8, roughness: 0.05, transparent: true, opacity: 0.45 })); jug.position.set(14.9, FLOOR + 1.22, -19); g.add(jug); movableScenery(jug, 'reception-water-jug', 0.75, 0, { surface: 'plastic', roll: 'drum' }); collision.addSolid({ x: S.x + 14.9, z: S.z - 19, r: .27, top: S.y + FLOOR + 1 });
     const vend = new THREE.Group(); vend.position.set(15.35, FLOOR, -26.5); vend.rotation.y = -Math.PI / 2; g.add(vend);
     box(1.0, 1.85, 0.8, std({ color: 0x8a2a20, roughness: 0.5, metalness: 0.3 }), 0, 0.925, 0, { parent: vend });
     box(0.62, 1.2, 0.02, new THREE.MeshStandardMaterial({ color: 0x223038, roughness: 0.05, metalness: 0.4, emissive: 0x302818, emissiveIntensity: 0.6 }), -0.12, 1.15, 0.41, { parent: vend, cast: false });
     for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) box(0.1, 0.14, 0.08, std({ color: [0xd8a020, 0x2a5a8a, 0xa02a2a, 0x3a7a3a][(r + c) % 4], roughness: 0.6 }), -0.34 + c * 0.15, 0.7 + r * 0.28, 0.33, { parent: vend });
     const vs = signPlane(signTexture(['EXACT CHANGE', 'ONLY', '(NO CHANGE)'], { w: 384, h: 300, bg: '#f2e6c8', fg: '#2a2219', font: 'Caveat', weight: '700', weather: 0.2, seed: 97 }), 0.2, 0.16); vs.position.set(0.33, 1.25, 0.415); vend.add(vs);
-    obstacle(15.2, -26.5, 0.65); obstacle(15.2, -26.0, 0.5); obstacle(15.2, -27.0, 0.5);
+    movableScenery(vend, 'reception-vending-machine', 23, 96, { surface: 'metal' });
     const fan = new THREE.Group(); fan.position.set(-14.6, FLOOR, -15.4); fan.rotation.y = 2.4; g.add(fan);
     cyl(0.02, 0.02, 1.2, frame, 0, 0.6, 0, { parent: fan, seg: 6 }); cyl(0.2, 0.22, 0.04, frame, 0, 0.02, 0, { parent: fan }); const cage = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.012, 6, 24), frame); cage.position.y = 1.25; fan.add(cage);
     const blades = new THREE.Group(); blades.position.y = 1.25; fan.add(blades); for (let i = 0; i < 3; i++) { const b = box(0.08, 0.2, 0.01, std({ color: 0x8a9a8a }), 0, 0.1, 0, { parent: blades }); b.position.set(Math.sin(i * 2.09) * 0.1, Math.cos(i * 2.09) * 0.1, 0); b.rotation.z = -i * 2.09; }
-    g.userData.fanBlades = blades; obstacle(-14.6, -15.4, 0.3);
+    const air = V(), delta = V();
+    let surge = 0;
+    movableScenery(fan, 'reception-floor-fan', 4.5, 23, {
+      surface: 'metal', tip: false,
+      activate(b, energy) { surge = Math.min(18, surge + energy * 0.24); },
+      tick(b, dt) {
+        blades.rotation.z += dt * (11 + surge);
+        surge *= Math.exp(-dt * 1.7);
+        if (surge < 1 || b.held || Math.abs(b.object.quaternion.x) + Math.abs(b.object.quaternion.z) > .42) return;
+        air.set(0, 0, 1).applyQuaternion(b.object.quaternion);
+        for (const other of b.sys.bodies) {
+          if (other === b || !b.sys.inRealm(other) || other.held || other.anchored || other.opts.fixture || other.mass > 1.4) continue;
+          delta.copy(other.center).sub(b.center);
+          const along = delta.dot(air);
+          if (along < .14 || along > 2.3 || delta.lengthSq() - along ** 2 > .28 + .14 * along) continue;
+          b.sys.wake(other);
+          other.vel.addScaledVector(air, dt * surge * .21 / Math.max(.45, other.mass)).clampLength(0, 4.5);
+        }
+      },
+    });
     const cb2 = std({ map: cardboardTexture(98), roughness: 0.95 });
-    for (const [x, y, z, w, h, d, r] of [[-14.2, 0.3, -32.6, 0.8, 0.6, 0.6, 0.1], [-14.1, 0.85, -32.6, 0.6, 0.5, 0.5, -0.2], [-13.2, 0.25, -32.8, 0.6, 0.5, 0.5, 0.4], [14.6, 0.3, -32.4, 0.8, 0.6, 0.7, -0.15]]) { const b = box(w, h, d, cb2, x, FLOOR + y, z, { parent: g }); b.rotation.y = r; obstacle(x, z, 0.45); }
+    let cartonIndex = 0;
+    for (const [x, y, z, w, h, d, r] of [[-14.2, 0.3, -32.6, 0.8, 0.6, 0.6, 0.1], [-14.1, 0.85, -32.6, 0.6, 0.5, 0.5, -0.2], [-13.2, 0.25, -32.8, 0.6, 0.5, 0.5, 0.4], [14.6, 0.3, -32.4, 0.8, 0.6, 0.7, -0.15]]) { const b = box(w, h, d, cb2, x, FLOOR + y, z, { parent: g }); b.rotation.y = r; movableScenery(b, 'reception-carton-' + cartonIndex++, 0.7 + w * .6, 0, { surface: 'paper' }); }
   }
 
   // ---------------------------------------------------------------- light: sunbeams + dust, fixtures
@@ -307,10 +362,9 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
       st.phase = 'idle'; st.t = 0; st.sealed = false; st.keatenGone = false; st.walkPath = null;
       plaque.rotation.y = 0; seal.visible = false; doorG.visible = true; doorWall.off = true;
       chairHome.forEach((h, o) => { o.position.copy(h.p); o.rotation.copy(h.r); }); flying.length = 0;
-      keaten.group.visible = true; keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.group.rotation.y = 0; keaten.pose = 'sit'; keatenObs.off = false; keatenObs.x = S.x + Hd.x; keatenObs.z = S.z + Hd.z - 0.95;
+      keaten.group.visible = true; keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.group.rotation.y = 0; keaten.pose = 'sit';
     },
     update(dt, t, pl /* player local */, camLocal) {
-      if (g.userData.fanBlades) g.userData.fanBlades.rotation.z += dt * 11;
       keaten.update(dt, camLocal.clone().add(S));
       // trigger: walk up to the front of the box
       if (st.phase === 'idle' && Math.abs(pl.x - Hd.x) < 2.6 && pl.z > Hd.z && pl.z < Hd.z + 3.4) { st.phase = 'flip'; st.t = 0; api.onPlaque?.(); }
@@ -322,7 +376,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
       } else if (st.phase === 'collapsed') {
         if (!st.sealed && st.t > 0.6) { st.sealed = true; seal.visible = true; doorG.visible = false; doorWall.off = false; api.onSeal?.(); }
         if (st.t > 4.5) { keaten.pose = 'stand'; }
-        if (st.t > 6.5) { st.phase = 'leaving'; st.t = 0; st.walkPath = [V(Hd.x + 1.6, FLOOR, Hd.z - 1.6), V(9.5, FLOOR, -32.5), V(9.5, FLOOR, -48.4), V(12.5, FLOOR, -48.6), V(12.5, FLOOR, -69.5), V(7.5, FLOOR, -69.5)]; keatenObs.off = true; }
+        if (st.t > 6.5) { st.phase = 'leaving'; st.t = 0; st.walkPath = [V(Hd.x + 1.6, FLOOR, Hd.z - 1.6), V(9.5, FLOOR, -32.5), V(9.5, FLOOR, -48.4), V(12.5, FLOOR, -48.6), V(12.5, FLOOR, -69.5), V(7.5, FLOOR, -69.5)]; }
       } else if (st.phase === 'leaving' && st.walkPath) {
         const tgt = st.walkPath[0], p = keaten.group.position;
         const d = V(tgt.x - p.x, 0, tgt.z - p.z), L = d.length();

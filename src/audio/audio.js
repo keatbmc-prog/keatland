@@ -182,6 +182,38 @@ export class AudioEngine {
     const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(0.07 * gain, t + 0.003); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
     n.connect(lp).connect(ng).connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.09);
   }
+  propContact(surface, pos, gain, mass = 1, changed = false) {
+    if (!this.ctx || gain < 0.035) return;
+    const [tone, noise, decay, ring] = {
+      metal: [740, 3700, .45, [1, 1.52, 2.29]],
+      wood: [270, 820, .11, [1, 1.62]],
+      stone: [168, 1650, .10, [1]],
+      ceramic: [920, 2800, .19, [1, 1.81]],
+      glass: [1450, 5100, .26, [1, 2.43]],
+      paper: [93, 710, .14, [1]],
+      plastic: [355, 1350, .13, [1, 2.15]],
+    }[surface];
+    const ctx = this.ctx, now = ctx.currentTime;
+    const pan = this.panner(pos.x, pos.y, pos.z, 2.2);
+    pan.connect(this.bus);
+    for (let i = 0; i < ring.length; i++) {
+      const o = ctx.createOscillator(), env = ctx.createGain();
+      o.frequency.value = tone * ring[i] / Math.max(.69, mass ** .16);
+      env.gain.setValueAtTime(.13 * gain / (i + 1), now);
+      env.gain.exponentialRampToValueAtTime(.0001, now + decay);
+      o.connect(env).connect(pan);
+      o.start(now); o.stop(now + decay);
+    }
+    const sample = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), env = ctx.createGain();
+    sample.buffer = this.noiseBuf;
+    filter.type = 'bandpass'; filter.frequency.value = noise * (changed ? 1.5 : 1); filter.Q.value = surface === 'metal' ? 2.5 : .85;
+    env.gain.setValueAtTime(gain * (changed ? .26 : .11), now);
+    env.gain.exponentialRampToValueAtTime(.0001, now + (changed ? .16 : .075));
+    sample.connect(filter).connect(env).connect(pan);
+    sample.start(now, Math.random()); sample.stop(now + .17);
+    setTimeout(() => pan.disconnect(), (decay + .25) * 1000);
+  }
+
   /** a short, low, breathy grunt ("hnh"): a throaty saw through two formants with a puff of breath; never cartoony */
   grunt(gain = 1, pitch = 1) {
     if (!this.ctx) return;

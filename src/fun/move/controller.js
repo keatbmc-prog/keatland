@@ -60,7 +60,7 @@ export class MoveController {
   tryJump(dt) {
     const p = this.p, P = p.position;
     this.coyote = p.grounded ? MOVE.coyote : Math.max(0, this.coyote - dt);
-    if (this.jumpQ > 0 && this.coyote > 0 && p.collision.clearanceAbove(P.x, P.y, P.z, this.height + 0.4) > this.height + 0.25) {
+    if (this.jumpQ > 0 && this.coyote > 0 && p.collision.clearanceAbove(P.x, P.y, P.z, this.height + 0.4) > this.height + 0.075) {
       p.vy = this.jumpVel; p.grounded = false; this.coyote = 0; this.jumpQ = 0;
     }
   }
@@ -116,35 +116,87 @@ export class MoveController {
   tryMantle(dir) {
     const p = this.p, P = p.position, C = p.collision, body = this.body();
     const reach = p.grounded ? MOVE.reachGround : MOVE.reachAir;
-    for (let k = 0; k < 2; k++) {
-      const d = p.radius + (k ? 0.7 : 0.35), ax = P.x + dir.x * d, az = P.z + dir.z * d;
-      const top = C.groundAt(ax, az, P.y + reach, 0, body);
-      if (top === null) continue;
+    for (let d = 0.18; d <= p.radius + 0.82; d += 0.09) {
+      const x = P.x + dir.x * d, z = P.z + dir.z * d;
+      const surface = C.getSurfaceUnder(x, z, P.y + reach, 0, body);
+      const top = surface.y, mover = surface.mover;
       const rise = top - P.y;
       if (rise < MOVE.mantleMin || rise > reach) continue;
-      if (C.clearanceAbove(P.x, P.y, P.z, rise + CAPSULE.crawl.h + 0.1) < rise + CAPSULE.crawl.h) return false; // no room over the lip
-      if (C.clearanceAbove(ax, top, az, CAPSULE.crawl.h + 0.1) < CAPSULE.crawl.h) continue;
-      const r = C.resolve(ax, az, CAPSULE.mantle.r, top, CAPSULE.crawl.h);
-      if (Math.hypot(r.x - ax, r.z - az) > 0.25) continue;
-      const g2 = C.groundAt(r.x, r.z, top, 0.05, body);
-      if (g2 === null || Math.abs(g2 - top) > 0.2) continue;
-      this.mantle = { t: 0, dur: 0.3 + rise * 0.1, x0: P.x, y0: P.y, z0: P.z, x1: r.x, y1: g2, z1: r.z, h0: this.height };
+      if (C.clearanceAbove(P.x, P.y, P.z, rise + CAPSULE.crawl.h + 0.1) < rise + CAPSULE.crawl.h) return false;
+      if (!this.clearMantlePath(P, x, top, z)) continue;
+      this.mantle = {
+        t: 0, dur: 0.3 + rise * 0.1, x0: P.x, y0: P.y, z0: P.z,
+        x1: x, y1: top, z1: z, h0: this.height, mover,
+        mx: mover?.x, my: mover?.top, mz: mover?.z,
+      };
+      p.support = null;
       p.vel.set(0, 0, 0); p.vy = 0;
+      return true;
+    }
+    return this.tryRungs(dir);
+  }
+
+  tryRungs(dir) {
+    const p = this.p, P = p.position, C = p.collision, r = CAPSULE.mantle.r, h = CAPSULE.crawl.h;
+    for (let d = r + 0.03; d <= r + 0.52; d += 0.035) {
+      const y = C.geometry.rungs(P.x + dir.x * d, P.z + dir.z * d, P.y, dir.x, dir.z);
+      if (y === null || y - P.y > MOVE.reachGround) continue;
+      const offset = d - r - 0.08;
+      const x = P.x + dir.x * offset, z = P.z + dir.z * offset;
+      const clear = C.resolve(x, z, r, y, h);
+      if (Math.hypot(clear.x - x, clear.z - z) > 0.04 || C.clearanceAbove(x, y, z, h) < h) continue;
+      this.mantle = { t: 0, dur: 0.34, x0: P.x, y0: P.y, z0: P.z, x1: x, y1: y, z1: z, h0: this.height, rung: true };
+      p.vel.set(0, 0, 0); p.vy = 0; p.support = null;
       return true;
     }
     return false;
   }
 
+  clearMantlePath(from, x, y, z) {
+    const C = this.p.collision, h = CAPSULE.crawl.h, r = CAPSULE.mantle.r;
+    for (let i = 1; i <= 4; i++) {
+      const ax = THREE.MathUtils.lerp(from.x, x, i / 4), az = THREE.MathUtils.lerp(from.z, z, i / 4);
+      if (C.clearanceAbove(ax, y, az, h) < h) return false;
+      const hit = C.resolve(ax, az, r, y, h);
+      if (Math.hypot(hit.x - ax, hit.z - az) > 0.06) return false;
+    }
+    return true;
+  }
+
   /** the scripted pull (input locked): up first, then over the lip, the head ducking */
   stepMantle(dt) {
     const m = this.mantle, p = this.p, P = p.position;
+    const C = p.collision;
+    if (m.mover) {
+      const o = m.mover, dx = o.x - m.mx, dy = o.top - m.my, dz = o.z - m.mz;
+      const surface = C.getSurfaceUnder(m.x1 + dx, m.z1 + dz, m.y1 + dy, 0.2, this.body());
+      if (!C.hasMover(o) || surface.mover !== o || Math.hypot(dx, dy, dz) > 1.25 ||
+          !this.clearMantlePath(P, m.x1 + dx, surface.y, m.z1 + dz)) {
+        this.mantle = null; p.grounded = false; this.updateState(); return;
+      }
+      m.x1 += dx; m.y1 = surface.y; m.z1 += dz;
+      m.mx = o.x; m.my = o.top; m.mz = o.z;
+    }
     m.t = Math.min(1, m.t + dt / m.dur);
     const up = 1 - Math.pow(1 - Math.min(1, m.t / 0.65), 2), over = THREE.MathUtils.smoothstep(m.t, 0.35, 1);
     P.set(m.x0 + (m.x1 - m.x0) * over, m.y0 + (m.y1 - m.y0) * up + Math.sin(m.t * Math.PI) * 0.06, m.z0 + (m.z1 - m.z0) * over);
     const room = p.collision.clearanceAbove(P.x, P.y, P.z, CAPSULE.walk.h + 0.1) - 0.05;
     this.height = Math.max(CAPSULE.crawl.h, Math.min(room, m.h0 - Math.sin(m.t * Math.PI) * 0.5));
     p.radius = CAPSULE.mantle.r; this.applyEye();
-    if (m.t >= 1) { this.mantle = null; p.grounded = true; p.vy = 0; this.push = 0; p.shake = Math.max(p.shake, 0.12); this.updateHeight(0); this.updateState(); }
+    if (m.t >= 1 && m.rung) {
+      // Continue using the same mantle while pressing toward the rungs.
+      const keys = p.keys, touch = p.touch.mv;
+      const forward = keys.has('KeyW') || keys.has('ArrowUp') || touch.y < -0.35;
+      this.mantle = null;
+      if (forward) {
+        FW.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+        if (this.tryMantle(FW)) return;
+      }
+      p.grounded = false;
+      this.updateState();
+      return;
+    }
+    if (m.t >= 1) { this.mantle = null; p.grounded = true; p.vy = 0; this.push = 0; p.shake = Math.max(p.shake, 0.12); this.updateHeight(0); this.updateState(); p.rememberSupport(); }
   }
 
   /** thinner while pushing into a gap; back to full width once there is room */
@@ -190,6 +242,7 @@ export class MoveController {
 
   /** Player.teleport: drop everything ongoing */
   reset() {
+    this.p.support = null;
     this.mantle = null; this.squeeze = 0; this.push = 0; this.jumpQ = 0; this.stance = 0; this.coyote = 0; this.trail.length = 0; this.stuck = 0; this.assist = false;
     const p = this.p, P = p.position;
     p.radius = CAPSULE.walk.r;

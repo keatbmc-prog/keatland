@@ -3,6 +3,7 @@
 // not to be a valet podium, rusted lamp posts, the Keatland Motors pylon, a road with power poles,
 // scrub, a stand of cottonwoods to the west (where the wind moves through the trees, and where the
 // voice comes from), and Moss, standing at the curb holding a catalytic converter.
+import { movableScenery } from '../fun/physics/scenery.js';
 import * as THREE from 'three';
 import { S, SL, FLOOR } from './layout.js';
 import { V, std, box, cyl, tiledBox, rustMat } from './kit.js';
@@ -40,7 +41,7 @@ function windy(mat, amp = 0.08, key = 'kl-story-wind') {
 export function buildExterior({ root, mats, quality, collision }) {
   const D = quality.detail, rng = rngOf(77);
   const W = (x, z) => ({ x: S.x + x, z: S.z + z });
-  const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r }); };
+  const obstacle = (x, z, r) => { const w = W(x, z); return collision.addObstacle({ x: w.x, z: w.z, r, navigationOnly: true }); };
 
   // ---------------------------------------------------------------- ground: desert, lot, sidewalk, road
   const sand = sandTexture(); sand.repeat.set(160, 160);
@@ -137,7 +138,7 @@ export function buildExterior({ root, mats, quality, collision }) {
   moss.group.position.copy(SL.moss); moss.group.rotation.y = Math.PI * 0.78; // looking at the empty spot
   moss.pose = 'hold';
   const conv = catalyticConverter(); moss.hold(conv, 'R', V(-0.12, -0.12, 0.1)); conv.rotation.set(0, 0.3, 0.2);
-  root.add(moss.group); obstacle(SL.moss.x, SL.moss.z, 0.35);
+  root.add(moss.group);
 
   // ---------------------------------------------------------------- lamp posts (rusted, double heads)
   const rust = rustMat(0x6a4630), dark = std({ color: 0x2d2a26, roughness: 0.6, metalness: 0.6 });
@@ -173,7 +174,8 @@ export function buildExterior({ root, mats, quality, collision }) {
     cyl(0.03, 0.03, 2.4, std({ color: 0x9a9a94, metalness: 0.8, roughness: 0.4 }), 0, 1.2, 0, { parent: g, seg: 8 });
     const p = signPlane(signTexture(lines, { w: 512, h: 512, weather: 0.8, seed: Math.round(x * 13), ...o }), 0.62, 0.62); p.position.set(0, 2.05, 0.035); g.add(p);
     const back = box(0.62, 0.62, 0.02, std({ color: 0x8a8a86, metalness: 0.7, roughness: 0.5 }), 0, 2.05, 0.02, { parent: g });
-    obstacle(x, z, 0.15); return g;
+    movableScenery(g, x < 0 ? 'motors-lot-sign' : 'motors-risk-sign', 5.5, 28, { surface: 'metal', tip: true });
+    return g;
   };
   post(-14.5, -8.4, 0.2, SIGNS.lotSign, { bg: '#1f4f8a', fg: '#f2efe6', font: 'Oswald', weight: '600', sizes: [1.15, 0.7, 0.7, 0.7] });
   post(12.5, -8.4, -0.15, SIGNS.riskSign, { bg: '#f2efe6', fg: '#a3261c', font: 'Oswald', weight: '600', border: 10 });
@@ -267,8 +269,12 @@ export function buildExterior({ root, mats, quality, collision }) {
   // barrels and a dumpster by the side of the building
   {
     const bm = std({ color: 0x3f5f6a, roughness: 0.7, metalness: 0.4 }), rb = rustMat(0x7a4a2a);
-    [[17.5, -16, bm], [18.3, -17.2, rb], [17.4, -18.5, bm]].forEach(([x, z, m]) => { cyl(0.3, 0.3, 0.9, m, x, 0.45, z, { parent: root }); obstacle(x, z, 0.35); });
-    const dump = box(1.8, 1.3, 1.2, std({ color: 0x2f4a36, roughness: 0.7, metalness: 0.5 }), 18.2, 0.65, -24, { parent: root }); obstacle(18.2, -23.6, 0.9); obstacle(18.2, -24.4, 0.9);
+    [[17.5, -16, bm], [18.3, -17.2, rb], [17.4, -18.5, bm]].forEach(([x, z, m], i) => {
+      const barrel = cyl(0.3, 0.3, 0.9, m, x, 0.45, z, { parent: root });
+      movableScenery(barrel, 'motors-barrel-' + i, i === 1 ? 3.4 : 2.2, i === 1 ? 16 : 7, { surface: 'metal', roll: 'drum' });
+    });
+    const dump = box(1.8, 1.3, 1.2, std({ color: 0x2f4a36, roughness: 0.7, metalness: 0.5 }), 18.2, 0.65, -24, { parent: root });
+    movableScenery(dump, 'motors-dumpster', 9, 40, { surface: 'metal' });
   }
   // the mesas
   root.add(mesaRing(V(0, 0, 0)));

@@ -1,3 +1,4 @@
+import { throwRing, drawThrowCharge } from '../fun/physics/throwControl.js';
 // Touch controls for phones and tablets (used instead of pointer lock when the device is touch-first).
 // A Call-of-Duty-Mobile-style layout, drawn as thin hand-drawn strokes (no text, no panels):
 //  - left side: a floating analog joystick. It appears where the thumb lands (a faint glyph rests at bottom-left);
@@ -38,10 +39,13 @@ const ICON = {
 };
 
 export class TouchControls {
-  constructor({ player, onInteract, onTap, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onTurn = null, canTurn = null }) {
+  constructor({ player, onInteract, onTap, canTravel = null, onHold = null, onRelease = null, holding = null, offHolding = null, canGrab = null, onThrow = null, onThrowStart = null, onThrowCancel = null, onStrike = null, canStrike = null, onTurn = null, canTurn = null, onAnchor = null, canAnchor = null }) {
     this.offHolding = offHolding; // offHolding() is true while the other hand holds something (the tongs)
+    this.onAnchor = onAnchor; this.canAnchor = canAnchor;
     this.onTurn = onTurn; this.canTurn = canTurn; // canTurn() is true while what you carry can be turned (the turn button shows)
     this.onHold = onHold; this.onRelease = onRelease; this.holding = holding; this.canGrab = canGrab; this.onThrow = onThrow; // holding() is true while a prop is in the hand
+    Object.assign(this, { onThrowStart, onThrowCancel, onStrike, canStrike });
+    this.canTravel = canTravel;
     this.player = player; this.onInteract = onInteract; this.onTap = onTap;
     this.move = null; this.look = null; this.press = null; this.taps = new Map(); this.enabled = false;
     this.label = ''; this.labelT = 0; this.lastFire = 0;
@@ -50,12 +54,13 @@ export class TouchControls {
       + `<div class="t-act t-btn"><span></span>${ICON.x}</div>`
       + `<div class="t-jump t-btn">${ICON.up}</div>`
       + `<div class="t-crouch t-btn">${ICON.down}<svg class="t-prog" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg></div>`
-      + `<div class="t-throw t-btn">${ICON.throw}</div>`
+      + `<div class="t-throw t-btn">${ICON.throw}${throwRing}</div>`
+      + `<div class="t-strike t-btn" aria-label="Strike"><svg viewBox="0 0 36 36" ${stroke}><path d="M7 29 28 8M7 21l8-8m7 15 7-7M25 7l5-1-1 5"/></svg></div>`
       + `<div class="t-turn t-btn">${ICON.turn}</div>`;
     document.body.appendChild(el);
     this.base = el.querySelector('.tj-base'); this.knob = el.querySelector('.tj-knob');
     this.act = el.querySelector('.t-act'); this.actText = el.querySelector('.t-act span');
-    this.btn = { act: this.act, jump: el.querySelector('.t-jump'), crouch: el.querySelector('.t-crouch'), throw: el.querySelector('.t-throw'), turn: el.querySelector('.t-turn') };
+    this.btn = { act: this.act, jump: el.querySelector('.t-jump'), crouch: el.querySelector('.t-crouch'), throw: el.querySelector('.t-throw'), strike: el.querySelector('.t-strike'), turn: el.querySelector('.t-turn') };
     this.prog = el.querySelector('.t-prog circle');
     const opt = { passive: false };
     el.addEventListener('touchstart', (e) => this.start(e), opt);
@@ -71,6 +76,8 @@ export class TouchControls {
 
   /** drop every touch (orientation change, pause, transitions) */
   reset() {
+    this.onThrowCancel?.();
+    drawThrowCharge(this.btn.throw, false, 0);
     this.move = null; // (what you hold stays held: a grab is a toggle, and the next tap on X puts it down)
     this.look = null; this.press = null; this.taps.clear();
     this.player.touch.mv.set(0, 0); this.player.touch.run = false;
@@ -83,8 +90,9 @@ export class TouchControls {
   hitBtn(t) {
     let best = null, bd = Infinity;
     for (const k in this.btn) {
+      if (k === 'strike' && !this.canStrike?.()) continue;
       if (k === 'throw' && !this.holding?.()) continue; // hidden unless a prop is in the hand
-      if (k === 'turn' && !((this.holding?.() || this.offHolding?.()) && this.canTurn?.())) continue;
+      if (k === 'turn' && !(this.canTurn?.() || this.canAnchor?.())) continue;
       const r = this.btn[k].getBoundingClientRect(); if (!r.width) continue;
       const d = Math.hypot(t.clientX - (r.left + r.width / 2), t.clientY - (r.top + r.height / 2));
       if (d < Math.max(r.width, 56) / 2 + HIT_PAD && d < bd) { bd = d; best = k; }
@@ -113,6 +121,11 @@ export class TouchControls {
       }
       if (b && b !== 'act' && ![...this.taps.values()].some((x) => x.name === b)) {
         this.taps.set(t.identifier, { name: b, t0: performance.now(), fired: false, x0: t.clientX, y0: t.clientY }); this.btn[b].classList.add('down');
+        if (b === 'throw') {
+          const press = this.taps.get(t.identifier);
+          press.charge = !!this.onThrowStart?.();
+          press.x = t.clientX; press.y = t.clientY;
+        }
         if (b === 'jump') this.player.touch.jump = true;           // hop on the press
         continue;                                                  // (throw and turn go on the lift, unless the thumb slid into a look)
       }
@@ -141,6 +154,12 @@ export class TouchControls {
         }
       }
       const B = this.taps.get(t.identifier);
+      if (B?.charge) {
+        const now = performance.now();
+        this.lookBy(t.clientX - B.x, t.clientY - B.y, now - (B.tm ?? B.t0));
+        B.x = t.clientX; B.y = t.clientY; B.tm = now;
+        continue;
+      }
       if (B && Math.hypot(t.clientX - B.x0, t.clientY - B.y0) > TAP_PX) { // a thumb that slid off a button: it is a look now
         this.taps.delete(t.identifier); this.btn[B.name].classList.remove('down'); if (B.name === 'crouch') this.prog.style.strokeDashoffset = 100;
         if (!this.look) this.look = { id: t.identifier, x: B.x0, y: B.y0, x0: B.x0, y0: B.y0, t0: B.t0, moved: TAP_PX + 1 };
@@ -172,8 +191,15 @@ export class TouchControls {
       } else if (this.taps.has(t.identifier)) {
         const B = this.taps.get(t.identifier); this.taps.delete(t.identifier); this.btn[B.name].classList.remove('down');
         if (B.name === 'crouch') { this.prog.style.strokeDashoffset = 100; if (!cancel && !B.fired && this.enabled) this.player.touch.crouch = true; } // a tap (before the prone hold completes)
-        else if (B.name === 'throw' && !cancel && this.enabled) this.onThrow?.(); // toss (or use the tool) on the lift
-        else if (B.name === 'turn' && !cancel && this.enabled) this.onTurn?.();   // turn it over on the lift
+        else if (B.name === 'throw') {
+          if (!cancel && this.enabled) this.onThrow?.(B.charge);
+          else this.onThrowCancel?.();
+        }
+        else if (B.name === 'strike' && !cancel && this.enabled) this.onStrike?.(performance.now() - B.t0 >= 255 ? 'thrust' : 'swing'); // toss (or use the tool) on the lift
+        else if (B.name === 'turn' && !cancel && this.enabled) {
+          if (performance.now() - B.t0 >= 450 && this.canAnchor?.()) this.onAnchor?.();
+          else this.onTurn?.();
+        }
       } else if (this.move?.id === t.identifier) {
         this.move = null; this.player.touch.mv.set(0, 0); this.player.touch.run = false; this.base.classList.remove('on', 'run');
       } else if (this.look?.id === t.identifier) {
@@ -186,12 +212,14 @@ export class TouchControls {
   fire() {
     const now = performance.now(); if (now - this.lastFire < 250) return; // one action per tap
     this.lastFire = now;
+    if (this.canTravel?.()) { this.onInteract?.(); return; }
     if (this.holding?.() || this.label === 'release') { this.onRelease?.(); return; } // a tap on X while carrying drops, even if the original press was lost
     this.onInteract?.();
   }
 
   /** called every frame with the current action word ('' when nothing is usable) */
-  setAction(label, dt, repeat = false) {
+  setAction(label, dt, repeat = false, charging = false, charge = 0) {
+    drawThrowCharge(this.btn.throw, charging, charge);
     const now = performance.now();
     // a thumb kept on X on something that keeps working (the crank): a stroke now and every 0.4 s while it stays
     if (this.press && !this.press.held && repeat && this.enabled && now - this.press.t0 >= 260 && now - (this.press.repT ?? 0) >= 400) { this.press.repT = now; this.press.rep = true; this.onInteract?.(); }
@@ -209,7 +237,13 @@ export class TouchControls {
     const st = this.player.ctl?.stance ?? 0, hold = !!this.holding?.();
     this.el.classList.toggle('ready', this.enabled);
     this.btn.crouch.classList.toggle('crouched', st === 1); this.btn.crouch.classList.toggle('prone', st === 2);
-    this.btn.throw.classList.toggle('show', hold); this.btn.turn.classList.toggle('show', (hold || !!this.offHolding?.()) && !!this.canTurn?.());
+    this.btn.strike.classList.toggle('show', !!this.canStrike?.());
+    this.btn.throw.classList.toggle('show', hold); const anchor = !!this.canAnchor?.();
+    this.btn.turn.classList.toggle('show', !!this.canTurn?.() || anchor);
+    if (anchor !== this.anchorAvailable) {
+      this.anchorAvailable = anchor;
+      this.btn.turn.setAttribute('aria-label', anchor ? 'Turn. Hold to anchor or release.' : 'Turn');
+    }
     this.btn.jump.classList.toggle('on', true);
   }
 }
@@ -250,12 +284,15 @@ export const TOUCH_CSS = `
   #touch-ui .t-throw { left: auto; right: calc(var(--edge) + 50px); top: calc(env(safe-area-inset-top, 0px) + 156px); opacity: 0; visibility: hidden; transform: scale(.8); }
   #touch-ui.ready .t-throw.show { visibility: visible; opacity: .85; transform: scale(1); }
   #touch-ui.ready .t-throw.show.down { opacity: 1; transform: scale(.94); }
+  #touch-ui .t-strike { left: auto; right: calc(var(--edge) + 116px); top: calc(env(safe-area-inset-top, 0px) + 156px); visibility: hidden; }
+  #touch-ui.ready .t-strike.show { visibility: visible; opacity: .85; transform: scale(1); }
   #touch-ui .t-turn { left: auto; right: calc(var(--edge) + 50px); top: calc(env(safe-area-inset-top, 0px) + 228px); opacity: 0; visibility: hidden; transform: scale(.8); }
   #touch-ui.ready .t-turn.show { visibility: visible; opacity: .85; transform: scale(1); }
   #touch-ui.ready .t-turn.show.down { opacity: 1; transform: scale(.94); }
   @media (orientation: landscape) and (max-height: 520px) {
     #touch-ui .t-act { left: auto; right: calc(var(--edge) + 112px); top: 62%; margin-right: 0; }
     #touch-ui .t-jump { top: 44%; } #touch-ui .t-throw { right: calc(var(--edge) + 120px); top: calc(env(safe-area-inset-top, 0px) + 150px); } #touch-ui .t-turn { right: calc(var(--edge) + 186px); top: calc(env(safe-area-inset-top, 0px) + 150px); } /* (beside throw: below it would sit on X) */
+    #touch-ui .t-strike { right: calc(var(--edge) + 251px); top: calc(env(safe-area-inset-top, 0px) + 150px); }
     #touch-ui .t-btn { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
   }
   body.touch #hint { display: none; }

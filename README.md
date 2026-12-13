@@ -46,6 +46,10 @@ second tap draws a new one. In the Catecholamine Works, the Motors frame stays m
 (same arrival as the lot). In the Encounters woods, the log is marked as "here".
 The directory is hidden in the cemetery and appears once you get up underground.
 
+The door at the end of the floating stairs below the throat leads to the **Living Sculpture Garden**.
+Step through it, or use the interaction control from the landing. In the garden, face the pale ring
+behind the arrival point and interact to return to the hub landing.
+
 ## Arrival: the cemetery, the fall, and the cavern hub
 
 You no longer start in the open-air hub. You arrive in a **small foggy country cemetery** (`src/world/cemetery.js`,
@@ -75,7 +79,7 @@ god-ray shafts fall through cracks in the roof. It is grown in small slices whil
 
 | Portal / feature | Old hub (x, z) | Cavern (x, z) |
 | --- | --- | --- |
-| Where you get up (fold returns here) | spawn (0, 25) | landing grotto (0, 25.2), shaft of daylight above |
+| Where you get up (the garden returns here) | spawn (0, 25) | landing grotto (0, 25.2), shaft of daylight above |
 | The ceremony (hooded figures, altar, heart) | ritual bowl (0, -3), heart overhead | small amphitheater (-14, -11), heart in the chimney above |
 | Sword in the stone | (16.5, 9.5) | raised ledge up six steps (18.6, 8.6) |
 | Photo cube (gallery) | (-14.5, 11) | cube pocket (-16.6, 13.6) |
@@ -171,7 +175,7 @@ src/
   audio/audio.js          procedural WebAudio: drone, wind, spatial formant chant, heartbeat,
                           groans, sword strain/burst, whoosh, gulp. Starts on the first click.
   transitions/            swallow(): mouth -> gullet ride -> spat out above the stairs.
-                          fold(): through the door, carried up around the hub, back to the start.
+                          fadeTo(): the door at the foot of the floating stairs takes you into the garden.
                           storyIn()/storyOut(): the stolen car <-> the empty valet curb (story realm).
   audio/caveAudio.js      cemetery and cave ambience beds
   audio/music.js          the soundtrack: a small streamed playlist on the master (ducks under voices)
@@ -545,6 +549,9 @@ Small ones are scaled up so you can see them at arm's length.
 - **Backpack and observation journal** sit by the stump near the arrival log. Take the backpack,
   then take the journal. Tap Backpack or press **I** to see what you carry. **J** opens the journal
   directly. Both items and existing animal observations persist in the same browser.
+  Open the backpack while holding a movable prop to stow it. Select its picture with an empty
+  hand to take it out. The backpack checks the object's dimensions and the combined volume of
+  its contents. Packed props stay with you through portals and reloads.
 - **Departure trail** starts at the east edge of the meadow and loops around the end of the
   pasture fence. Look closely at fungi to observe them, then record them with their reference
   photos in the journal. With the journal in your backpack, fungi also become visible in the
@@ -747,17 +754,61 @@ Jungle: `K.jungleIn()`, `K.jungleOut()`, `K.jungle`, `K.stalker`, `K.stalkerStat
 - Fonts: Permanent Marker, Special Elite (Apache 2.0), Rubik Wet Paint, Rye, Oswald, VT323, Caveat (OFL). See
   `public/fonts/FONTS-LICENSE.txt`. The four story fonts ship as Latin-subset .ttf.
 
-## Loose things in the cave (grab, carry, stack, stand on, knock over)
+## Movable scenery
 
-A few crates, a stone slab, a pebble, a clay jar, a plank and a standing stone lie about the landing and the
-hall (`src/fun/physics/cavernProps.js`). Look at one within reach: the hint / touch ring says **grab**; press E
-(click, ring tap) to pick it up, press again to let go. Let go mid-swing and it is thrown. Too heavy to lift (the
-standing stone): the press slaps it over. Walk into tall things to push them, run into them to knock them
-down, kick the pebble; stack crates and step up onto them. Nothing is remembered: a reload puts every prop back.
-Body tops reach the player through `collision.addDynamic` (standing on one reads as kind 'body' to the movement lane).
-The toy physics is `src/fun/physics/grabbable.js` (boxes, gravity, stacking, toppling, sleeping, an active-body
-cap); the API is documented in `/workspace/keatland-missions/grabbable-api.md`. Headless test:
-`node tools/test-grabbable.mjs`; in the page: `node tools/test-props.mjs [url] [shotDir]`.
+Hold E or the mouse button while aiming at an object in reach to grab it. On touch, tap the action
+ring. Press again to let go. Let go mid-swing to throw, or use the throw button on touch. Turn what
+you are carrying with R, the mouse wheel, or the touch turn button. Move through a portal or use the
+framed directory while carrying scenery to take it with you. When the action ring or hint shows a
+portal action, that action takes precedence over release.
+
+Walk into a reachable surface to pull yourself up. Jump and push forward for a higher ledge.
+Walking up to a pile leaves it in place. Sprint into a loose object to kick it. Aim at a surface
+while releasing a prop to set it down there, or use the throw input to send it flying.
+
+Hold **R** or hold the touch turn button to anchor the object in your hand or the one you are
+aiming at. Hold it again while aiming at an anchored object to release it. A quick press still
+turns the object in your hand. Anchored objects and dispensed stools save their poses in this
+browser, including when you leave a realm and return. Run `node tools/test-traversal.mjs` for
+the mantle, ladder, stacking, anchoring, and moving-support checks.
+
+The cave props and selected scenery in the Motors lot, Reception, and the Encounters woods keep
+their position and orientation in this browser. A reload places anything you were still carrying in
+the realm where you last had it. Carrying, pushing, and hitting objects gradually build strength
+and make heavier scenery liftable. The Smithy's tools and steel stay with its workstations.
+
+Scenery uses the same bodies as the cavern props. To make an existing scene object movable, tag the
+mesh or group with `movableScenery` in its builder, give it a stable ID and mass, and set its optional
+lift threshold. Remove its static collider so the body supplies collision wherever it moves.
+Run `node tools/test-grabbable.mjs` for the physics checks and `node tools/test-prop-travel.mjs [url]`
+for desktop and emulated mobile portal and reload checks.
+
+## The Art of Doinking
+
+With ordinary scenery in hand, **F** swings and **Shift+F** or right-click thrusts. On touch,
+tap the strike button to swing or hold it briefly for a thrust. Turn the object first to put its
+broad face or long end into the path. **E**, left-click, and the touch action ring still release
+the object. Smithy tools use the existing tool controls.
+
+Tap **G** or the throw button for a short toss. Hold it to build effort over 1.25 seconds, and
+release when ready. You can move and aim while holding the charge, or drag the thumb on the
+throw button to adjust aim. The same effort moves smaller objects farther. Heavy objects can
+pass more momentum into what they hit. The existing strength total improves leverage.
+
+The cavern rubble, Motors signs, Reception furniture and cartons, Backrooms chair pieces and
+filing cabinet, and more pond-edge and grotto rocks use the same movable bodies. Existing
+thresholds stay at their original values. The heavier additions include the brochure table (31),
+grotto stones (34), filing cabinet (54), mini-fridge (68), and vending machine (96).
+
+The Career Ladder sign swings on its wires. A hit spins the floor fan faster and its brief gust
+can shift light objects. Boxes can collapse into neighboring props, tipped barrels and round
+rocks roll, and sufficiently hard hits leave dents or chips that persist even in the backpack.
+Characters nearby sometimes turn, reach, or duck.
+
+Run `node tools/test-doinking-physics.mjs` for collision, persistence, and reaction tests.
+Use `tools/test-doinking-browser.mjs URL controls` for desktop and mobile input tests, or
+`tools/test-doinking-browser.mjs URL graphics` for a full WebGL hub smoke test. Controls mode
+uses manual frames and skips graphics startup when the dev server is on port 4174.
 
 ## Incidental oddities (`src/oddities/`)
 

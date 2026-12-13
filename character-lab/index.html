@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171a18">
+<title>Character Lab · Keatland</title>
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<main class="lab">
+  <header class="mast">
+    <a href="../" class="brand"><span aria-hidden="true">▧</span> KEATLAND</a>
+    <span class="edition">Experimental cast</span>
+  </header>
+  <section class="workbench" aria-labelledby="title">
+    <div class="heading">
+      <h1 id="title">Character <i>Lab</i></h1>
+      <p>Five low-poly character studies</p>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="viewtop">
+        <div class="segmented" aria-label="Camera mode">
+          <button id="orbit" aria-pressed="true">Orbit</button>
+          <button id="roam" aria-pressed="false">Walk around</button>
+        </div>
+        <button id="reset" title="Reset camera" aria-label="Reset camera">↺</button>
+      </div>
+      <div id="markers"></div>
+      <p id="hint">Drag to orbit <span>·</span> Scroll or pinch to zoom</p>
+      <div id="pad" hidden aria-label="Walk controls">
+        <button data-key="KeyW" aria-label="Move forward">↑</button>
+        <button data-key="KeyA" aria-label="Move left">←</button>
+        <button data-key="KeyS" aria-label="Move backward">↓</button>
+        <button data-key="KeyD" aria-label="Move right">→</button>
+      </div>
+      <p id="error" role="alert" hidden>This preview needs a browser with WebGL 2 support.</p>
+    </div>
+    <div class="deck">
+      <div class="cast-section">
+        <h2>Cast</h2>
+        <div id="cast" class="choices" aria-label="Focus character"></div>
+        <p id="note" aria-live="polite"></p>
+      </div>
+      <div class="motion-section">
+        <h2>Motion</h2>
+        <div class="motion-row">
+          <div id="actions" class="choices" aria-label="Animation">
+            <button data-action="walk" aria-pressed="true">Walk</button>
+            <button data-action="crouch" aria-pressed="false">Crouch</button>
+            <button data-action="reach" aria-pressed="false">Reach</button>
+            <button data-action="shrug" aria-pressed="false">Shrug</button>
+          </div>
+          <button id="pause" aria-label="Pause animation" title="Pause animation">Ⅱ</button>
+        </div>
+        <p>One shared rig across all five studies</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

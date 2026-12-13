@@ -30,7 +30,7 @@ export function buildCavernProps({ group, quality, groundAt }) {
     mesh.rotation.y = yaw; group.add(mesh);
     const floor = on ? on.position.y + on.geometry.boundingBox.max.y : groundAt(x, z) ?? 0;
     mesh.position.set(x, floor - bb.min.y + 0.002, z); mesh.updateMatrixWorld();
-    out.push({ mesh, opts: { id, ...opts } }); return mesh;
+    out.push({ mesh, opts: { id, surface: mesh.material === wood ? 'wood' : mesh.material === clay ? 'ceramic' : 'stone', ...opts } }); return mesh;
   };
   const crateGeo = () => { const g = new THREE.BoxGeometry(0.5, 0.5, 0.5, 1, 1, 1); return rough(g, 0.02, 7); };
   // crates: by the landing, two side by side and one already up on top
@@ -40,13 +40,13 @@ export function buildCavernProps({ group, quality, groundAt }) {
   // a flat stone slab: something to stand on, or a lid
   put('slab', new THREE.Mesh(rough(new THREE.BoxGeometry(0.9, 0.16, 0.6, 2, 1, 2), 0.04, 11), stone), 2.4, 21.2, { mass: 1.6 }, { yaw: -0.4 });
   // a pebble to kick
-  put('pebble', new THREE.Mesh(rough(new THREE.IcosahedronGeometry(0.13, 1), 0.05, 3), stone), 1.2, 19.6, { mass: 0.4 });
+  put('pebble', new THREE.Mesh(rough(new THREE.IcosahedronGeometry(0.13, 1), 0.05, 3), stone), 1.2, 19.6, { mass: 0.4, roll: 'round' });
   // a clay jar: tall enough to fall over
   const prof = [[0, 0], [0.14, 0], [0.18, 0.08], [0.19, 0.24], [0.15, 0.42], [0.1, 0.5], [0.11, 0.56], [0.0, 0.56]].map(([r, y]) => new THREE.Vector2(r, y));
   put('jar', new THREE.Mesh(new THREE.LatheGeometry(prof, quality.mobile ? 10 : 16), clay), 2.9, 22.7, { mass: 0.8, tip: true, standable: false });
   // a long plank
   put('plank', new THREE.Mesh(rough(new THREE.BoxGeometry(1.7, 0.07, 0.3, 3, 1, 1), 0.015, 5), wood), -3.2, 14.2, { mass: 1.2 }, { yaw: 1.2 });
   // a standing stone in the hall: too heavy to lift, not too heavy to knock over (and then to stand on)
-  put('menhir', new THREE.Mesh(rough(new THREE.BoxGeometry(0.55, 1.6, 0.45, 2, 4, 2), 0.07, 19), rock), 3.6, 11.8, { mass: 3, grab: false, tip: true }, { yaw: 0.5 });
+  put('menhir', new THREE.Mesh(rough(new THREE.BoxGeometry(0.55, 1.6, 0.45, 2, 4, 2), 0.07, 19), rock), 3.6, 11.8, { mass: 3, lift: 14, tip: true }, { yaw: 0.5 });
   return out;
 }

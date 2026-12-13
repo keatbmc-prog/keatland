@@ -36,7 +36,7 @@ export function buildJungle({ scene, mats, quality, collision }) {
   const gG = new THREE.CircleGeometry(44, 160); gG.rotateX(-Math.PI / 2);
   { const p = gG.attributes.position, uv = gG.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + J.x, z = p.getZ(i) + J.z; p.setY(i, hAt(x, z) - J.y - 0.02); uv.setXY(i, x / 3, z / 3); } gG.computeVertexNormals(); }
   const groundMat = organicMaterial({ color: 0x1d1c12, color2: 0x070805, veinColor: 0x7fffb0, veinAmount: 0.12, veinScale: 0.5, breath: 0, roughness: 0.92, rim: 0.1, normalMap: getTextures().fleshNormal, normalScale: 1.4 });
-  const gm = new THREE.Mesh(gG, groundMat); gm.position.copy(J).setY(J.y); gm.receiveShadow = true; root.add(gm);
+  const gm = new THREE.Mesh(gG, groundMat); gm.position.copy(J).setY(J.y); gm.receiveShadow = true; gm.userData.collisionManaged = true; root.add(gm);
 
   // ---------------------------------------------------------------- trunks (buttressed, knuckled), solid
   const barkMat = organicMaterial({ color: 0x2c2a1c, color2: 0x0b0a06, veinColor: 0x6fffa8, veinAmount: 0.18, veinScale: 1.4, breath: 0.02, roughness: 0.85, rim: 0.2, rimColor: 0x1a2a16, normalMap: getTextures().barkNormal, normalScale: 2.2 });
@@ -67,7 +67,7 @@ export function buildJungle({ scene, mats, quality, collision }) {
     }
     // a few trunks grow knuckles of vertebrae (the place is still Keatland)
     if (rng() < 0.35) knuckles.push(...vertebraeAlong(new THREE.CatmullRomCurve3(c.getPoints(10).slice(1, 6)), 0.9, () => t.r * 0.45, V(rng() - 0.5, 0, rng() - 0.5)));
-    collision.addObstacle({ x: t.x, z: t.z, r: t.r * 1.2 + 0.15 });
+    collision.addObstacle({ x: t.x, z: t.z, r: t.r * 1.2 + 0.15, navigationOnly: true });
   }
   const trunkMesh = new THREE.Mesh(merge(trunkGeo), barkMat); trunkMesh.castShadow = true; trunkMesh.receiveShadow = true; root.add(trunkMesh);
   if (knuckles.length) { const km = new THREE.InstancedMesh(vg, mats.bone, knuckles.length); knuckles.forEach((m, i) => km.setMatrixAt(i, m)); km.castShadow = true; root.add(km); }

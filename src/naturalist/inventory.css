@@ -66,3 +66,29 @@ html:has(.field-dialog[open]), body:has(.field-dialog[open]) { touch-action: pan
 @media (max-width: 500px) {
   .field-pack { top: calc(env(safe-area-inset-top, 0px) + 120px); }
 }
+
+.pack-capacity { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.pack-capacity meter { flex: 1; height: 16px; accent-color: #765841; }
+.pack-status { margin: 8px 0; }
+.pack-status:empty { display: none; }
+.pack-objects { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 12px; }
+.field-dialog .pack-object { display: grid; justify-items: center; align-content: start; padding: 6px; }
+.pack-object img { width: 64px; height: 64px; }
+.field-dialog button:disabled { cursor: default; opacity: 0.68; background: #f5ead4; color: #35241b; }
+
+.desktop-throw {
+  position: fixed; z-index: 3; right: 32px; bottom: 36px;
+  width: 50px; height: 50px; border-radius: 50%;
+  background: #1c17168c; color: #eee0c1; border: 1px solid #e1dccc72;
+  font: 15px Georgia, serif; touch-action: none; cursor: pointer;
+}
+.throw-progress {
+  position: absolute; inset: -6px; width: calc(100% + 12px) !important;
+  height: calc(100% + 12px) !important; transform: rotate(-90deg);
+  pointer-events: none; visibility: hidden;
+}
+.charging .throw-progress { visibility: visible; }
+.throw-progress circle {
+  stroke: rgba(235, 230, 215, .64); stroke-width: 1.75;
+  stroke-dasharray: 100; stroke-dashoffset: var(--throw-fill, 100);
+}

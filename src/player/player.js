@@ -4,6 +4,7 @@
 // FUN:move: jump, crouch, crawl, mantle and squeeze are delegated to src/fun/move/controller.js
 // (`this.ctl`); `state`, `onStateChange(to, from)`, `onLand(impactSpeed)` and `onTeleport()` are the hooks.
 import * as THREE from 'three';
+import { STEP_OVER } from './collision.js';
 import { MoveController, MOVE, CAPSULE } from '../fun/move/controller.js';
 
 const FW = new THREE.Vector3(), RT = new THREE.Vector3(), WISH = new THREE.Vector3(), DIR = new THREE.Vector3();
@@ -14,9 +15,12 @@ export class Player {
     this.position = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.vy = 0;
     this.yaw = 0; this.pitch = 0; this.eye = CAPSULE.walk.eye; this.radius = CAPSULE.walk.r;
     this.keys = new Set(); this.enabled = false; this.locked = false;
+    this.recoil = new THREE.Vector3(); this.lastGlance = -1;
     this.bob = 0; this.grounded = true; this.shake = 0; this.lookSmooth = new THREE.Vector2();
     this.onInteract = null;
     this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move + FUN:core hooks
+    this.support = null;
+    this.safeFloor = new THREE.Vector3(); this.hasSafeFloor = false;
     this.ctl = new MoveController(this);
     addEventListener('keydown', (e) => {
       this.keys.add(e.code);
@@ -39,8 +43,13 @@ export class Player {
   teleport(p, yaw = this.yaw, pitch = 0) {
     this.position.copy(p);
     const g = this.collision.groundAt(p.x, p.z, p.y + 2, 4);
-    if (g !== null) this.position.y = g;
-    this.yaw = yaw; this.pitch = pitch; this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
+    this.hasSafeFloor = g !== null;
+    if (g !== null) {
+      this.position.y = g;
+      this.safeFloor.copy(this.position);
+    }
+    this.yaw = yaw; this.pitch = pitch; this.recoil.set(0, 0, 0); this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
+    this.support = null;
     this.ctl.reset();
     this.applyCamera(0);
     this.onTeleport?.(); // FUN:core: once, after the pose is final
@@ -56,6 +65,7 @@ export class Player {
     this.yaw -= dx * 0.0022; this.pitch -= dy * 0.0022;
     this.pitch = THREE.MathUtils.clamp(this.pitch, -1.45, 1.45);
     const M = this.ctl;
+    this.followSupport();
     M.input(dt);
     if (M.mantle) { M.stepMantle(dt); this.applyCamera(dt); return; }
     // wish direction
@@ -79,15 +89,54 @@ export class Player {
     this.vel.z += (wish.z - this.vel.z) * Math.min(1, dt * accel);
     M.tryJump(dt);
     const p = this.position, x0 = p.x, z0 = p.z;
+    const dxWanted = this.vel.x * dt, dzWanted = this.vel.z * dt;
     this.move(dt);
-    M.afterMove(dt, DIR, Math.hypot(wish.x, wish.z) * dt, Math.hypot(p.x - x0, p.z - z0));
+    const stopped = FW.set(p.x - x0 - dxWanted, 0, p.z - z0 - dzWanted);
+    const speedLost = stopped.length() / Math.max(dt, .001);
+    if (speedLost > 3.8 && wish.length() > 4.6 && performance.now() - this.lastGlance > 470) {
+      this.lastGlance = performance.now();
+      const force = Math.min(.85, (speedLost - 3.2) / 6);
+      this.jolt(stopped.normalize(), force);
+      this.onGlance?.(force);
+    }
+    M.afterMove(dt, DIR, Math.hypot(wish.x, wish.z) * dt, Math.max(0, (p.x - x0) * DIR.x + (p.z - z0) * DIR.z) / (DIR.length() || 1));
+    this.rememberSupport();
     this.applyCamera(dt);
+  }
+
+  rememberSupport() {
+    const p = this.position;
+    const s = this.grounded ? this.collision.getSurfaceUnder(p.x, p.z, p.y, 0.04, this.ctl.body()) : null;
+    const m = s?.mover;
+    if (s?.kind === 'ground' && Math.abs(s.y - p.y) < 0.03) {
+      this.safeFloor.copy(p);
+      this.hasSafeFloor = true;
+    }
+    this.support = m && Math.abs(s.y - p.y) < 0.05 ? { mover: m, x: m.x, z: m.z, y: m.top, yaw: m.yaw ?? 0 } : null;
+  }
+
+  followSupport() {
+    const s = this.support;
+    this.support = null;
+    if (!this.grounded || !s || !this.collision.hasMover(s.mover)) return;
+    const m = s.mover, p = this.position;
+    const turn = (m.yaw ?? 0) - s.yaw;
+    const sin = Math.sin(turn), cos = Math.cos(turn), dx = p.x - s.x, dz = p.z - s.z;
+    const x = m.x + dx * cos + dz * sin, z = m.z - dx * sin + dz * cos;
+    const y = p.y + m.top - s.y;
+    if (Math.hypot(x - p.x, y - p.y, z - p.z) > 1.25) return; // portal, reset, or a sudden dislodge
+    const ground = this.collision.getSurfaceUnder(x, z, y, 0.25, this.ctl.body());
+    if (ground.mover !== m) return;
+    const r = this.collision.resolve(x, z, this.radius, ground.y, CAPSULE.crawl.h);
+    if (Math.hypot(r.x - x, r.z - z) > 0.04 || this.collision.clearanceAbove(x, ground.y, z, CAPSULE.crawl.h) < CAPSULE.crawl.h) return;
+    p.set(x, ground.y, z);
+    m.onRide?.();
   }
 
   tryMove(nx, nz) {
     const p = this.position, body = this.ctl.body();
     const r = this.collision.resolve(nx, nz, this.radius, p.y, this.ctl.height);
-    const g = this.collision.groundAt(r.x, r.z, p.y, 0.8, body);
+    const g = this.collision.groundAt(r.x, r.z, p.y, 0.8, body, this.vy > 0 ? 0 : STEP_OVER);
     // also probe the body edge so we don't stand half over the void
     if (g === null) return false;
     // room for a crawl at least. (Standing on a bit of rubble under a low roof, the floor beside you can be the lower one: what counts
@@ -115,7 +164,7 @@ export class Player {
       this.vy -= MOVE.gravity * dt; this.grounded = false;
       return;
     }
-    const g = this.collision.groundAt(p.x, p.z, p.y, 0.8, this.ctl.body());
+    const g = this.collision.groundAt(p.x, p.z, p.y, 0.8, this.ctl.body(), STEP_OVER);
     if (g !== null && p.y > g + 0.001) {
       this.vy -= MOVE.gravity * dt; p.y = Math.max(g, p.y + this.vy * dt); this.grounded = false;
       if (p.y === g) {
@@ -123,6 +172,19 @@ export class Player {
         this.vy = 0; this.grounded = true;
       }
     } else if (g !== null) { p.y = Math.max(p.y, g); this.vy = 0; this.grounded = true; }
+    else if (this.hasSafeFloor && p.y < this.safeFloor.y - 5) {
+      // A removed support can leave no ground under the player at all.
+      p.copy(this.safeFloor);
+      this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
+      this.ctl.reset();
+    } else { this.vy -= MOVE.gravity * dt; p.y += this.vy * dt; this.grounded = false; }
+  }
+
+  jolt(direction, force) {
+    this.recoil.addScaledVector(direction, Math.min(1.5, force));
+    this.recoil.clampLength(0, 1.5);
+    this.vel.addScaledVector(direction, Math.min(1.2, force) * .8);
+    this.vel.y = 0;
   }
 
   applyCamera(dt) {
@@ -138,6 +200,9 @@ export class Player {
     cam.position.y += (Math.random() - 0.5) * sh * 0.2;
     cam.rotation.order = 'YXZ';
     // (squeezing: the head tilts a little, as if turned sideways between the rocks)
-    cam.rotation.set(this.pitch + (Math.random() - 0.5) * sh * 0.02, this.yaw, Math.sin(this.bob) * 0.004 * Math.min(1, sp / 4) + this.ctl.squeeze * 0.07);
+    this.recoil.multiplyScalar(Math.exp(-dt * 11));
+    const lateral = Math.cos(this.yaw) * this.recoil.x - Math.sin(this.yaw) * this.recoil.z;
+    cam.position.addScaledVector(this.recoil, .057);
+    cam.rotation.set(this.pitch + (Math.random() - 0.5) * sh * 0.02 + this.recoil.y * .06, this.yaw + lateral * .04, lateral * .062 + Math.sin(this.bob) * 0.004 * Math.min(1, sp / 4) + this.ctl.squeeze * 0.07);
   }
 }

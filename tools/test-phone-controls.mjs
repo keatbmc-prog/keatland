@@ -71,9 +71,9 @@ const B = { act: await btn('act'), jump: await btn('jump'), crouch: await btn('c
   ok('throw_buttonShownWhileHolding', g.held === 'crate-a' && g.throwShown === 'visible', g);
   await ev(() => { const K = window.__keatland; K.look(K.player.yaw + Math.PI, 0.0); }); await run(0.4); /* turn to open cave: the crate sits in a nook facing a wall */
   const camDir = await ev(() => { const K = window.__keatland; return K.camera.getWorldDirection(new (K.camera.position.constructor)()).toArray(); });
-  const c0 = (await S()).crate; await down(3, B.throw, [{ id: 1, ...B.act }]); await up(3, B.throw, [{ id: 1, ...B.act }]); /* (throw goes on the lift: a thumb that slides off it looks instead) */ await run(0.5); const th = await S();
+  const c0 = (await S()).crate; await down(3, B.throw, [{ id: 1, ...B.act }]); await up(3, B.throw, [{ id: 1, ...B.act }]); /* (throw goes on the lift: dragging the same thumb adjusts the aim) */ await run(0.5); const th = await S();
   const fwd = [th.crate[0] - c0[0], th.crate[1] - c0[1], th.crate[2] - c0[2]]; const along = fwd[0] * camDir[0] + fwd[2] * camDir[2], len = Math.hypot(fwd[0], fwd[2]);
-  ok('throw_tapTossesTowardCentre', !th.held && th.throwShown === 'hidden' && along > 3 && along / len > 0.9, { held: th.held, along, dir: along / len, moved: fwd });
+  ok('throw_tapTossesTowardCentre', !th.held && th.throwShown === 'hidden' && along > 0.35 && along < 2.5 && along / len > 0.8, { held: th.held, along, dir: along / len, moved: fwd });
   await up(1, B.act); await run(0.1); }
 
 // ---- jump: a hop of about half a person; real touches

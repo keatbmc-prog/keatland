@@ -88,12 +88,7 @@ export function buildHubEntrance({ scene, collision, ground }) {
   mkSign(['PRE-OWNED · PRE-JACKED · POST-CATALYTIC'], 3.2, 0.42, 5.6, { bg: '#1d2a44', fg: '#f2e6c8', font: 'Oswald', weight: '600', seed: 46 });
   const glow = new THREE.PointLight(0xffd8a0, 4, 16, 1.6); glow.position.set(0, 5.0, 1.4); pylon.add(glow);
   const fill = new THREE.PointLight(0xffc890, 3.5, 9, 1.8); fill.position.set(0, 2.6, 0); g.add(fill);
-  // obstacles: the car (three circles along its length) and the pylon
   const toW = (x, z) => V(x, 0, z).applyAxisAngle(V(0, 1, 0), HUB_CAR.yaw).add(g.position);
-  const obs = [];
-  // FUN:move: the car can be climbed: bonnet and boot about 1 m, the roof 1.5 m)
-  for (const z of [-1.5, 0, 1.5]) { const p = toW(0, z); obs.push(collision.addObstacle({ x: p.x, z: p.z, r: 1.05, top: y0 + (z === 0 ? 1.5 : 1.0), kind: 'car' })); }
-  { const p = toW(PY.x, PY.z); collision.addObstacle({ x: p.x, z: p.z, r: 0.35 }); }
 
   const doorPos = toW(1.75, 0.0); // stand here (outside the open driver's door)
   const seat = toW(0.4, -0.3).setY(y0 + 1.12);
