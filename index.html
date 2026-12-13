@@ -21,7 +21,25 @@
     #enter.gone { opacity: 0; pointer-events: none; }
     #enter .t { font-family: 'Rubik Wet Paint', serif; font-size: clamp(48px, 9vw, 120px); letter-spacing: .04em; color: #d9c98f; opacity: .82; text-shadow: 0 0 40px rgba(255,170,90,.25); }
     #enter .s { margin-top: 10px; font-family: 'Special Elite', monospace; font-size: 14px; letter-spacing: .3em; text-transform: lowercase; opacity: .5; text-align: center; }
-    #enter .k { margin-top: 26px; font-family: 'Special Elite', monospace; font-size: 12px; letter-spacing: .14em; opacity: .32; text-align: center; line-height: 1.9; }
+    /* the controls, written like a hand-kept note: two columns on a wide screen, stacked on a phone */
+    #enter { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #enter > div { max-width: 100%; padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); box-sizing: border-box; margin: auto; }
+    #enter .k { margin: 22px auto 0; max-width: 46rem; font-family: 'Special Elite', monospace; font-size: 12.5px; letter-spacing: .06em; opacity: .62; text-align: left; line-height: 1.55; }
+    #enter .k .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 34px; }
+    #enter .k h4 { margin: 0 0 4px; font: inherit; font-size: 13px; letter-spacing: .28em; text-align: center; color: #d9c98f; opacity: .95; }
+    #enter .k h4::before, #enter .k h4::after { content: ' ~ '; opacity: .6; }
+    #enter .k dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+    #enter .k dt { color: #e2d7bf; white-space: nowrap; text-align: right; }
+    #enter .k dd { margin: 0; }
+    #enter .k .both { margin-top: 10px; text-align: center; line-height: 1.6; }
+    #enter .k .both b { font-weight: normal; color: #d9c98f; letter-spacing: .2em; }
+    #enter .k .hp { margin-top: 8px; text-align: center; letter-spacing: .2em; opacity: .6; }
+    @media (max-width: 640px) {
+      #enter .k { font-size: 12px; letter-spacing: .03em; margin-top: 16px; }
+      #enter .k .cols { grid-template-columns: 1fr; gap: 12px; }
+      #enter .k dl { grid-template-columns: max-content 1fr; gap: 2px 10px; }
+      #enter .t { font-size: clamp(44px, 16vw, 72px); }
+    }
     #startup-quote { max-width: min(36rem, 85vw); margin: 12px auto 0; color: #e2d7bf; text-align: center; text-wrap: pretty; font: clamp(15px, 3.6vw, 23px)/1.45 Georgia, serif; }
     #enter:not(.loading) #startup-quote { display: none; }
     #enter.loading:has(#startup-quote:not([hidden])) .s { display: none; }
@@ -51,7 +69,49 @@
       <div class="t">Keatland</div>
       <div class="s" id="enter-status">it is growing</div>
       <blockquote id="startup-quote" hidden></blockquote>
-      <div class="k">mouse to look &middot; W A S D to walk &middot; shift to run &middot; E to touch things<br/>headphones help</div>
+      <div class="k">
+        <div class="cols">
+          <section>
+            <h4>computer</h4>
+            <dl>
+              <dt>click</dt><dd>enter, or take the mouse back</dd>
+              <dt>mouse</dt><dd>look</dd>
+              <dt>W A S D / arrows</dt><dd>walk</dd>
+              <dt>shift</dt><dd>run</dd>
+              <dt>space</dt><dd>jump (hold it to keep jumping)</dd>
+              <dt>C (hold)</dt><dd>crouch</dd>
+              <dt>E / left click</dt><dd>touch, poke or slap things</dd>
+              <dt>E / click (hold a moment)</dt><dd>pick something up; it stays in your hand. Press E again to put it down</dd>
+              <dt>F / click / right click</dt><dd>use the tool you hold</dd>
+              <dt>R</dt><dd>turn it over</dd>
+              <dt>wheel</dt><dd>spin what you carry; shift + wheel tilts it</dd>
+              <dt>I / J</dt><dd>backpack / journal, once you have them</dd>
+              <dt>esc</dt><dd>let the mouse go</dd>
+            </dl>
+          </section>
+          <section>
+            <h4>phone</h4>
+            <dl>
+              <dt>tap</dt><dd>enter</dd>
+              <dt>left thumb</dt><dd>a joystick appears where it lands; push past the ring to run</dd>
+              <dt>swipe</dt><dd>look, from anywhere, even while holding things; a fast swipe turns further</dd>
+              <dt>X</dt><dd>touch or use what is in front of you; keep your thumb on it to keep cranking</dd>
+              <dt>X on something loose</dt><dd>one press picks it up and keeps it; the next press puts it down</dd>
+              <dt>up arrow</dt><dd>hop; crouched or lying down, it brings you up a level</dd>
+              <dt>down arrow</dt><dd>crouch; hold it about 2 s to lie down and crawl; tap to get back up</dd>
+              <dt>arc arrow</dt><dd>shows while you carry something: toss it, or use the tool</dd>
+              <dt>curled arrow</dt><dd>shows under it when you can turn what you carry: turn it over</dd>
+            </dl>
+          </section>
+        </div>
+        <div class="both"><b>both hands, in the smithy</b><br/>
+          close the tongs on steel and they move to your other hand, low on the left, so your main hand can take the hammer, crank the blower or flip the grinder switch.<br/>
+          swing the hammer at the steel to strike it where you aim. Turn rolls the steel in the tongs.<br/>
+          with your main hand empty, the grab press opens the tongs and brings them back.</div>
+        <div class="both">walk into a ledge to climb onto it &middot; keep pushing into a narrow gap to squeeze through<br/>
+          low rock crouches you, and lower rock drops you to a crawl, by itself</div>
+        <div class="hp">headphones help</div>
+      </div>
     </div>
   </div>
   <script type="module" src="./src/ui/startupQuotes.js"></script>
