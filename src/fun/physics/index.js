@@ -16,6 +16,9 @@ import { GrabbableWorld } from './grabbable.js';
 import { buildCavernProps } from './cavernProps.js';
 import { createTools } from './tools.js';
 import { createBackpack } from './backpack.js';
+import { createDoinking } from './doinking.js';
+import { contactEffects } from './contactEffects.js';
+import { makeDesktopThrow, drawThrowCharge } from './throwControl.js';
 import { createPropPersistence } from './persist.js';
 
 const HOLD_MS = 220, REACH = 2.3;
@@ -27,11 +30,15 @@ export function initPhysics(ctx) {
   world.spawnParent = group;
   const realms = new Set(['hub', 'gallery', 'jungle', 'story', 'works', 'encounters', 'smithy']);
   world.realm = ctx.realm();
+  const doinking = world.doinking = createDoinking(world);
+  const effects = contactEffects({ scene, world, camera, quality, audio, onDisturbance: ctx.onDisturbance });
+  player.onGlance = (force) => world.emit('playerImpact', null, { force, point: camera.position });
   const persistence = createPropPersistence(world, realms);
   const registerProp = (mesh, opts, realm) => {
+    if (mesh.userData.body) return;
     if (mesh.parent !== group) group.attach(mesh);
-    const b = world.add(mesh, { turn: true, ...opts, realm, persist: true });
-    persistence.restore(b);
+    const b = world.add(mesh, { turn: true, ...opts, realm, persist: !opts.fixture });
+    if (b.opts.persist) persistence.restore(b);
     mesh.visible = world.inRealm(b);
   };
   for (const { mesh, opts } of buildCavernProps({ group, quality, groundAt: (x, z) => collision.groundAt(x, z, 50, 100) })) registerProp(mesh, opts, 'hub');
@@ -47,7 +54,6 @@ export function initPhysics(ctx) {
     }
   };
   world.on('reset', (b) => { if (b.object.parent === group) b.object.visible = world.inRealm(b); });
-  world.on('impact', (b, { speed = 3 }) => { const d = camera.position.distanceTo(b.center); audio?.thud(Math.min(1, speed / 7) * Math.min(1, 4 / Math.max(1, d)), b.mass); });
   // F3: wrap world.step only while the overlay is open (same as player/fpBody); counter is a getter, no per-frame work
   ctx.diag?.registerSystem?.({ id: 'funPhysics', env: 'hub', category: 'core', target: () => world, method: 'step', root: () => group });
   ctx.diag?.registerCounter?.('funPhysics', () => world.counts());
@@ -55,10 +61,33 @@ export function initPhysics(ctx) {
 
   const dir = new THREE.Vector3(), push = new THREE.Vector3();
   const live = () => realms.has(ctx.realm()) && ctx.entered() && !transitions.busy && player.enabled;
+  const canHandle = () => live() && !ctx.uiOpen?.();
   const tools = createTools({ world, camera, player });
-  const useHeld = () => (world.holding && live() ? tools.use() : false);
+  const useHeld = (mode = 'swing') => (world.holding && canHandle() ? (tools.held() ? tools.use() : doinking.swing(mode)) : false);
+  const beginThrow = () => canHandle() && doinking.startCharge();
+  const finishThrow = () => {
+    if (!canHandle()) { doinking.cancel(); return false; }
+    if (!doinking.finishCharge()) return false;
+    fp.setHold(null);
+    return true;
+  };
+  const desktopThrow = quality.touch ? null : makeDesktopThrow();
+  if (desktopThrow) {
+    desktopThrow.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !beginThrow()) return;
+      event.preventDefault();
+      desktopThrow.setPointerCapture(event.pointerId);
+    });
+    desktopThrow.addEventListener('pointerup', finishThrow);
+    desktopThrow.addEventListener('lostpointercapture', () => doinking.cancel());
+  }
+  function refreshThrow() {
+    if (!desktopThrow) return;
+    desktopThrow.hidden = !world.holding || !!tools.held() || !live() || !!ctx.uiOpen?.();
+    drawThrowCharge(desktopThrow, doinking.charging(), doinking.progress());
+  }
   const assist = !!quality.touch; // phones: the crosshair is forgiving (the grabbable nearest the view axis)
-  const aim = () => (live() ? (assist ? world.pickNear : world.pick).call(world, camera.position, camera.getWorldDirection(dir), REACH) : null);
+  const aim = () => (canHandle() ? (assist ? world.pickNear : world.pick).call(world, camera.position, camera.getWorldDirection(dir), REACH) : null);
   // press state for keyboard / mouse: pending (down, < HOLD_MS) -> held (grabbed) ; touch uses holdStart/holdEnd directly
   const S = { down: false, t: 0, held: false };
   const lastFeet = player.position.clone();
@@ -73,7 +102,7 @@ export function initPhysics(ctx) {
   const dropAll = () => { drop(); world.releaseOff(0); fp.setHold(null); };
   /** the toggle's second press: put down what the main hand holds; with that hand empty, the off hand lets go of its work */
   const letGo = () => {
-    if (!live()) return false;
+    if (!canHandle()) return false;
     if (world.holding) { drop(); return true; }
     if (world.offhand) { if (!tools.offRelease()) world.releaseOff(0); fp.setHold(world.holding ? { grip: 1, spread: 0.3 } : null); return true; }
     return false;
@@ -98,17 +127,22 @@ export function initPhysics(ctx) {
     if (!wasHeld && live()) player.onInteract?.(); // a tap: the usual poke / slap, just late by the wait. (A grab stays: it is a toggle.)
   }
   addEventListener('keydown', (e) => {
+    if (!canHandle()) return;
     if (e.code === 'KeyE' && !e.repeat) { if (world.holding && !S.down) { e.stopImmediatePropagation(); if (live() && !(portable() && ctx.travelHeld?.())) letGo(); } else press(e); } // E again: put it down
     else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
-    else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(); // (F, a click, or right click: use the tool you carry)
+    else if (e.code === 'KeyG' && !e.repeat && beginThrow()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code === 'KeyF' && !e.repeat && world.holding) useHeld(e.shiftKey ? 'thrust' : 'swing'); // (F, a click, or right click: use the tool you carry)
     else if (e.code === 'KeyR' && !e.repeat && (world.holding || world.offhand) && live() && turnHeld('flip')) e.stopImmediatePropagation();
   }, true);
-  addEventListener('keyup', (e) => { if (e.code === 'KeyE') release(e); }, true);
+  addEventListener('keyup', (e) => { if (e.code === 'KeyE') release(e);
+    if (e.code === 'KeyG' && finishThrow()) e.stopImmediatePropagation(); }, true);
   addEventListener('mousedown', (e) => {
+    if (!canHandle()) return;
     // carrying something: a click uses the tool (right click too); a click with something that is not a tool puts it down
     if (world.holding && player.locked && !S.down && (e.button === 0 || e.button === 2)) {
       e.stopImmediatePropagation(); e.preventDefault?.();
-      if (tools.held()) useHeld(); else if (e.button === 0 && live()) letGo();
+      if (tools.held() || e.button === 2) useHeld('thrust');
+      else if (live()) letGo();
       return;
     }
     if (e.button === 0 && player.locked) press(e);
@@ -116,11 +150,12 @@ export function initPhysics(ctx) {
   addEventListener('wheel', (e) => { if (!(world.holding || world.offhand) || !player.locked || !live()) return; const s = Math.sign(e.deltaY || e.deltaX); if (!s) return; if (turnHeld(e.shiftKey ? 'tilt' : 'yaw', s * Math.PI / 8)) e.preventDefault?.(); }, { capture: true, passive: false });
   addEventListener('contextmenu', (e) => { if (player.locked) e.preventDefault(); });
   addEventListener('mouseup', (e) => { if (e.button === 0) release(e); }, true);
-  addEventListener('blur', () => { S.down = false; S.held = false; }); // (what you hold stays held: a grab is a toggle)
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) doinking.cancel(); });
+  addEventListener('blur', () => { S.down = false; S.held = false; doinking.cancel(); }); // (what you hold stays held: a grab is a toggle)
 
   const backpack = createBackpack({
     world, persistence, player, canUse: live, buildScenery: ctx.buildScenery,
-    resetInput: () => { S.down = S.held = false; lastFeet.copy(player.position); },
+    resetInput: () => { doinking.cancel(); S.down = S.held = false; lastFeet.copy(player.position); },
     setGrip: (held) => fp.setHold(held ? { grip: 1, spread: 0.3 } : null),
   });
   return {
@@ -131,7 +166,11 @@ export function initPhysics(ctx) {
     pick: (o, d, reach) => world.pick(o, d, reach),
     pre(dt) {
       if (!ctx.entered()) return;
+      if (ctx.uiOpen?.()) doinking.cancel();
       if (transitions.busy) {
+        doinking.cancel();
+        fp.wield = null;
+        refreshThrow();
         if (travelling()) {
           if (arrived !== transitions.active) world.holding.object.visible = false;
           world.releaseOff(0);
@@ -148,9 +187,14 @@ export function initPhysics(ctx) {
       }
       if (realms.has(ctx.realm())) world.step(dt);
       tools.update(dt);
+      doinking.update(dt);
+      fp.wield = doinking.handPose();
+      effects.update(dt);
+      refreshThrow();
       persistence.update(dt);
     },
     onRealm(r) {
+      doinking.cancel();
       if (!travelling()) dropAll();
       // A destination can be visited first after a reload, before the original scenery was built.
       for (const origin of persistence.originsFor(r)) ctx.buildScenery?.(origin);
@@ -161,6 +205,7 @@ export function initPhysics(ctx) {
     tools, useHeld, holdingTool: () => !!tools.held(), turnHeld, canTurn,
     holdingOff: () => !!world.offhand, letGo,
     onTeleport() {
+      doinking.cancel();
       S.down = S.held = false;
       lastFeet.copy(player.position);
       if (!travelling()) { dropAll(); return; }
@@ -182,12 +227,12 @@ export function initPhysics(ctx) {
     holdStart() { return tryGrab(); }, // touch: the X button went down on a prop (grabs at once; it stays held when the thumb lifts)
     holdEnd() { letGo(); },            // touch: the next tap on X (puts it down; an empty main hand: the off hand lets go)
     canGrab: claim,                    // a liftable prop is under / near the crosshair and your hand is empty
-    /** touch throw button: let go with a toss toward the screen centre (heavier things go slower) */
-    throwHeld(speed = 11) {
-      const b = world.holding; if (!b || !live()) return false;
-      camera.getWorldDirection(dir); world.release(0);
-      const s = Math.min(speed, 14) / Math.max(1, Math.sqrt(b.mass));
-      b.vel.set(dir.x * s, dir.y * s + 1.4, dir.z * s); fp.setHold(null); return true;
+    beginThrow, finishThrow, cancelThrow: doinking.cancel,
+    charging: doinking.charging, chargeProgress: doinking.progress,
+    throwHeld(effort = 0) {
+      if (!canHandle() || !doinking.launch(effort)) return false;
+      fp.setHold(null);
+      return true;
     },
   };
 }

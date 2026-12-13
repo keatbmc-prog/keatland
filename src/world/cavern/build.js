@@ -6,6 +6,7 @@
 // mushrooms, lantern cairns, grass in the tiers), the glows are one Points cloud.
 // It is built in slices (a generator) so it can grow while you are still walking around up top.
 import * as THREE from 'three';
+import { movableScenery } from '../../fun/physics/scenery.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { caveSDF, floorRaw, caveFloor, onStairs, PASSAGES, ROOMS, AMPH, amphHeight, bridgeFloor, BRIDGE, SPOTS, SWORD } from './plan.js';
@@ -465,7 +466,7 @@ function* build({ parent, quality, collision }) {
     const lists = [[], [], [], [], []];
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V(1, 1, 1), P = V(0, 0, 0);
     const roomsArr = Object.values(ROOMS);
-    let tries = 0, count = 0;
+    let tries = 0, count = 0, loose = 0;
     while (count < N && tries++ < N * 30) {
       const R = roomsArr[(rng() * roomsArr.length) | 0];
       const a = rng() * Math.PI * 2, rr = Math.sqrt(rng());
@@ -502,7 +503,7 @@ function* build({ parent, quality, collision }) {
   {
     const geos = [0, 1, 2].map((q) => { const g = blobGeometry(1, { detail: 1, noise: 0.35, noiseScale: 1.3, seed: 40 + q, squash: [1, 0.55 + q * 0.12, 0.85] }); g.computeVertexNormals(); prep(g); const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { c[i] = 0.55; c[i + 1] = 0.46; c[i + 2] = 0.36; } return g; });
     const N = mobile ? 70 : 160, lists = [[], [], []], M = new THREE.Matrix4(), Q = new THREE.Quaternion();
-    let tries = 0, count = 0;
+    let tries = 0, count = 0, loose = 0;
     while (count < N && tries++ < N * 40) {
       const x = -22 + rng() * 47, z = -48 + rng() * 79;
       const fy = floorRaw(x, z, 0.8); if (fy === null) continue;
@@ -510,6 +511,14 @@ function* build({ parent, quality, collision }) {
       if (caveFloor(x, z) !== null && rng() < 0.85) continue;
       const sc = 0.12 + Math.pow(rng(), 2.2) * 0.7;
       M.compose(V(x, fy + sc * 0.15, z), Q.setFromEuler(new THREE.Euler(rng() * 0.6, rng() * 6, rng() * 0.6)), V(sc, sc, sc));
+      if (loose < 3 && z > -19 && wall < 0.9 && sc > 0.19) {
+        const m = new THREE.Mesh(geos[count % 3], dripMat);
+        M.decompose(m.position, m.quaternion, m.scale);
+        root.add(m);
+        movableScenery(m, 'cavern-rubble-' + loose++, Math.max(.5, sc * 6), sc > .4 ? 24 : 0, { surface: 'stone', roll: 'round' });
+        count++;
+        continue;
+      }
       if (sc > 0.22) collision.addSolid?.({ x, z, r: sc * 0.8, top: fy + sc * (0.15 + (0.55 + (count % 3) * 0.12) * 0.85), kind: 'rubble' }); // FUN:move: rocks to climb on
       lists[count % 3].push([M.clone(), lightLevel(V(x, fy + 0.4, z)).clone()]); count++;
     }

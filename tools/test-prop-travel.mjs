@@ -185,7 +185,8 @@ try {
     const count = await page.evaluate(() => {
       const K = window.__keatland;
       K.ensureZones();
-      return K.fun.physics.world.bodies.filter((b) => b.opts.persist && b.homeRealm !== 'hub').length;
+      const originals = /^(motors-(barrel-[012]|dumpster)|reception-(bucket|plant|stool|chair-[012])|woods-rock-[013])$/;
+      return K.fun.physics.world.bodies.filter((b) => b.opts.persist && originals.test(b.id)).length;
     });
     assert.equal(count, 13);
     assert.deepEqual(errors, []);

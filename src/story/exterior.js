@@ -174,7 +174,8 @@ export function buildExterior({ root, mats, quality, collision }) {
     cyl(0.03, 0.03, 2.4, std({ color: 0x9a9a94, metalness: 0.8, roughness: 0.4 }), 0, 1.2, 0, { parent: g, seg: 8 });
     const p = signPlane(signTexture(lines, { w: 512, h: 512, weather: 0.8, seed: Math.round(x * 13), ...o }), 0.62, 0.62); p.position.set(0, 2.05, 0.035); g.add(p);
     const back = box(0.62, 0.62, 0.02, std({ color: 0x8a8a86, metalness: 0.7, roughness: 0.5 }), 0, 2.05, 0.02, { parent: g });
-    obstacle(x, z, 0.15); return g;
+    movableScenery(g, x < 0 ? 'motors-lot-sign' : 'motors-risk-sign', 5.5, 28, { surface: 'metal', tip: true });
+    return g;
   };
   post(-14.5, -8.4, 0.2, SIGNS.lotSign, { bg: '#1f4f8a', fg: '#f2efe6', font: 'Oswald', weight: '600', sizes: [1.15, 0.7, 0.7, 0.7] });
   post(12.5, -8.4, -0.15, SIGNS.riskSign, { bg: '#f2efe6', fg: '#a3261c', font: 'Oswald', weight: '600', border: 10 });
@@ -270,10 +271,10 @@ export function buildExterior({ root, mats, quality, collision }) {
     const bm = std({ color: 0x3f5f6a, roughness: 0.7, metalness: 0.4 }), rb = rustMat(0x7a4a2a);
     [[17.5, -16, bm], [18.3, -17.2, rb], [17.4, -18.5, bm]].forEach(([x, z, m], i) => {
       const barrel = cyl(0.3, 0.3, 0.9, m, x, 0.45, z, { parent: root });
-      movableScenery(barrel, 'motors-barrel-' + i, i === 1 ? 3.4 : 2.2, i === 1 ? 16 : 7);
+      movableScenery(barrel, 'motors-barrel-' + i, i === 1 ? 3.4 : 2.2, i === 1 ? 16 : 7, { surface: 'metal', roll: 'drum' });
     });
     const dump = box(1.8, 1.3, 1.2, std({ color: 0x2f4a36, roughness: 0.7, metalness: 0.5 }), 18.2, 0.65, -24, { parent: root });
-    movableScenery(dump, 'motors-dumpster', 9, 40);
+    movableScenery(dump, 'motors-dumpster', 9, 40, { surface: 'metal' });
   }
   // the mesas
   root.add(mesaRing(V(0, 0, 0)));

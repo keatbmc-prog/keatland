@@ -4,6 +4,7 @@
 // to the left, the sales office has the Keatland Motors brochure desk and the Freedomland poster, and
 // beyond it a corridor of AUTHORIZED PERSONNEL ONLY doors loops back on itself (twice) before it lets
 // you reach the locked FREEDOMLAND door, the EXIT to Tomorrow, and the doors to the Catecholamine Works.
+import { movableScenery } from '../fun/physics/scenery.js';
 import * as THREE from 'three';
 import { S, SL, FLOOR } from './layout.js';
 import { V, std, box, cyl, tiledBox } from './kit.js';
@@ -188,9 +189,17 @@ export function buildBackrooms({ root, collision, quality }) {
     }
     // the remains of the Humane Realizations chair (it got here before you did)
     const uph = std({ color: 0x2a2a2e, roughness: 0.9 });
-    box(0.5, 0.08, 0.48, uph, 9.3, FLOOR + 0.05, -70.4, { parent: g }).rotation.set(0.1, 0.6, 0.05);
-    box(0.48, 0.55, 0.07, uph, 8.7, FLOOR + 0.05, -69.6, { parent: g }).rotation.set(Math.PI / 2, 0.4, 0);
-    for (let i = 0; i < 4; i++) box(0.28, 0.03, 0.04, frame, 9 + (rng() - 0.5) * 1.2, FLOOR + 0.02, -70 + (rng() - 0.5) * 1.2, { parent: g }).rotation.y = rng() * 3;
+    const seat = box(0.5, 0.08, 0.48, uph, 9.3, FLOOR + 0.05, -70.4, { parent: g });
+    seat.rotation.set(0.1, 0.6, 0.05);
+    movableScenery(seat, 'backrooms-chair-seat', 1.3, 0, { surface: 'wood' });
+    const back = box(0.48, 0.55, 0.07, uph, 8.7, FLOOR + 0.05, -69.6, { parent: g });
+    back.rotation.set(Math.PI / 2, 0.4, 0);
+    movableScenery(back, 'backrooms-chair-back', 1.2, 0, { surface: 'wood' });
+    for (let i = 0; i < 4; i++) {
+      const leg = box(0.28, 0.03, 0.04, frame, 9 + (rng() - 0.5) * 1.2, FLOOR + 0.02, -70 + (rng() - 0.5) * 1.2, { parent: g });
+      leg.rotation.y = rng() * 3;
+      movableScenery(leg, 'backrooms-chair-leg-' + i, 0.47, 0, { surface: 'metal' });
+    }
   }
 
   // ---------------------------------------------------------------- the sales office: brochure desk, Freedomland
@@ -241,7 +250,11 @@ export function buildBackrooms({ root, collision, quality }) {
   {
     const cab = std({ color: 0x7a7258, metalness: 0.5, roughness: 0.5 });
     const fpTV = freedomlandPoster(5);
-    for (const [x, z] of [[8, O.z0 + 0.5], [9.1, O.z0 + 0.5], [22.4, O.z0 + 0.5], [23.3, -86]]) { box(0.55, 1.35, 0.65, cab, x, FLOOR + 0.675, z, { parent: office }); obstacle(x, z, 0.45); }
+    for (const [x, z] of [[8, O.z0 + 0.5], [9.1, O.z0 + 0.5], [22.4, O.z0 + 0.5], [23.3, -86]]) {
+      const cabinet = box(0.55, 1.35, 0.65, cab, x, FLOOR + 0.675, z, { parent: office });
+      if (x === 23.3) movableScenery(cabinet, 'backrooms-filing-cabinet', 14, 54, { surface: 'metal', tip: true });
+      else obstacle(x, z, 0.45);
+    }
     for (const [x, z, ry] of [[8.5, O.z0 + 0.55, 0], [22.4, O.z0 + 0.55, 0]]) { const tv = new THREE.Group(); tv.position.set(x, FLOOR + 1.6, z); tv.rotation.y = ry; office.add(tv); box(0.6, 0.48, 0.5, std({ color: 0x2a2826, roughness: 0.5 }), 0, 0, 0, { parent: tv }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.36), std({ map: fpTV, emissive: 0xffffff, emissiveMap: fpTV, emissiveIntensity: 0.7, roughness: 0.2 })); scr.position.z = 0.252; tv.add(scr); }
     const rose = canvasTexture(512, 512, (c, w, h) => { c.clearRect(0, 0, w, h); c.translate(w / 2, h / 2); for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.fillStyle = i % 2 ? '#a3261c' : '#d49a2a'; c.beginPath(); c.moveTo(0, -(i % 2 ? 150 : 240)); c.lineTo(28, 0); c.lineTo(-28, 0); c.fill(); } c.strokeStyle = '#6a3a1a'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 160, 0, 7); c.stroke(); }, { wrap: false });
     const rm = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), std({ map: rose, transparent: true, depthWrite: false, roughness: 0.6 })); rm.rotation.x = -Math.PI / 2; rm.position.set(15.5, FLOOR + 0.006, -92.5); office.add(rm);

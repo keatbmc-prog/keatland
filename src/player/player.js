@@ -14,6 +14,7 @@ export class Player {
     this.position = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.vy = 0;
     this.yaw = 0; this.pitch = 0; this.eye = CAPSULE.walk.eye; this.radius = CAPSULE.walk.r;
     this.keys = new Set(); this.enabled = false; this.locked = false;
+    this.recoil = new THREE.Vector3(); this.lastGlance = -1;
     this.bob = 0; this.grounded = true; this.shake = 0; this.lookSmooth = new THREE.Vector2();
     this.onInteract = null;
     this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move + FUN:core hooks
@@ -40,7 +41,7 @@ export class Player {
     this.position.copy(p);
     const g = this.collision.groundAt(p.x, p.z, p.y + 2, 4);
     if (g !== null) this.position.y = g;
-    this.yaw = yaw; this.pitch = pitch; this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
+    this.yaw = yaw; this.pitch = pitch; this.recoil.set(0, 0, 0); this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
     this.ctl.reset();
     this.applyCamera(0);
     this.onTeleport?.(); // FUN:core: once, after the pose is final
@@ -79,7 +80,16 @@ export class Player {
     this.vel.z += (wish.z - this.vel.z) * Math.min(1, dt * accel);
     M.tryJump(dt);
     const p = this.position, x0 = p.x, z0 = p.z;
+    const dxWanted = this.vel.x * dt, dzWanted = this.vel.z * dt;
     this.move(dt);
+    const stopped = FW.set(p.x - x0 - dxWanted, 0, p.z - z0 - dzWanted);
+    const speedLost = stopped.length() / Math.max(dt, .001);
+    if (speedLost > 3.8 && wish.length() > 4.6 && performance.now() - this.lastGlance > 470) {
+      this.lastGlance = performance.now();
+      const force = Math.min(.85, (speedLost - 3.2) / 6);
+      this.jolt(stopped.normalize(), force);
+      this.onGlance?.(force);
+    }
     M.afterMove(dt, DIR, Math.hypot(wish.x, wish.z) * dt, Math.hypot(p.x - x0, p.z - z0));
     this.applyCamera(dt);
   }
@@ -125,6 +135,13 @@ export class Player {
     } else if (g !== null) { p.y = Math.max(p.y, g); this.vy = 0; this.grounded = true; }
   }
 
+  jolt(direction, force) {
+    this.recoil.addScaledVector(direction, Math.min(1.5, force));
+    this.recoil.clampLength(0, 1.5);
+    this.vel.addScaledVector(direction, Math.min(1.2, force) * .8);
+    this.vel.y = 0;
+  }
+
   applyCamera(dt) {
     const sp = Math.hypot(this.vel.x, this.vel.z) * (this.grounded ? 1 : 0.2);
     this.bob += dt * sp * 1.9;
@@ -138,6 +155,9 @@ export class Player {
     cam.position.y += (Math.random() - 0.5) * sh * 0.2;
     cam.rotation.order = 'YXZ';
     // (squeezing: the head tilts a little, as if turned sideways between the rocks)
-    cam.rotation.set(this.pitch + (Math.random() - 0.5) * sh * 0.02, this.yaw, Math.sin(this.bob) * 0.004 * Math.min(1, sp / 4) + this.ctl.squeeze * 0.07);
+    this.recoil.multiplyScalar(Math.exp(-dt * 11));
+    const lateral = Math.cos(this.yaw) * this.recoil.x - Math.sin(this.yaw) * this.recoil.z;
+    cam.position.addScaledVector(this.recoil, .057);
+    cam.rotation.set(this.pitch + (Math.random() - 0.5) * sh * 0.02 + this.recoil.y * .06, this.yaw + lateral * .04, lateral * .062 + Math.sin(this.bob) * 0.004 * Math.min(1, sp / 4) + this.ctl.squeeze * 0.07);
   }
 }

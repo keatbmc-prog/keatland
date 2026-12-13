@@ -408,6 +408,17 @@ export class FirstPersonBody {
         splay = hit * 0.6;
       }
     }
+    const swing = this.wield;
+    if (swing && this.grip > 0 && this.reachT < 0) {
+      const at = cam.worldToLocal(this._patAt.copy(swing.b.center));
+      const depth = THREE.MathUtils.clamp(-at.z * .61, d, .96);
+      const scale = depth / Math.max(.25, -at.z);
+      rx += (at.x * scale - ax) * swing.wind * .85;
+      ry += (at.y * scale - ay - .045) * swing.wind * .85;
+      rz -= (depth - d) * swing.wind;
+      pRy += swing.sweep * .46;
+      pRz -= swing.sweep * .35;
+    }
     const tuck = 1 - this.vis; // slides down and out of the frame
     this.handRoot.position.set(nx * d * tv * a + bx + rx + this.lag.x * 0.08 + tuck * 0.05, ny * d * tv + by + ry - this.lag.y * 0.06 - tuck * 0.32, -d + rz);
     // the forearm comes in from the lower right (landscape) or from below (portrait)

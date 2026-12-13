@@ -136,7 +136,7 @@ async function boot() {
   const intro = params.get('intro') !== '0';
   collision.addGround(hubFloor);
   const cavernHolder = new THREE.Group(); cavernHolder.name = 'cavern-holder'; scene.add(cavernHolder);
-  const cavern = cavernBuilder({ parent: cavernHolder, quality, collision });
+  const cavern = cavernBuilder({ parent: cavernHolder, quality, collision, onDone: ({ root }) => fun?.physics.registerScenery(root, 'hub') });
   await new Promise((r) => setTimeout(r, 0));
   const below = buildBelow({ scene, mats, quality, collision });
   const heart = new Heart(scene, quality);
@@ -449,12 +449,26 @@ async function boot() {
 
   // --- enter
   let entered = false;
+  let lastMossReaction = -10;
+  const contactFigure = new THREE.Vector3();
 
   // --- FUN:core (We Have Fun Here). Lanes: src/fun/<move|physics|discover|escape>/index.js. Do not grow this block.
   fun = createFun({
     THREE, scene, camera, renderer, quality, player, collision, fp, transitions, post, audio, diag,
     realm: () => realm, inCavern: () => realm === 'hub' && hubAir === 'cave', entered: () => entered,
     spots: SPOTS,
+    uiOpen: () => inventory.open,
+    onDisturbance: (pos, force, zone) => {
+      if (zone === 'hub') hubCast.disturb(pos, force);
+      if (zone === 'story') {
+        const moss = story?.exterior?.moss;
+        if (moss && moss.group.getWorldPosition(contactFigure).distanceToSquared(pos) < Math.min(2.5, force * .23) ** 2
+          && simTime - lastMossReaction > 1.35) {
+          lastMossReaction = simTime;
+          moss.flinch(Math.sign(pos.x - contactFigure.x) || 1);
+        }
+      }
+    },
     buildScenery: (origin) => ({ story: ensureStory, encounters: ensureEnc })[origin]?.(),
     travelHeld: () => {
       if (!currentAction()?.travel) return false;
@@ -487,7 +501,12 @@ async function boot() {
     canTravel: () => fun.physics.portable() && !!currentAction()?.travel,
     // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
     onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding, offHolding: () => !!fun.physics.holdingOff?.(),
-    canGrab: () => !!fun.physics.canGrab?.() && !currentAction(), onThrow: () => (fun.physics.holdingTool?.() ? fun.physics.useHeld() : fun.physics.throwHeld?.()), // a tool in hand: the button swings it / closes the tongs
+    canGrab: () => !!fun.physics.canGrab?.() && !currentAction(),
+    onThrowStart: () => fun.physics.beginThrow(),
+    onThrow: (charged) => charged ? fun.physics.finishThrow() : fun.physics.holdingTool() && fun.physics.useHeld(),
+    onThrowCancel: () => fun.physics.cancelThrow(),
+    canStrike: () => !!fun.physics.world.holding && !fun.physics.holdingTool(),
+    onStrike: (mode) => fun.physics.useHeld(mode),
     onTurn: () => fun.physics.turnHeld?.('flip'), canTurn: () => !!fun.physics.canTurn?.(), // turn over what you carry (the tongs: roll the bar)
     onTap: (x, y) => { // tap a gallery photo to open it (in the smithy, with a tool in hand: use it)
       if (realm === 'smithy' && fun.physics.holdingTool?.() && !transitions.busy) { fun.physics.useHeld(); return; }
@@ -511,6 +530,7 @@ async function boot() {
     suspend: () => {
       const relock = player.locked;
       if (relock) document.exitPointerLock();
+      fun.physics.cancelThrow();
       player.keys.clear();
       if (touchUI) { touchUI.reset(); touchUI.enabled = false; }
       lastAction = null;
@@ -650,7 +670,7 @@ async function boot() {
     const hint = act?.label ?? (entered ? fun.physics.hint?.() : '') ?? ''; // FUN:physics ("hold" / "release" at a prop)
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
-    touchUI?.setAction(hint, dt, !!act?.repeat);
+    touchUI?.setAction(hint, dt, !!act?.repeat, fun.physics.charging(), fun.physics.chargeProgress());
     // hold E on something that keeps working while you hold it (the blower's crank): a stroke every 0.4 s (the phone's X does the same in touch.js)
     if (keyEHeld && act?.repeat && !touchMode) { keyERep -= dt; if (keyERep <= 0) { keyERep = 0.4; actionsFired++; act.run(); } } else keyERep = 0.4;
     const inStory = realm === 'story' || realm === 'works';

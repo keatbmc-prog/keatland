@@ -769,6 +769,33 @@ lift threshold. Remove its static collider so the body supplies collision wherev
 Run `node tools/test-grabbable.mjs` for the physics checks and `node tools/test-prop-travel.mjs [url]`
 for desktop and emulated mobile portal and reload checks.
 
+## The Art of Doinking
+
+With ordinary scenery in hand, **F** swings and **Shift+F** or right-click thrusts. On touch,
+tap the strike button to swing or hold it briefly for a thrust. Turn the object first to put its
+broad face or long end into the path. **E**, left-click, and the touch action ring still release
+the object. Smithy tools use the existing tool controls.
+
+Tap **G** or the throw button for a short toss. Hold it to build effort over 1.25 seconds, and
+release when ready. You can move and aim while holding the charge, or drag the thumb on the
+throw button to adjust aim. The same effort moves smaller objects farther. Heavy objects can
+pass more momentum into what they hit. The existing strength total improves leverage.
+
+The cavern rubble, Motors signs, Reception furniture and cartons, Backrooms chair pieces and
+filing cabinet, and more pond-edge and grotto rocks use the same movable bodies. Existing
+thresholds stay at their original values. The heavier additions include the brochure table (31),
+grotto stones (34), filing cabinet (54), mini-fridge (68), and vending machine (96).
+
+The Career Ladder sign swings on its wires. A hit spins the floor fan faster and its brief gust
+can shift light objects. Boxes can collapse into neighboring props, tipped barrels and round
+rocks roll, and sufficiently hard hits leave dents or chips that persist even in the backpack.
+Characters nearby sometimes turn, reach, or duck.
+
+Run `node tools/test-doinking-physics.mjs` for collision, persistence, and reaction tests.
+Use `tools/test-doinking-browser.mjs URL controls` for desktop and mobile input tests, or
+`tools/test-doinking-browser.mjs URL graphics` for a full WebGL hub smoke test. Controls mode
+uses manual frames and skips graphics startup when the dev server is on port 4174.
+
 ## Incidental oddities (`src/oddities/`)
 
 A few peculiar things are tucked into the cave's walls. They react to the hand (poke, slap, pat) and

@@ -6,7 +6,14 @@ const names = {
   'motors-barrel-1': 'Rusty barrel', 'motors-dumpster': 'Dumpster',
   'reception-stool': 'Reception stool', 'reception-chair': 'Waiting chair',
   'reception-plant': 'Potted plant', 'reception-bucket': 'Mop bucket',
-  'woods-rock': 'Pond rock',
+  'woods-rock': 'Pond rock', 'woods-grotto-stone': 'Grotto stone',
+  'cavern-rubble': 'Cavern rock', 'reception-complaints-box': 'Complaints box',
+  'reception-mop': 'Mop', 'reception-carton': 'Cardboard box', 'reception-floor-fan': 'Floor fan',
+  'reception-water-jug': 'Water jug', 'reception-ladder-sign': 'Career ladder sign',
+  'reception-brochure-table': 'Brochure table', 'reception-fridge': 'Mini-fridge',
+  'reception-vending-machine': 'Vending machine', 'backrooms-filing-cabinet': 'Filing cabinet',
+  'motors-lot-sign': 'Motors lot sign', 'motors-risk-sign': 'Risk sign',
+  'backrooms-chair-seat': 'Chair seat', 'backrooms-chair-back': 'Chair back', 'backrooms-chair-leg': 'Chair leg',
 };
 
 export function propName(body) {
@@ -32,7 +39,8 @@ function outline(points) {
 // Project the real prop's mesh silhouettes onto a small canvas. This uses the mesh
 // colors and shapes without a second WebGL context or a duplicate scene object.
 export function propPreview(body) {
-  if (previews.has(body)) return previews.get(body);
+  const cached = previews.get(body);
+  if (cached?.condition === (body.condition ?? 0) && cached.url) return cached.url;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 112;
   const pen = canvas.getContext('2d');
@@ -79,6 +87,6 @@ export function propPreview(body) {
     }
   }
   const url = canvas.toDataURL();
-  previews.set(body, url);
+  previews.set(body, { condition: body.condition ?? 0, url });
   return url;
 }

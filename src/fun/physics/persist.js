@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { applyCondition } from './wear.js';
 
 const PREFIX = 'keatland.movableProps.v1.';
 const STRENGTH = PREFIX + 'strength';
@@ -35,6 +36,7 @@ export function createPropPersistence(world, realms) {
   function encode(b, changes) {
     return JSON.stringify({
       home: b.homeRealm, realm: b.realm, ...pose(b.object.position, b.object.quaternion),
+      condition: b.condition || undefined,
       falling: !b.sleeping, packed: b.packed || undefined,
       recovery: b.recovery ? pose(b.recovery.p, b.recovery.q) : undefined,
       ...changes,
@@ -52,6 +54,8 @@ export function createPropPersistence(world, realms) {
         b.object.quaternion.copy(rotation(record.q));
         b.syncFromObject();
         b.packed = record.packed === true;
+        b.condition = [1, 2].includes(record.condition) ? record.condition : 0;
+        if (b.condition) applyCondition(b, b.condition);
         if (!b.packed && record.falling) b.state = 'awake';
         if (validPose(record.recovery)) b.recovery = { p: vector(record.recovery.p), q: rotation(record.recovery.q) };
       }
@@ -104,6 +108,7 @@ export function createPropPersistence(world, realms) {
   for (const event of ['sleep', 'release', 'lost']) {
     world.on(event, (b) => { if (b.opts.persist) pending = true; });
   }
+  world.on('impact', (b, info) => { if (b.opts.persist && info.changed) checkpoint(b); });
   world.on('reset', (b) => {
     if (!props.has(b)) return;
     checkpoint(b);
