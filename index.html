@@ -28,12 +28,19 @@
     #enter .k .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 34px; }
     #enter .k h4 { margin: 0 0 4px; font: inherit; font-size: 13px; letter-spacing: .28em; text-align: center; color: #d9c98f; opacity: .95; }
     #enter .k h4::before, #enter .k h4::after { content: ' ~ '; opacity: .6; }
-    #enter .k dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
-    #enter .k dt { color: #e2d7bf; white-space: nowrap; text-align: right; }
+    #enter .k dl { display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: 2px 12px; margin: 0; }
+    #enter .k dt { color: #e2d7bf; text-align: right; }
+    #enter.touch-note .k .cols section:last-child { order: -1; }
     #enter .k dd { margin: 0; }
     #enter .k .both { margin-top: 10px; text-align: center; line-height: 1.6; }
     #enter .k .both b { font-weight: normal; color: #d9c98f; letter-spacing: .2em; }
     #enter .k .hp { margin-top: 8px; text-align: center; letter-spacing: .2em; opacity: .6; }
+    @media (min-width: 641px) { #enter .k { max-width: 58rem; } }
+    @media (min-width: 641px) and (max-height: 820px) {
+      #enter .t { font-size: clamp(44px, 7vw, 84px); }
+      #enter .k { margin-top: 12px; line-height: 1.4; }
+      #enter .k .both { margin-top: 6px; }
+    }
     @media (max-width: 640px) {
       #enter .k { font-size: 12px; letter-spacing: .03em; margin-top: 16px; }
       #enter .k .cols { grid-template-columns: 1fr; gap: 12px; }

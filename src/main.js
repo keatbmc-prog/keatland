@@ -75,7 +75,7 @@ async function boot() {
   installFogChunks({ cheap: !!quality.cheapShaders });
   const touchMode = !!quality.touch, lazy = !!quality.lazyZones;
   if (touchMode) { const st = document.createElement('style'); st.textContent = TOUCH_CSS + '#enter { z-index: 5; }'; document.head.appendChild(st); document.body.classList.add('touch');
-    const k = document.querySelector('#enter .k'); if (k) k.innerHTML = 'left thumb to walk &middot; push to the edge to run &middot; right thumb to look<br/>the ring at the bottom right touches things &middot; headphones help'; }
+    enterEl.classList.add('touch-note'); } // the controls note keeps both columns; CSS puts the phone one first
   await Promise.all(['92px "Permanent Marker"', '20px "Special Elite"', '40px "Rubik Wet Paint"', '40px "Rye"', '600 40px "Oswald"', '40px "VT323"', '700 40px "Caveat"'].map((f) => document.fonts.load(f).catch(() => {})));
 
   // --- renderer
