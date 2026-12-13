@@ -1,5 +1,5 @@
 // The cave's loose props in the real page: node tools/test-props.mjs [url] [shotDir]
-// hold-to-grab (E held 220 ms, the touch ring held), tap = normal slap/poke, carry / drop, stand on a crate, slap the standing stone
+// one-press toggle grab (desktop E / click, phone X), tap = normal slap/poke, carry / drop, stand on a crate, slap the standing stone
 // over, poke and slap still work, the ring shows 'grab' / 'drop'; desktop and phone (iPhone 13) both.
 import { createRequire } from 'module';
 const require = createRequire('/workspace/keatland/tests/');
@@ -25,7 +25,15 @@ for (const mode of ['desktop', 'phone']) {
   const tp = await ev((phone) => { const K = window.__keatland, W = K.fun.physics.world; const n0 = K.fp.lastGesture?.n ?? 0, x0 = W.bodies.find((b) => b.id === 'crate-a').center.x;
     if (phone) K.touchUI.fire(); else { document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); K.advance(0.1, 1 / 60); document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); }
     K.advance(0.8, 1 / 60); return { n: (K.fp.lastGesture?.n ?? 0) - n0, held: !!W.holding, style: K.fp.lastGesture?.style }; }, mode === 'phone');
-  ok(P('tapIsReach'), tp.n === 1 && !tp.held, tp);
+  // desktop: one press is the grab (a toggle, like the phone); phone: fire() alone is still the normal reach
+  if (mode === 'phone') ok(P('tapIsReach'), tp.n === 1 && !tp.held, tp);
+  else {
+    ok(P('pressGrabsAtOnce'), tp.held && tp.n === 0, tp);
+    const rel = await ev(() => { const K = window.__keatland, W = K.fun.physics.world; K.advance(0.3, 1 / 60); const still = W.holding?.id;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); K.advance(0.05, 1 / 60); document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true })); K.advance(0.3, 1 / 60);
+      return { still, after: W.holding?.id ?? null }; });
+    ok(P('staysThenNextPressPutsDown'), rel.still === 'crate-a' && rel.after === null, rel);
+  }
   await aimAt('crate-a'); await ev(() => window.__keatland.advance(1.5, 1 / 60));
   // hold: E down 300 ms (phone: finger on the ring 300 ms) = grab; release = drop
   const g = await ev((phone) => { const K = window.__keatland, W = K.fun.physics.world; const f0 = K.fp.lastGesture?.n ?? 0;
