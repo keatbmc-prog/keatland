@@ -29,7 +29,7 @@ export function initPhysics(ctx) {
   const group = new THREE.Group(); group.name = 'props'; scene.add(group);
   const world = new GrabbableWorld({ collision, player, camera, quality });
   world.spawnParent = group;
-  const realms = new Set(['hub', 'gallery', 'jungle', 'story', 'works', 'encounters', 'smithy']);
+  const realms = new Set(['hub', 'gallery', 'jungle', 'story', 'works', 'encounters', 'smithy', 'garden']);
   world.realm = ctx.realm();
   const doinking = world.doinking = createDoinking(world);
   const effects = contactEffects({ scene, world, camera, quality, audio, onDisturbance: ctx.onDisturbance });

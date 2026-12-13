@@ -55,6 +55,7 @@ import { ToadNav } from './ui/toadNav.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
+import { buildGarden } from './zones/garden/garden.js';
 import { FieldNotes, JOURNAL } from './naturalist/fieldNotes.js';
 import { Inventory } from './naturalist/inventory.js';
 import { FUNGI, placeFungus } from './naturalist/fungi.js';
@@ -203,7 +204,8 @@ async function boot() {
     if (jAudio) { stalker.sounds = jAudio; stalker.onRush = () => { player.shake = 0.5; }; }
     return jungle;
   };
-  let enc = null, smithy = null;
+  let enc = null, smithy = null, garden = null;
+  const gardenBg = new THREE.Color(0xe5ddc8), gardenFog = new THREE.Color(0xc4c6b4);
   const smithyBg = new THREE.Color(0x1a1420), smithyFog = new THREE.Color(0x2a2230);
   const ensureEnc = () => {
     if (enc || !encManifest) return enc;
@@ -220,6 +222,7 @@ async function boot() {
   // the cave and the cemetery are lit for a fixed exposure (1.5) on every tier; the rest of the world keeps
   // whatever the renderer had (each realm saves/restores its own), so this holds and gives it back
   let expHeld = null; const AREA_EXP = 1.5;
+  let gardenShadow = null;
   const holdExp = (on) => {
     if (on && expHeld === null) { expHeld = renderer.toneMappingExposure; renderer.toneMappingExposure = AREA_EXP; }
     else if (!on && expHeld !== null) { renderer.toneMappingExposure = expHeld; expHeld = null; }
@@ -228,11 +231,12 @@ async function boot() {
   const setRealm = (r, { build = true } = {}) => {
     diag.noteTransition(realm, r); // (two numbers per realm change, for the leak check)
     holdExp(false); // (before any realm saves the renderer's settings)
+    if (gardenShadow !== null && r !== 'garden') { moon.castShadow = gardenShadow; gardenShadow = null; }
     if (r === 'hub' && build && !cavern.done) cavern.finish(); // (normally long since grown, during the cemetery)
-    realm = r; collision.setRealm(r); player.noRun = r === 'cemetery'; player.speedCap = r === 'cemetery' ? CEM_WALK : 0; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery', sm = r === 'smithy';
+    realm = r; collision.setRealm(r); player.noRun = r === 'cemetery'; player.speedCap = r === 'cemetery' ? CEM_WALK : 0; const h = r === 'hub', jg = r === 'jungle', st = r === 'story', wk = r === 'works', cm = r === 'cemetery', sm = r === 'smithy', gd = r === 'garden';
     hubRealm.forEach((o) => (o.visible = h)); if (gallery) gallery.root.visible = r === 'gallery'; if (jungle) jungle.root.visible = jg;
     if (cemetery) cemetery.root.visible = cm;
-    sky.visible = !jg && !st && !wk && !cm && !sm && r !== 'encounters'; scene.background = jg ? jungleBg : cm ? cemBg : sm ? smithyBg : hubBg; scene.fog.color.copy(jg ? jungleFog : cm ? cemBg : sm ? smithyFog : hubFog);
+    sky.visible = !jg && !st && !wk && !cm && !sm && !gd && r !== 'encounters'; scene.background = jg ? jungleBg : cm ? cemBg : sm ? smithyBg : gd ? gardenBg : hubBg; scene.fog.color.copy(jg ? jungleFog : cm ? cemBg : sm ? smithyFog : gd ? gardenFog : hubFog);
     hubAir = null; // (the cave / the below: chosen per frame)
     // in the jungle the "moon" is a green-gold sun far above the canopy; the canopy cuts it into dapples
     if (jg) { moon.position.copy(jungle.center).add(new THREE.Vector3(18, 70, -22)); moon.target.position.copy(jungle.center); moon.color.set(0xd8ffb0); }
@@ -242,15 +246,23 @@ async function boot() {
     hemi.color.set(jg ? 0x4a7a4a : 0x3a4a5e); hemi.groundColor.set(jg ? 0x0a1206 : 0x1c0c12);
     if (cm) { moon.intensity = 0.5; moon.color.set(0xe8eef0); rimLight.intensity = 0; hemi.intensity = 1.15; hemi.color.set(0xc8d2d4); hemi.groundColor.set(0x3a4a2c); }
     if (sm) { moon.intensity = 0.34; moon.color.set(0xa898d8); rimLight.intensity = 0.08; hemi.intensity = 0.98; hemi.color.set(0x9c8ea6); hemi.groundColor.set(0x4a3422); } // dusk in the post oaks (a warmer bounce off the dirt, so the benches read)
+    if (gd) {
+      moon.position.copy(garden.root.position).add(garden.sunOffset); moon.target.position.copy(garden.root.position);
+      moon.target.updateMatrixWorld(); moon.color.set(0xfff0d9); moon.intensity = 1.68;
+      gardenShadow ??= moon.castShadow; moon.castShadow = false;
+      hemi.color.set(0xf2f4ed); hemi.groundColor.set(0x929897); hemi.intensity = 1.68;
+      rimLight.intensity = 0;
+    }
     if (h) applyHubAir(true);
     if (!jg) FOLIAGE.uRustle.value.forEach((v) => (v.w = 0));
     // deactivate first, then activate (each realm saves and restores the shared renderer settings)
     if (!st) story?.setActive(false); if (!wk) works?.setActive(false); if (!sm) smithy?.setActive(false);
     if (st) story?.setActive(true); if (wk) works?.setActive(true); if (sm) smithy?.setActive(true);
     enc?.setActive(r === 'encounters');
+    garden?.setActive(gd);
     fp?.setRealm(r);
     collision.wallShift = storyStyle?.wallShift?.(r) ?? null; // walls that bulge push you back where they bulge
-    holdExp(cm || sm || (h && !inBelowOrOpen()));
+    holdExp(cm || sm || gd || (h && !inBelowOrOpen()));
     fun?.onRealm?.(r);
   };
   // the hub's air: warm and close in the cave, the old cold dark in the place below the gullet
@@ -367,6 +379,18 @@ async function boot() {
   const depart = () => transitions.fadeTo({
     setRealm, realm: 'hub', pos: hubLogStand, yaw: LOG_FACING + Math.PI,
   });
+  const gardenIn = () => {
+    if (transitions.busy) return;
+    touchUI?.reset();
+    transitions.fadeTo({
+      prepare: () => { garden ??= buildGarden({ scene, collision, quality, camera, audio }); },
+      setRealm, realm: 'garden', pos: () => garden.arrival.pos, yaw: () => garden.arrival.yaw,
+    });
+  };
+  const gardenOut = () => {
+    touchUI?.reset();
+    transitions.fadeTo({ setRealm, realm: 'hub', pos: L.spawn, yaw: L.spawnYaw });
+  };
   const inLogMouth = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 0.9 && l.along < 0.6 && l.along > -1.2; };
   const nearPortal = (P, d) => { const l = P.local(player.position); return Math.abs(l.side) < 3 && l.along > -1 && l.along < d; };
   const throughPortal = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 1.6 && l.along < 0.9 && l.along > -0.6; };
@@ -386,6 +410,7 @@ async function boot() {
   const currentAction = () => {
     if (inventory.open || transitions.busy || !player.enabled || (fun && !fun.triggersOK())) return null; // FUN:escape (no E-portals from outside the map)
     const p = player.position;
+    if (realm === 'garden') return garden.action(gardenOut);
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
     if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', travel: true, touchStyle: 'poke', run: depart };
@@ -403,6 +428,7 @@ async function boot() {
     if (realm === 'works') { const h = works.hint(player); return h ? { label: h, travel: h === 'upstairs', touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
     if (realm === 'smithy') return smithy?.action(smithyOut) ?? null; // the crank, the grinder switch, the bell, the stock drum, the way back
     if (realm === 'cemetery') return null; // nothing to use up there (the hand still reaches: a slap, a poke)
+    if (p.distanceTo(L.below.door) < 3.5) return { label: 'enter the garden', travel: true, touchStyle: 'poke', run: gardenIn };
     if (gate.near(p, 2.4)) return { label: 'enter', travel: true, touchStyle: 'slap', run: smithyIn }; // the heat portal, when it is open
     if (gate.aimed(camera)) return { label: 'pull', touchStyle: 'slap', run: () => { if (gate.pull() && gate.state.phase === 'pulling') ensureSmithy(); } }; // the lever
     if (sword.near) return { label: 'pull', touchStyle: 'poke', run: () => sword.interact() };
@@ -502,7 +528,7 @@ async function boot() {
       return true;
     },
   });
-  player.onTeleport = () => fun.onTeleport();
+  player.onTeleport = () => { lastAction = null; fun.onTeleport(); };
   fun.physics.registerScenery(story?.root, 'story');
   fun.physics.registerScenery(enc?.root, 'encounters');
   // --- the Smithy (src/smithy/): built the first time the lever at the sword is pulled; in and out through the heat
@@ -628,6 +654,7 @@ async function boot() {
     else if (realm === 'encounters') scene.fog.near = enc.fogDensity;
     else if (realm === 'cemetery') scene.fog.near = -0.085;
     else if (realm === 'smithy') scene.fog.near = 0.03;
+    else if (realm === 'garden') scene.fog.near = -0.017;
     else if (hubAir === 'cave') scene.fog.near = 0.028;
     else { const b = THREE.MathUtils.smoothstep(-camera.position.y, 50, 110); scene.fog.near = THREE.MathUtils.lerp(0.015, 0.006, b); }
     if (quality.fogMul !== 1) scene.fog.near *= quality.fogMul; // phones: thicker air hides the shorter detail
@@ -663,12 +690,13 @@ async function boot() {
     let snap = null;
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
-    if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery' && realm !== 'smithy') voice.update(t, realm, camera);
+    if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery' && realm !== 'smithy' && realm !== 'garden') voice.update(t, realm, camera);
     flock.update(dt, t, ctx);
     if (realm === 'hub') hubCast.update(dt);
     sword.update(dt, t, player.position);
     gate.update(dt); // (after the sword: it warms the stone's veins the sword has just set)
     if (realm === 'smithy') smithy?.update(dt, t);
+    if (realm === 'garden') garden.update(dt, player);
     eye.update(dt, t, camera);
     whispers.update(dt, transitions.busy ? null : player.position);
     ctx.swordShock = Math.max(0, ctx.swordShock - dt);
@@ -687,12 +715,13 @@ async function boot() {
       }
       else if (realm === 'cemetery') { /* the grave finds you (arrival.update) */ }
       else if (realm === 'smithy') { if (smithy.atReturn(p)) smithyOut(); }
+      else if (realm === 'hub' && below.doorTrigger(p)) gardenIn();
+      else if (realm === 'garden') { /* return through the marker at the arrival */ }
       else if (gate.inPortal(p)) smithyIn();
       else if (throughPortal(hubPortal)) jungleIn();
       else if (inLogMouth(hubLog)) encIn();
       else if (entrance.near(p, 0.8)) storyIn();
       else if (p.z < L.mawTrigger && Math.abs(p.x) < 3.6 && p.y > -10) transitions.swallow();
-      else if (below.doorTrigger(p)) transitions.fold();
       else if (cubeDist() < 1.9) portalIn();
     }
     aimed = realm === 'gallery' && !transitions.busy ? gallery.pick(camera) : null;
@@ -705,7 +734,7 @@ async function boot() {
     // hold E on something that keeps working while you hold it (the blower's crank): a stroke every 0.4 s (the phone's X does the same in touch.js)
     if (keyEHeld && act?.repeat && !touchMode) { keyERep -= dt; if (keyERep <= 0) { keyERep = 0.4; actionsFired++; act.run(); } } else keyERep = 0.4;
     const inStory = realm === 'story' || realm === 'works';
-    const inWoods = realm === 'encounters' || realm === 'smithy', inCem = realm === 'cemetery';
+    const inWoods = realm === 'encounters' || realm === 'smithy' || realm === 'garden', inCem = realm === 'cemetery';
     const arriving = transitions.active?.name === 'arrival';
     music.update({ busy: transitions.busy && !arriving, soft: inCem });
     audio.update(camera, { ritual: inStory || inWoods || inCem ? 0 : U.ritual.value, below: inBelow() || realm === 'gallery', quiet: inStory || inWoods || inCem });
@@ -798,6 +827,7 @@ async function boot() {
     env('works', () => [works?.root], () => !!works);
     env('encounters', () => [enc?.root], () => !!enc);
     env('smithy', () => [smithy?.root], () => !!smithy);
+    env('garden', () => [garden?.root], () => !!garden);
     const sys = (id, envId, category, target, root = () => rootOf(target())) => diag.registerSystem({ id, env: envId, category, target, root });
     // the world's own animation (pausing these freezes the scenery, not you)
     sys('heart', 'hub', 'environment', () => heart, () => heart.group);
@@ -876,6 +906,7 @@ async function boot() {
     advance(seconds, step = 1 / 30) { for (let s = 0; s < seconds; s += step) simulate(step); },
     setPhase(p) { flock.setPhase(p); },
     swordPull() { return sword.interact(); },
+    get garden() { return garden; },
     swallow() { transitions.swallow(); }, fold() { transitions.fold(); },
     eyeWake() { eye.wake(1); },
     portal() { portalIn(); }, portalBack() { portalOut(); },

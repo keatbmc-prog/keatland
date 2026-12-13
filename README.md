@@ -46,6 +46,10 @@ second tap draws a new one. In the Catecholamine Works, the Motors frame stays m
 (same arrival as the lot). In the Encounters woods, the log is marked as "here".
 The directory is hidden in the cemetery and appears once you get up underground.
 
+The door at the end of the floating stairs below the throat leads to the **Living Sculpture Garden**.
+Step through it, or use the interaction control from the landing. In the garden, face the pale ring
+behind the arrival point and interact to return to the hub landing.
+
 ## Arrival: the cemetery, the fall, and the cavern hub
 
 You no longer start in the open-air hub. You arrive in a **small foggy country cemetery** (`src/world/cemetery.js`,
@@ -75,7 +79,7 @@ god-ray shafts fall through cracks in the roof. It is grown in small slices whil
 
 | Portal / feature | Old hub (x, z) | Cavern (x, z) |
 | --- | --- | --- |
-| Where you get up (fold returns here) | spawn (0, 25) | landing grotto (0, 25.2), shaft of daylight above |
+| Where you get up (the garden returns here) | spawn (0, 25) | landing grotto (0, 25.2), shaft of daylight above |
 | The ceremony (hooded figures, altar, heart) | ritual bowl (0, -3), heart overhead | small amphitheater (-14, -11), heart in the chimney above |
 | Sword in the stone | (16.5, 9.5) | raised ledge up six steps (18.6, 8.6) |
 | Photo cube (gallery) | (-14.5, 11) | cube pocket (-16.6, 13.6) |
@@ -171,7 +175,7 @@ src/
   audio/audio.js          procedural WebAudio: drone, wind, spatial formant chant, heartbeat,
                           groans, sword strain/burst, whoosh, gulp. Starts on the first click.
   transitions/            swallow(): mouth -> gullet ride -> spat out above the stairs.
-                          fold(): through the door, carried up around the hub, back to the start.
+                          fadeTo(): the door at the foot of the floating stairs takes you into the garden.
                           storyIn()/storyOut(): the stolen car <-> the empty valet curb (story realm).
   audio/caveAudio.js      cemetery and cave ambience beds
   audio/music.js          the soundtrack: a small streamed playlist on the master (ducks under voices)
