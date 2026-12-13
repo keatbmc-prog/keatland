@@ -126,7 +126,7 @@ export function initPhysics(ctx) {
   };
   const travelling = () => transitions.busy && portable() && !['escape', 'retrieve'].includes(transitions.active.name);
   const tryGrab = () => { const h = aim(); if (world.grab(h?.body)) { lastFeet.copy(player.position); fp.setHold({ grip: 1, spread: 0.3 }); return true; } return false; };
-  const drop = () => { const b = world.holding; if (b) { if (b.opts.place && live()) world.placeHeld(REACH + 0.1); else world.release(); } fp.setHold(world.holding ? { grip: 1, spread: 0.3 } : null); };
+  const drop = () => { const b = world.holding; if (b) { if (b.opts.place && live()) world.placeHeld(REACH + 0.1, b.opts.persist ? 1 : 0); else world.release(); } fp.setHold(world.holding ? { grip: 1, spread: 0.3 } : null); };
   const dropAll = () => { drop(); world.releaseOff(0); fp.setHold(null); };
   /** the toggle's second press: put down what the main hand holds; with that hand empty, the off hand lets go of its work */
   const letGo = () => {
@@ -269,7 +269,7 @@ export function initPhysics(ctx) {
       if (b.opts.persist) persistence.save();
     },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
-    hint() { if (world.holding) return tools.held() ? '' : 'release'; return aim()?.body.anchored ? 'hold turn to unanchor' : claim() ? 'hold' : world.offhand ? 'release' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
+    hint() { if (world.holding) return tools.held() ? '' : 'release'; return aim()?.body.anchored ? (assist ? 'hold turn to unanchor' : 'hold R to unanchor') : claim() ? 'hold' : world.offhand ? 'release' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
     /** a poke / slap at a prop: it takes the hit (hook for fp.reach target.onHit); null if no prop in reach */
     reactionAt() {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;

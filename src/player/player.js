@@ -20,6 +20,7 @@ export class Player {
     this.onInteract = null;
     this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move + FUN:core hooks
     this.support = null;
+    this.safeFloor = new THREE.Vector3(); this.hasSafeFloor = false;
     this.ctl = new MoveController(this);
     addEventListener('keydown', (e) => {
       this.keys.add(e.code);
@@ -42,7 +43,11 @@ export class Player {
   teleport(p, yaw = this.yaw, pitch = 0) {
     this.position.copy(p);
     const g = this.collision.groundAt(p.x, p.z, p.y + 2, 4);
-    if (g !== null) this.position.y = g;
+    this.hasSafeFloor = g !== null;
+    if (g !== null) {
+      this.position.y = g;
+      this.safeFloor.copy(this.position);
+    }
     this.yaw = yaw; this.pitch = pitch; this.recoil.set(0, 0, 0); this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
     this.support = null;
     this.ctl.reset();
@@ -103,6 +108,10 @@ export class Player {
     const p = this.position;
     const s = this.grounded ? this.collision.getSurfaceUnder(p.x, p.z, p.y, 0.04, this.ctl.body()) : null;
     const m = s?.mover;
+    if (s?.kind === 'ground' && Math.abs(s.y - p.y) < 0.03) {
+      this.safeFloor.copy(p);
+      this.hasSafeFloor = true;
+    }
     this.support = m && Math.abs(s.y - p.y) < 0.05 ? { mover: m, x: m.x, z: m.z, y: m.top, yaw: m.yaw ?? 0 } : null;
   }
 
@@ -163,7 +172,12 @@ export class Player {
         this.vy = 0; this.grounded = true;
       }
     } else if (g !== null) { p.y = Math.max(p.y, g); this.vy = 0; this.grounded = true; }
-    else { this.vy -= MOVE.gravity * dt; p.y += this.vy * dt; this.grounded = false; }
+    else if (this.hasSafeFloor && p.y < this.safeFloor.y - 5) {
+      // A removed support can leave no ground under the player at all.
+      p.copy(this.safeFloor);
+      this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
+      this.ctl.reset();
+    } else { this.vy -= MOVE.gravity * dt; p.y += this.vy * dt; this.grounded = false; }
   }
 
   jolt(direction, force) {

@@ -160,6 +160,7 @@ async function boot() {
   // --- the Instagram portal: a self-twisting photo cube in the hub, a gallery inside it
   const photos = await loadPhotos('./gallery/', quality.mobile ? { maxEdge: 320, atlasCell: 128 } : { maxEdge: 512, atlasCell: 256 }); // phones: smaller textures (GPU memory)
   const photoCube = new PhotoCube(photos, { size: 0.9, gap: 0.05, seed: 7 });
+  photoCube.group.userData.collisionManaged = true;
   const shrine = buildCubeShrine({ scene, mats, collision, cube: photoCube });
   // --- the leaf portal: a ribbed arch on the hub's east rim with a living curtain of leaves
   const LEAF_SPOT = new THREE.Vector3(HUB_PORTAL.x, 0, HUB_PORTAL.z); LEAF_SPOT.y = hubFloor(LEAF_SPOT.x, LEAF_SPOT.z) ?? 0;
@@ -182,7 +183,7 @@ async function boot() {
   // --- the Smithy's way in: a lever on the sword's boulder opens a heat portal beside it (src/smithy/gate.js)
   const smSounds = smithySounds(() => ctx.audio);
   const gate = buildGate({ scene, sword, collision, quality, sounds: smSounds, time: U.time, hubFloor, ctx });
-  for (const root of [heart.group, eye.group, flock.root, shrine.group]) {
+  for (const root of [heart.group, eye.group, flock.root]) {
     if (root) root.userData.collisionManaged = true;
   }
   const hubRealm = scene.children.filter((o) => !o.isLight && o !== sky);

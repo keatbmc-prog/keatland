@@ -191,8 +191,8 @@ export class GrabbableWorld {
    * set what you hold down where you aim (the first prop surface or floor along the view ray within reach), keeping
    * the way it is turned; nothing in reach: it is just let go (no throw). Returns the body.
    */
-  placeHeld(reach = 2.4) {
-    const b = this.holding, cam = this.camera; if (!b || !cam) return this.release(0);
+  placeHeld(reach = 2.4, releaseScale = 0) {
+    const b = this.holding, cam = this.camera; if (!b || !cam) return this.release(releaseScale);
     while (b.turns?.length) this._stepTurns(b, 1);
     this.computeHold(b);
     const o = cam.position, d = cam.getWorldDirection(new THREE.Vector3()); let hit = null;
@@ -203,7 +203,7 @@ export class GrabbableWorld {
       if (gy !== null && y - gy < 0.03) { hit = { x, z, y: gy }; break; }
     }
     this._exclude = null;
-    if (!hit) return this.release(0);
+    if (!hit) return this.release(releaseScale);
     const c = b.center; c.set(hit.x, hit.y + b.ext.y + 0.004, hit.z);
     b.syncToObject(); b.vel.set(0, 0, 0);
     this.holding = null; b.turns = []; b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: 0, placed: true }); return b;

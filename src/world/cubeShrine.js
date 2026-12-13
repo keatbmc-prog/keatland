@@ -41,7 +41,7 @@ export function buildCubeShrine({ scene, mats, collision, cube }) {
       hk.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), out.lerp(tan, 0.3).normalize()));
       hk.translate(p.x, p.y, p.z); thorns.push(hk);
     }
-    collision.addObstacle({ x: base.x + p0.x, z: base.z + p0.z, r: 0.35 });
+    collision.addObstacle({ x: base.x + p0.x, z: base.z + p0.z, r: 0.35, navigationOnly: true });
   }
   const fm = new THREE.Mesh(merge(fingers), mats.sinew); fm.castShadow = true; g.add(fm);
   g.add(new THREE.Mesh(merge(thorns), mats.bone));

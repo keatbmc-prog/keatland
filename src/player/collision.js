@@ -11,8 +11,8 @@
 //     and `id`. With `top` it is standable: groundAt() offers its top to a moving body, resolve() lets you
 //     pass once your feet are within STEP_OVER of the top, probe() lets the view ray pass above it. Without
 //     `top` it is an infinite pillar exactly as before (the congregation, portals...).
-//     Static solids hold you anywhere; dynamic ones only over a floor (a carried stool never holds you up over
-//     the void). addSolid() is a readable alias of addObstacle.
+//     Static geometry and live movers can hold you where there is no terrain below.
+//     Held objects are excluded by their provider. addSolid() aliases addObstacle().
 //   - Ground providers are called g(x, z, maxY, body): maxY = the highest floor the caller can use, body =
 //     { r, h } (radius, lowest height the body may crouch to). Old (x, z) providers keep working. Solid tops
 //     are only offered when a body is passed (plain floor lookups for placing things stay plain).

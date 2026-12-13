@@ -122,4 +122,40 @@ function climb({ player, step }, y, touch = false) {
   assert(!player.grounded && !player.support);
 }
 
+{
+  const { world } = setup();
+  const held = world.add(box(0.5, 0.5, 0.5, 0, 1.7, -1), { place: true, persist: true });
+  world.camera.position.y = 1.7;
+  assert(world.grab(held));
+  held.vel.set(2, 1, -3);
+  world.placeHeld(2.4, 1);
+  assert.deepEqual(held.vel.toArray(), [2, 1, -3], 'release into open air preserves the carried momentum');
+}
+
+{
+  const { player, collision, world, step } = setup();
+  collision.grounds = [x => x < -0.4 ? 0 : null];
+  player.teleport(new Vector3(-1, 0, 0));
+  const ledge = world.add(box(1.2, 0.4, 1.2, -0.15, 0.2, 0));
+  player.position.set(0, ledge.top, 0);
+  step();
+  assert(player.support?.mover.body === ledge);
+  world.remove(ledge);
+  for (let i = 0; i < 90; i++) step();
+  assert(player.grounded && player.position.x < -0.4, 'a lost support over the void recovers at the last floor');
+}
+
+{
+  const { world, step } = setup();
+  const base = world.add(box(1.2, 0.3, 1.2, 0, 1.5, -2), { persist: true });
+  assert(world.toggleAnchor(base));
+  const load = world.add(box(0.45, 0.5, 0.45, 0, 3.1, -2));
+  world.wake(load);
+  for (let i = 0; i < 120; i++) step();
+  assert(load.sleeping && Math.abs(load.bottom - base.top) < 0.01, 'a floating anchor supports a loose object');
+  world.toggleAnchor(base);
+  for (let i = 0; i < 180; i++) step();
+  assert(load.sleeping && load.bottom < 0.5, 'release wakes the load and gravity settles the stack');
+}
+
 console.log('Traversal passed: mesh mantle, headroom, touch stack, anchor reload and release, moving platform and jump-off');
