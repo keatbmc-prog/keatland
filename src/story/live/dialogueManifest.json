@@ -11,7 +11,12 @@
         "end": 2.18
       },
       "status": "machine-aligned",
-      "seconds": 2.25
+      "seconds": 2.25,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 0.0,
+        "end": 2.18
+      }
     },
     "reception.order": {
       "speaker": "Moss",
@@ -62,7 +67,12 @@
         "end": 6.48
       },
       "status": "machine-aligned",
-      "seconds": 1.95
+      "seconds": 1.95,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 2.32,
+        "end": 4.12
+      }
     },
     "reception.no-valet": {
       "speaker": "Keaten",
@@ -74,7 +84,12 @@
         "end": 9.29
       },
       "status": "machine-aligned",
-      "seconds": 1.55
+      "seconds": 1.55,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 4.26,
+        "end": 6.76
+      }
     },
     "reception.jacked": {
       "speaker": "Keaten",
@@ -86,7 +101,12 @@
         "end": 10.71
       },
       "status": "machine-aligned",
-      "seconds": 1.85
+      "seconds": 1.85,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 6.9,
+        "end": 8.28
+      }
     },
     "reception.okay": {
       "speaker": "Moss",
@@ -98,7 +118,12 @@
         "end": 11.77
       },
       "status": "machine-aligned",
-      "seconds": 1.18
+      "seconds": 1.18,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 8.42,
+        "end": 9.37
+      }
     },
     "reception.lectern": {
       "speaker": "Moss",
@@ -110,7 +135,12 @@
         "end": 15.49
       },
       "status": "machine-aligned",
-      "seconds": 2.9
+      "seconds": 2.9,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 9.51,
+        "end": 13.18
+      }
     },
     "risk.request": {
       "speaker": "Moss",
@@ -122,7 +152,12 @@
         "end": 17.63
       },
       "status": "machine-aligned",
-      "seconds": 2.4
+      "seconds": 2.4,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 13.32,
+        "end": 15.35
+      }
     },
     "risk.reconsider": {
       "speaker": "Moss",
@@ -134,7 +169,12 @@
         "end": 22.19
       },
       "status": "machine-aligned",
-      "seconds": 4.05
+      "seconds": 4.05,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 15.49,
+        "end": 19.93
+      }
     },
     "risk.wrong-department": {
       "speaker": "Moss",
@@ -146,7 +186,12 @@
         "end": 25.47
       },
       "status": "machine-aligned",
-      "seconds": 3.05
+      "seconds": 3.05,
+      "media": {
+        "file": "story/audio/reception.mp3",
+        "start": 20.07,
+        "end": 23.23
+      }
     }
   }
 }
