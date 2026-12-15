@@ -13,7 +13,7 @@ import { sweepGeometry } from '../geometry/sweep.js';
 import { merge } from '../geometry/generators.js';
 import { fbm3 } from '../core/noise.js';
 import { canvasTexture } from '../materials/textures.js';
-import { Figure, catalyticConverter } from './figures.js';
+import { Figure } from './figures.js';
 import { SIGNS } from '../data/storyLines.js';
 import { U } from '../materials/library.js';
 
@@ -135,9 +135,6 @@ export function buildExterior({ root, mats, quality, collision }) {
 
   // ---------------------------------------------------------------- Moss at the curb with the converter
   const moss = new Figure('moss', { seed: 3 });
-  moss.group.position.copy(SL.moss); moss.group.rotation.y = Math.PI * 0.78; // looking at the empty spot
-  moss.pose = 'hold';
-  const conv = catalyticConverter(); moss.hold(conv, 'R', V(-0.12, -0.12, 0.1)); conv.rotation.set(0, 0.3, 0.2);
   root.add(moss.group);
 
   // ---------------------------------------------------------------- lamp posts (rusted, double heads)
@@ -300,7 +297,6 @@ export function buildExterior({ root, mats, quality, collision }) {
     treePoint(r = rng) { const t = trees[Math.floor(r() * trees.length)]; return V(t.x + (r() - 0.5) * 4, 3 + r() * 6, t.z + (r() - 0.5) * 4); },
     grind(dur = 2.5) { sparkT = dur; sparks.visible = true; },
     update(dt, t, camLocal) {
-      moss.update(dt, camLocal.clone().add(S));
       // tumbleweed: now and then one rolls across the lot with the wind
       if (!tumble.active && Math.random() < dt / 25) { tumble.active = true; tumble.t = 0; const z = -2 + Math.random() * 45; tumble.from.set(-70, 0.4, z); tumble.to.set(70, 0.4, z + (Math.random() - 0.5) * 20); tumble.dur = 14 + Math.random() * 8; }
       tw.visible = tumble.active;

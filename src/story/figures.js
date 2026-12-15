@@ -397,7 +397,7 @@ export class Figure {
     this.talkT = Math.max(0, this.talkT - dt);
     const talking = this.talkT > 0;
     const syl = talking ? Math.max(0, Math.sin(t * (this.talkLoud ? 15 : 12.5)) * (0.6 + 0.4 * Math.sin(t * 4.1 + 1.3))) : 0;
-    const open = talking ? 0.25 + syl * (this.talkLoud ? 1.0 : 0.75) : 0;
+    const open = talking ? (this.talkLevel ?? (0.25 + syl * (this.talkLoud ? 1.0 : 0.75))) : 0;
     this._mo = (this._mo ?? 0) + (open - (this._mo ?? 0)) * Math.min(1, dt * 22);
     if (this.rig?.mesh.morphTargetDictionary?.speak !== undefined) this.rig.mesh.morphTargetInfluences[0] = this._mo;
     else if (this.rig) { this.mouthInner.visible = talking; this.mouthInner.scale.y = .17 + this._mo*.9; }

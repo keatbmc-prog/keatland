@@ -1,0 +1,49 @@
+.reception-caption {
+  position: fixed;
+  z-index: 1;
+  bottom: max(19vh, 5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(85vw, 38rem);
+  box-sizing: border-box;
+  padding: .55rem .85rem .65rem;
+  background: #171316eb;
+  color: #fff7e8;
+  border-bottom: 2px solid #987751;
+  border-radius: .2rem;
+  font: 500 clamp(.94rem, 2vw, 1.14rem)/1.42 system-ui, sans-serif;
+  text-align: center;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+.reception-caption[hidden], .reception-caption [hidden] { display: none; }
+.reception-caption .speaker { display: block; color: #f5c985; font-size: .75em; font-weight: 700; }
+.reception-caption .placeholder { display: block; margin-top: .15em; font-size: .68em; color: #ded1be; }
+@media (pointer: coarse) {
+  .reception-caption { bottom: max(43vh, 8rem); max-width: min(90vw, 38rem); }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .reception-caption { bottom: max(47vh, 6rem); }
+}
+.field-dialog[data-view="dossier"] { width: min(52rem, 94vw); }
+.dossier-reader nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  margin: 0 0 .55rem;
+}
+.dossier-leaf {
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+  height: min(61dvh, 56rem);
+  margin-bottom: .55rem;
+  background: #e8dfcb;
+}
+.dossier-leaf img { display: block; width: 100%; height: auto; }
+.dossier-leaf.enlarged img { width: max(155%, 45rem); max-width: none; }
+html:has(.field-dialog[data-view="dossier"][open]),
+body:has(.field-dialog[data-view="dossier"][open]),
+.field-dialog[data-view="dossier"] .field-pages { touch-action: pan-x pan-y; }

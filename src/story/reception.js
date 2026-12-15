@@ -230,6 +230,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
   keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.pose = 'sit';
   const kMug = mug(signTexture(['HR'], { w: 256, h: 128, bg: '#f0ebe0', fg: '#2a2a2a', font: 'Rye', weather: 0.1, seed: 87 })); keaten.hold(kMug, 'R', V(0, -0.1, 0.06));
   g.add(keaten.group);
+  keaten.group.visible = false;
   // Complaints box, its mop, and the sign on two short wires.
   {
     const carton = new THREE.Group(); carton.position.set(Hd.x + 1.4, FLOOR, Hd.z - 0.2); g.add(carton);
@@ -354,6 +355,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     }
     keaten.pose = 'floor';
   }
+  for (const moving of [doorG, plaque, chair]) moving.userData.noMerge = true;
   const api = {
     group: g, keaten, fixtures, phonePos, doro, plaque, chair, state: st,
     onCollapse: null, onSeal: null, onPlaque: null,
@@ -364,7 +366,9 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
       chairHome.forEach((h, o) => { o.position.copy(h.p); o.rotation.copy(h.r); }); flying.length = 0;
       keaten.group.visible = true; keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.group.rotation.y = 0; keaten.pose = 'sit';
     },
-    update(dt, t, pl /* player local */, camLocal) {
+    update(dt, t, pl /* player local */, camLocal, legacyArmed) {
+      keaten.group.visible = legacyArmed && !st.keatenGone;
+      if (!legacyArmed) return;
       keaten.update(dt, camLocal.clone().add(S));
       // trigger: walk up to the front of the box
       if (st.phase === 'idle' && Math.abs(pl.x - Hd.x) < 2.6 && pl.z > Hd.z && pl.z < Hd.z + 3.4) { st.phase = 'flip'; st.t = 0; api.onPlaque?.(); }

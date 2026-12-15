@@ -46,6 +46,7 @@ import { JungleAudio } from './audio/jungleAudio.js';
 import { Voice } from './audio/voice.js';
 import { buildHubEntrance } from './story/hubEntrance.js';
 import { buildStory } from './story/story.js';
+import { renderDossier } from './story/live/dossier.js';
 import { S as STORY_ORIGIN } from './story/layout.js';
 import { buildWorks } from './zones/works/works.js';
 import { restyleStory } from './story/style/restyle.js';
@@ -324,6 +325,7 @@ async function boot() {
     story.setActive(false); story.root.visible = false;
     registerSlot('character:moss', story.exterior.moss.group, [story.exterior.moss.body]);
     story.exterior.moss.onFlinch = () => ctx.audio?.grunt(0.9, 1);
+    registerSlot('character:keatenReception', story.live.keaten.group, [story.live.keaten.body]);
     registerSlot('character:keatenHR', story.reception.keaten.group, [story.reception.keaten.body]);
     registerSlot('character:keatenBackrooms', story.back.keaten.group, [story.back.keaten.body]);
     registerSlot('character:dale', story.dale.fig.group, [story.dale.fig.body]);
@@ -426,7 +428,18 @@ async function boot() {
       }
     }
     if (realm === 'gallery') { if (aimed) { const f = aimed; return { label: 'open', touchStyle: 'poke', run: () => openPost(f) }; } return gallery.nearExit(p) ? { label: 'return', travel: true, touchStyle: 'slap', run: portalOut } : null; }
-    if (realm === 'story') { const h = story.hint(player); return h ? { label: h, travel: h === 'valet' || h === 'exit' || h === 'enter', touchStyle: STORY_TOUCH[h] ?? null, run: () => { const r = story.interact(player, simTime); if (r === 'out') storyOut(); else if (r === 'works') worksIn(); } } : null; }
+    if (realm === 'story') {
+      const label = story.hint(player);
+      if (!label) return null;
+      const travel = label === 'valet' || label === 'exit' || label === 'enter';
+      if (!travel && label !== 'read dossier' && fun.physics.canGrab?.()) return null;
+      return { label, travel, touchStyle: STORY_TOUCH[label] ?? 'poke', run: () => {
+        const result = story.interact(player, simTime);
+        if (result === 'out') storyOut();
+        else if (result === 'works') worksIn();
+        else if (result === 'dossier') inventory.show('dossier', renderDossier);
+      } };
+    }
     if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', travel: true, touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'encounters') return enc.action(player);
     if (realm === 'works') { const h = works.hint(player); return h ? { label: h, travel: h === 'upstairs', touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
@@ -689,7 +702,7 @@ async function boot() {
     photoCube.update(dt, t); shrine.update(dt, t); gallery?.update(dt, t);
     hubPortal.update(dt, t);
     entrance.update(dt, t);
-    if (realm === 'story') story.update(dt, t, player, camera, { entered, busy: transitions.busy });
+    if (realm === 'story') story.update(dt, t, player, camera, { entered, busy: transitions.busy, reading: inventory.open });
     if (realm === 'works') works.update(dt, t, player, camera, { busy: transitions.busy });
     enc?.update(dt, t, player, camera, { busy: transitions.busy });
     hubLog.update(dt, t);
@@ -876,7 +889,7 @@ async function boot() {
     const figs = (list) => list.filter((c) => c && c.obj);
     diag.registerCharacters('hub', () => [...flock.creatures.map((c) => ({ name: c.name, obj: c.root })), ...hubCast.residents.map(({rig}) => ({ name: rig.study.displayName ?? rig.study.name, obj: rig.root }))]);
     diag.registerCharacters('jungle', () => figs([{ name: 'stalker', obj: stalker?.group }]));
-    diag.registerCharacters('story', () => (story ? figs([{ name: 'moss', obj: story.exterior.moss.group }, { name: 'keaten (reception)', obj: story.reception.keaten.group }, { name: 'keaten (backrooms)', obj: story.back.keaten.group }, { name: 'dale', obj: story.dale.fig.group }]) : []));
+    diag.registerCharacters('story', () => (story ? figs([{ name: 'moss', obj: story.exterior.moss.group }, { name: 'keaten (reception)', obj: story.live.keaten.group }, { name: 'keaten (HR)', obj: story.reception.keaten.group }, { name: 'keaten (backrooms)', obj: story.back.keaten.group }, { name: 'dale', obj: story.dale.fig.group }]) : []));
     diag.registerCharacters('works', () => (works?.cast ? figs(['keaten', 'dale', 'worker'].map((w) => ({ name: w, obj: works.cast[w]?.fig?.group }))) : []));
     diag.registerCharacters('encounters', () => (enc?.crits ?? []).map((c, i) => ({ name: c.e?.name ?? c.e?.id ?? 'critter ' + i, obj: c.mesh })));
     diag.registerParticles(() => [swarm?.mesh]);

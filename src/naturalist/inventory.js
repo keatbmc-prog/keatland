@@ -45,7 +45,7 @@ export class Inventory {
 
   show(view, entry) {
     if (view === 'pack' && !this.notes.has(BACKPACK)) return;
-    if (view !== 'pack' && !this.notes.has(JOURNAL)) return;
+    if ((view === 'journal' || view === 'specimen') && !this.notes.has(JOURNAL)) return;
     if (!this.open) {
       if (!this.canOpen()) return;
       this.relock = this.suspend();
@@ -54,8 +54,8 @@ export class Inventory {
     this.view = view;
     this.dialog.dataset.view = view;
     const header = node('header');
-    if (view !== 'pack') header.append(this.control('Backpack', () => this.show('pack')));
-    const title = node('h2', { pack: 'Backpack', journal: 'Observation journal', specimen: 'Field observation' }[view]);
+    if (view !== 'pack' && view !== 'dossier') header.append(this.control('Backpack', () => this.show('pack')));
+    const title = node('h2', { pack: 'Backpack', journal: 'Observation journal', specimen: 'Field observation', dossier: 'Office of Records / K-001' }[view]);
     title.id = 'field-title';
     header.append(title, this.control('Close', () => this.dialog.close()));
     const body = node('div', null, 'field-pages');
@@ -67,6 +67,8 @@ export class Inventory {
       this.packObjects(body);
     } else if (view === 'journal') {
       this.pages(body);
+    } else if (view === 'dossier') {
+      entry(body, this.control.bind(this));
     } else {
       this.card(body, entry);
       const recorded = this.notes.found.has(entry.id);

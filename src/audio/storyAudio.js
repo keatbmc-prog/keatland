@@ -62,6 +62,71 @@ export class StoryAudio {
     this.ready = true;
   }
 
+  // Load only the edited reception extract when the player approaches its counter.
+  prepareDialogue(cues) {
+    if (!this.E.ctx) return;
+    const cache = this.dialogueBuffers ??= new Map();
+    for (const { media } of cues) {
+      if (!media || cache.has(media.file)) continue;
+      cache.set(media.file, null);
+      fetch(import.meta.env.BASE_URL + media.file)
+        .then(response => {
+          if (!response.ok) throw new Error('Dialogue clip unavailable');
+          return response.arrayBuffer();
+        })
+        .then(bytes => this.E.ctx.decodeAudioData(bytes))
+        .then(buffer => cache.set(media.file, buffer))
+        .catch(() => { /* the canonical subtitle is still available */ });
+    }
+  }
+
+  dialogue(cue, position) {
+    const media = cue.media;
+    const buffer = media && this.dialogueBuffers?.get(media.file);
+    const ctx = this.E.ctx;
+    if (!buffer || !this.ready || ctx.state !== 'running') return null;
+    const duration = Math.min(media.end, buffer.duration) - media.start;
+    if (duration <= 0) return null;
+    const pos = position();
+    const pan = this.E.panner(pos.x, pos.y, pos.z, 2.6);
+    const gain = ctx.createGain();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    const samples = new Float32Array(analyser.fftSize);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const now = ctx.currentTime;
+    const fade = Math.min(.024, duration / 3);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + fade);
+    gain.gain.setValueAtTime(1, now + duration - fade);
+    gain.gain.linearRampToValueAtTime(0, now + duration);
+    source.connect(gain).connect(analyser).connect(pan).connect(this.out);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      analyser.disconnect();
+      pan.disconnect();
+    };
+    source.start(now, media.start, duration);
+    this.E.music?.duck(duration + .3);
+    return {
+      duration,
+      clock: () => ctx.currentTime - now,
+      update() {
+        const p = position();
+        pan.positionX.value = p.x;
+        pan.positionY.value = p.y;
+        pan.positionZ.value = p.z;
+        analyser.getFloatTimeDomainData(samples);
+        let energy = 0;
+        for (const value of samples) energy += value * value;
+        return Math.min(1, Math.sqrt(energy / samples.length) * 6);
+      },
+      stop() { source.stop(); },
+    };
+  }
+
   // hold music: a jaunty, slightly sad tune in a square wave, the classic on-hold loop
   _hold() {
     const ctx = this.E.ctx;

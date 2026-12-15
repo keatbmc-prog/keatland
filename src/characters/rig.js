@@ -456,6 +456,16 @@ function aimArm(limb, target, elbowPole, palm, fingers) {
     direction => palmOrientation(fingers ?? direction, palm));
 }
 
+// Blend a stage wrist mark with the underlying character animation.
+export function directHand(rig, index, mark, weight) {
+  const limb = rig.limbs[index];
+  const joints = [limb.upper, limb.elbow, limb.hand];
+  const from = joints.map(joint => joint.quaternion.clone());
+  const target = limb.collar.worldToLocal(mark.clone()).sub(limb.upper.position);
+  aimArm(limb, target, vector(limb.side * .65, -1, .12), vector(0, 1, .35));
+  joints.forEach((joint, i) => joint.quaternion.slerp(from[i], 1 - weight));
+}
+
 function plantLeg(limb, pelvis, x, z, turnout, lift = 0) {
   const target = vector(x - pelvis.position.x, ankle + lift - pelvis.position.y, z - pelvis.position.z);
   const kneePole = vector(limb.side * turnout, 0, 1);

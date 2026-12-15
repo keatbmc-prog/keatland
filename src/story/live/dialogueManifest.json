@@ -1,0 +1,152 @@
+{
+  "edition": "Keatland Parts 1–6 Revised Hybrid",
+  "cues": {
+    "reception.stickers": {
+      "speaker": "Keaten",
+      "text": "So you do want the stickers or…",
+      "scene": "reception",
+      "source": "5-04_Keaten_HR.mp3.mp3",
+      "clip": {
+        "start": 0,
+        "end": 2.18
+      },
+      "status": "machine-aligned",
+      "seconds": 2.25
+    },
+    "reception.order": {
+      "speaker": "Moss",
+      "text": "…yeah, lemme get three “WE FUCK THINGS UP” stickers, a Keatland Operations lanyard, and the Human Pretzel™ fridge magnet.",
+      "scene": "reception",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 0,
+        "end": 7.69
+      },
+      "status": "held-for-review",
+      "seconds": 6.4,
+      "note": "Extra filler before Keatland Operations and possible repeated conjunction."
+    },
+    "reception.parking": {
+      "speaker": "Moss",
+      "text": "And uh. Do y’all validate parking?",
+      "scene": "reception",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 7.84,
+        "end": 10.44
+      },
+      "status": "held-for-review",
+      "seconds": 2.85,
+      "note": "Isolated recognition drops “uh” and expands “y’all.”"
+    },
+    "reception.valet": {
+      "speaker": "Keaten",
+      "text": "If you gave your transportation to the valet attendant…",
+      "scene": "reception",
+      "source": "5-04_Keaten_HR.mp3.mp3",
+      "clip": {
+        "start": 2.62,
+        "end": 4.71
+      },
+      "status": "held-for-review",
+      "seconds": 2.9,
+      "note": "The take says “gave your keys.”"
+    },
+    "reception.no-validation": {
+      "speaker": "Keaten",
+      "text": "…you won’t need to be validated…",
+      "scene": "reception",
+      "source": "5-04_Keaten_HR.mp3.mp3",
+      "clip": {
+        "start": 4.68,
+        "end": 6.48
+      },
+      "status": "machine-aligned",
+      "seconds": 1.95
+    },
+    "reception.no-valet": {
+      "speaker": "Keaten",
+      "text": "…because we ain’t got one…",
+      "scene": "reception",
+      "source": "5-04_Keaten_HR.mp3.mp3",
+      "clip": {
+        "start": 6.79,
+        "end": 9.29
+      },
+      "status": "machine-aligned",
+      "seconds": 1.55
+    },
+    "reception.jacked": {
+      "speaker": "Keaten",
+      "text": "…and your whip’s been jacked.",
+      "scene": "reception",
+      "source": "5-04_Keaten_HR.mp3.mp3",
+      "clip": {
+        "start": 9.33,
+        "end": 10.71
+      },
+      "status": "machine-aligned",
+      "seconds": 1.85
+    },
+    "reception.okay": {
+      "speaker": "Moss",
+      "text": "…Okay.",
+      "scene": "reception",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 10.82,
+        "end": 11.77
+      },
+      "status": "machine-aligned",
+      "seconds": 1.18
+    },
+    "reception.lectern": {
+      "speaker": "Moss",
+      "text": "So the valet podium was just a fucking lectern.",
+      "scene": "reception",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 11.82,
+        "end": 15.49
+      },
+      "status": "machine-aligned",
+      "seconds": 2.9
+    },
+    "risk.request": {
+      "speaker": "Moss",
+      "text": "I’d like to speak to Risk Management.",
+      "scene": "risk",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 15.6,
+        "end": 17.63
+      },
+      "status": "machine-aligned",
+      "seconds": 2.4
+    },
+    "risk.reconsider": {
+      "speaker": "Moss",
+      "text": "Actually, no. I think I just met him. He has my catalytic converter.",
+      "scene": "risk",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 17.75,
+        "end": 22.19
+      },
+      "status": "machine-aligned",
+      "seconds": 4.05
+    },
+    "risk.wrong-department": {
+      "speaker": "Moss",
+      "text": "…Right. Sorry. I was looking for Risk Management.",
+      "scene": "risk",
+      "source": "10-08_Moss_Block_1.mp3.mp3",
+      "clip": {
+        "start": 22.31,
+        "end": 25.47
+      },
+      "status": "machine-aligned",
+      "seconds": 3.05
+    }
+  }
+}
