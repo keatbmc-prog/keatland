@@ -17,7 +17,7 @@
   text-wrap: pretty;
   pointer-events: none;
 }
-.reception-caption[hidden], .reception-caption [hidden] { display: none; }
+.reception-caption[hidden], .reception-caption .placeholder[hidden] { display: none; }
 .reception-caption .speaker { display: block; color: #f5c985; font-size: .75em; font-weight: 700; }
 .reception-caption .placeholder { display: block; margin-top: .15em; font-size: .68em; color: #ded1be; }
 @media (pointer: coarse) {
