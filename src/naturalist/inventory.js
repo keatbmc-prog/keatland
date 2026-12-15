@@ -19,9 +19,14 @@ export class Inventory {
     Object.assign(this, { notes, backpack, canOpen, suspend, resume });
     this.entries = [];
     this.tab = 'Animals';
-    this.button = node('button', 'Backpack', 'field-pack');
+    this.button = node('button', null, 'field-pack');
+    this.button.type = 'button';
     this.button.hidden = true;
-    this.button.title = 'Backpack (I)';
+    this.button.setAttribute('aria-label', 'Backpack');
+    this.button.setAttribute('aria-keyshortcuts', 'I');
+    const mark = node('span', null, 'field-pack-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    this.button.append(mark);
     this.button.addEventListener('click', () => this.show('pack'));
     this.dialog = node('dialog', null, 'field-dialog');
     this.dialog.setAttribute('aria-labelledby', 'field-title');

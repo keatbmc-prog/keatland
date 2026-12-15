@@ -3,15 +3,52 @@
   z-index: 5;
   top: max(12px, env(safe-area-inset-top));
   right: max(14px, env(safe-area-inset-right));
-  min-height: 44px;
-  padding: 0 13px;
-  border: 1px solid #b9aa856b;
-  border-radius: 9px;
-  background: #211c17ed;
-  color: #eee0c1;
-  font: 14px Georgia, serif;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #eee9df;
   cursor: pointer;
 }
+.field-pack[hidden] { display: none; }
+.field-pack-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1px solid #eee9df60;
+  border-radius: 50%;
+  background: #211c1780;
+  pointer-events: none;
+}
+.field-pack-mark::before, .field-pack-mark::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+}
+.field-pack-mark::before {
+  top: 9px;
+  width: 13px;
+  height: 15px;
+  border-radius: 5px 5px 3px 3px;
+  background: linear-gradient(currentColor, currentColor) center 8px / 7px 1px no-repeat;
+}
+.field-pack-mark::after {
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  border-radius: 3px 3px 0 0;
+  border-bottom: 0;
+}
+.field-pack:hover .field-pack-mark { background: #211c17ae; }
+.field-pack:focus-visible { outline: none; }
+.field-pack:focus-visible .field-pack-mark { outline: 2px solid currentColor; outline-offset: 2px; }
 .field-dialog {
   box-sizing: border-box;
   width: min(740px, calc(100% - 28px));
@@ -50,7 +87,7 @@
   cursor: pointer;
 }
 .field-dialog button:hover, .field-dialog [aria-pressed="true"] { background: #543a2d; color: #fff0ce; }
-.field-dialog :focus-visible, .field-pack:focus-visible { outline: 2px solid #7d522f; outline-offset: 2px; }
+.field-dialog :focus-visible { outline: 2px solid #7d522f; outline-offset: 2px; }
 .field-pages { padding: 16px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 html:has(.field-dialog[open]), body:has(.field-dialog[open]) { touch-action: pan-y; }
 .field-pages nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }

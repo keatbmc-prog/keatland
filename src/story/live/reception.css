@@ -1,30 +1,38 @@
 .reception-caption {
   position: fixed;
   z-index: 1;
-  bottom: max(19vh, 5rem);
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(85vw, 38rem);
-  box-sizing: border-box;
-  padding: .55rem .85rem .65rem;
-  background: #171316eb;
-  color: #fff7e8;
-  border-bottom: 2px solid #987751;
-  border-radius: .2rem;
-  font: 500 clamp(.94rem, 2vw, 1.14rem)/1.42 system-ui, sans-serif;
+  max-width: min(88vw, 42rem);
+  color: #fff;
+  font: 600 clamp(.9375rem, 2.2vw, 1.1875rem)/1.3 system-ui, sans-serif;
   text-align: center;
   text-wrap: pretty;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000, 0 0 1px #000;
   pointer-events: none;
 }
 .reception-caption[hidden], .reception-caption .placeholder[hidden] { display: none; }
-.reception-caption .speaker { display: block; color: #f5c985; font-size: .75em; font-weight: 700; }
-.reception-caption .placeholder { display: block; margin-top: .15em; font-size: .68em; color: #ded1be; }
-@media (pointer: coarse) {
-  .reception-caption { bottom: max(43vh, 8rem); max-width: min(90vw, 38rem); }
+.reception-caption .speaker, .reception-caption .placeholder {
+  display: block;
+  font-size: .75em;
 }
-@media (pointer: coarse) and (orientation: landscape) {
-  .reception-caption { bottom: max(47vh, 6rem); }
+body.touch .reception-caption {
+  /* Use the gap between the movement stick and the bottom-right controls. */
+  --caption-gutter: max(110px, calc(env(safe-area-inset-left) + 88px), calc(env(safe-area-inset-right) + 84px));
+  max-width: min(36rem, calc(100% - 2 * var(--caption-gutter)));
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  body.touch .reception-caption {
+    /* Short portrait screens can wrap a long cue up to the interaction ring. */
+    --caption-gutter: max(110px, calc(27vw + 36px));
+  }
+}
+@media (orientation: landscape) {
+  body.touch .reception-caption {
+    --caption-gutter: max(180px, calc(env(safe-area-inset-left) + 88px), calc(env(safe-area-inset-right) + 142px));
+  }
 }
 .field-dialog[data-view="dossier"] { width: min(52rem, 94vw); }
 .dossier-reader nav {
