@@ -89,7 +89,7 @@ export function buildBackrooms({ root, collision, quality }) {
 
   // ---------------------------------------------------------------- the ceiling tile, and the office above it
   const hx = tileCell[0] + 0.5, hz = tileCell[1], ceilY = FLOOR + 2.8, HD = 1; // hole: 1 m across, 2 m along the hall
-  const tileMesh = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.02, 1.96), ceilMat); tileMesh.position.set(hx, ceilY, hz); tileMesh.castShadow = true; g.add(tileMesh);
+  const tileMesh = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.02, 1.96), ceilMat); tileMesh.position.set(hx, ceilY, hz); tileMesh.castShadow = true; g.add(tileMesh); tileMesh.userData.noMerge = true;
   const up = new THREE.Group(); g.add(up);
   {
     const uy = ceilY + 0.14, uH = 2.7, ux0 = hx - 3.5, ux1 = hx + 3.5, uz0 = hz - 3, uz1 = hz + 3;

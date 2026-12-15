@@ -49,6 +49,7 @@ import { buildStory } from './story/story.js';
 import { S as STORY_ORIGIN } from './story/layout.js';
 import { buildWorks } from './zones/works/works.js';
 import { restyleStory } from './story/style/restyle.js';
+import { mergeStaticHall } from './zones/works/mergeStatic.js';
 import { TouchControls, TOUCH_CSS } from './player/touch.js';
 import { FirstPersonBody } from './player/fpBody.js';
 import { ToadNav } from './ui/toadNav.js';
@@ -330,7 +331,10 @@ async function boot() {
     works = buildWorks({ scene, renderer, post, quality, collision, audio, voice, lights: { moon, hemi, rimLight }, transitions, player, camera });
     works.setActive(false); works.root.visible = false;
     // the story realm's art direction (toon shading, rims, alive props, eyes, speaker critters)
+    { const F = works.factory; mergeStaticHall(F?.group, [F?.barricade, F?.wheel, F?.gauge, ...(F?.plates || []).map((p) => p.m)]); }
     storyStyle = restyleStory({ scene, story, works, collision, quality, keep: lazy ? Object.values(mats).filter((m) => m?.isMaterial) : [] });
+    mergeStaticHall(story.reception?.group, [], 'story:reception-batch');
+    mergeStaticHall(story.back?.group, [], 'story:backrooms-batch');
     fun?.physics.registerScenery(story.root, 'story');
     for (const zone of [story, works]) {
       const surfaces = [];

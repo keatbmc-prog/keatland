@@ -14,6 +14,7 @@ const FACES = [
   [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
 ].map((f) => f.map((a) => new THREE.Vector3(...a)));
 
+const _m = new THREE.Matrix4(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 const easeInOutBack = (x) => { const c1 = 1.70158 * 0.9, c2 = c1 * 1.525; return x < 0.5 ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2 : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2; };
 const ease = (t) => t * t * (3 - 2 * t);
 
@@ -28,16 +29,18 @@ const cellVec = (c) => new THREE.Vector3(c.u, c.v, c.s);
 /** A lit photo sticker: samples one atlas cell (uCellA) and can wipe over to another (uCellB). */
 export function stickerMaterial(atlas, cell) {
   const m = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.32, metalness: 0.0, envMapIntensity: 1.1 });
-  m.userData.u = { uCellA: { value: cellVec(cell) }, uCellB: { value: cellVec(cell) }, uMix: { value: 0 }, uGlow: { value: 0.3 }, uPulse: { value: 0 } };
+  m.userData.u = { uGlow: { value: 0.3 } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, m.userData.u);
-    sh.fragmentShader = 'uniform vec3 uCellA; uniform vec3 uCellB; uniform float uMix; uniform float uGlow; uniform float uPulse;\n' + sh.fragmentShader
+    sh.vertexShader = 'attribute vec3 aCellA; attribute vec3 aCellB; attribute float aMix; attribute float aPulse;\nvarying vec3 vCellA; varying vec3 vCellB; varying float vMix; varying float vPulse;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vCellA = aCellA; vCellB = aCellB; vMix = aMix; vPulse = aPulse;');
+    sh.fragmentShader = 'uniform float uGlow;\nvarying vec3 vCellA; varying vec3 vCellB; varying float vMix; varying float vPulse;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', /* glsl */`
         vec3 kPhoto = vec3(0.0);
         #ifdef USE_MAP
           vec2 kUv = 0.035 + vMapUv * 0.93; // inset a touch so mip levels never bleed in the neighbouring cell
-          vec4 kA = texture2D(map, uCellA.xy + kUv * uCellA.z); vec4 kB = texture2D(map, uCellB.xy + kUv * uCellB.z);
-          float kW = clamp(uMix * 1.5 - (1.0 - vMapUv.y) * 0.5, 0.0, 1.0);
+          vec4 kA = texture2D(map, vCellA.xy + kUv * vCellA.z); vec4 kB = texture2D(map, vCellB.xy + kUv * vCellB.z);
+          float kW = clamp(vMix * 1.5 - (1.0 - vMapUv.y) * 0.5, 0.0, 1.0);
           float kEdge = smoothstep(0.0, 0.06, kW) * (1.0 - smoothstep(0.06, 0.2, kW));
           vec4 sampledDiffuseColor = mix(kA, kB, smoothstep(0.0, 1.0, kW));
           // a little aged: lift the blacks toward bone, pull saturation down a touch
@@ -46,9 +49,9 @@ export function stickerMaterial(atlas, cell) {
           diffuseColor *= sampledDiffuseColor;
           kPhoto = sampledDiffuseColor.rgb + kEdge * vec3(0.9, 0.55, 0.3);
         #endif`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kPhoto * (uGlow + uPulse);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kPhoto * (uGlow + vPulse);');
   };
-  m.customProgramCacheKey = () => 'kl-sticker';
+  m.customProgramCacheKey = () => 'kl-sticker-inst';
   return m;
 }
 
@@ -89,13 +92,36 @@ export class PhotoCube {
         }
         const basis = new THREE.Matrix4().makeBasis(ua, va, n);
         g.applyMatrix4(basis); g.translate(n.x * (size / 2 + 0.004), n.y * (size / 2 + 0.004), n.z * (size / 2 + 0.004));
+        const faceM = basis.clone().setPosition(n.x * (size / 2 + 0.004), n.y * (size / 2 + 0.004), n.z * (size / 2 + 0.004));
         const idx = order[deal++ % nPh]; this.onCube.add(idx);
-        const sm = new THREE.Mesh(g, stickerMaterial(photos.atlas, photos[idx].cell)); sm.userData.face = f; sm.userData.center = !col && !row; sm.userData.photo = idx;
+        const sm = new THREE.Mesh(g, stickerMaterial(photos.atlas, photos[idx].cell)); sm.userData.faceM = faceM; sm.userData.face = f; sm.userData.center = !col && !row; sm.userData.photo = idx;
         this.stickers.push(sm);
         c.add(sm);
       });
       this.core.add(c); this.cubies.push(c);
+      for (const m of c.children) m.visible = false;
+      this.bodies = this.bodies || []; this.bodies.push(b);
     }
+    // draw the 26 cubie bodies as one instanced mesh and the 54 stickers as another (2 draw calls instead of 80).
+    // The original meshes stay in the graph, hidden, as the transform and state carriers.
+    this.bodyIM = new THREE.InstancedMesh(body, this.bodyMat, this.bodies.length);
+    this.bodyIM.castShadow = true; this.bodyIM.receiveShadow = true; this.bodyIM.frustumCulled = false; this.bodyIM.name = 'photo-cube-bodies';
+    this.stickerMat = stickerMaterial(photos.atlas, photos[0].cell);
+    const sg = st.clone();
+    const nS = this.stickers.length;
+    this.sAttr = { aCellA: new THREE.InstancedBufferAttribute(new Float32Array(nS * 3), 3), aCellB: new THREE.InstancedBufferAttribute(new Float32Array(nS * 3), 3), aMix: new THREE.InstancedBufferAttribute(new Float32Array(nS), 1), aPulse: new THREE.InstancedBufferAttribute(new Float32Array(nS), 1) };
+    for (const [k, a] of Object.entries(this.sAttr)) { a.setUsage(THREE.DynamicDrawUsage); sg.setAttribute(k, a); }
+    this.stickers.forEach((m, i) => {
+      m.userData.i = i; m.userData.cellA = cellVec(photos[m.userData.photo].cell); m.userData.cellB = m.userData.cellA.clone(); m.userData.mix = 0;
+      this.sAttr.aCellA.setXYZ(i, m.userData.cellA.x, m.userData.cellA.y, m.userData.cellA.z); this.sAttr.aCellB.setXYZ(i, m.userData.cellA.x, m.userData.cellA.y, m.userData.cellA.z);
+    });
+    this.stickerIM = new THREE.InstancedMesh(sg, this.stickerMat, nS);
+    this.stickerIM.frustumCulled = false; this.stickerIM.name = 'photo-cube-stickers';
+    this.group.add(this.bodyIM, this.stickerIM);
+    this._rel = new THREE.Matrix4();
+    const sync = () => this.syncInstances();
+    this.bodyIM.onBeforeRender = sync; this.stickerIM.onBeforeRender = sync;
+    this.group.updateMatrixWorld(true); this.syncInstances();
     this.history = [];
     this.move = null; this.wait = 1.5; this.mode = 'calm'; this.modeT = 0; this.burstLeft = 0;
     this.photoT = 4; this.wipes = [];
@@ -165,7 +191,7 @@ export class PhotoCube {
     this.onCube.add(idx); this._start(s, idx, dur);
   }
   _start(s, idx, dur) {
-    s.material.userData.u.uCellB.value.copy(cellVec(this.photos[idx].cell));
+    s.userData.cellB.copy(cellVec(this.photos[idx].cell));
     this.wipes.push({ s, idx, from: s.userData.photo, t: 0, dur });
   }
   _cycleAll() { for (let k = 0; k < 9; k++) this._wipe(this.stickers[Math.floor(this.rand() * this.stickers.length)], 1.2 + k * 0.12); }
@@ -184,6 +210,22 @@ export class PhotoCube {
       }
     }
     return { center: c, normal: best.n, face: best.face, photo: best.photo, half: this.step * 1.5 * this.group.scale.x };
+  }
+
+  /** copy the hidden cubie/sticker transforms and sticker photo state into the two instanced meshes */
+  syncInstances() {
+    const inv = this._rel.copy(this.group.matrixWorld).invert();
+    const vis = (o) => { for (let q = o.parent; q; q = q.parent) { if (!q.visible) return false; if (q === this.group) break; } return true; };
+    this.bodies.forEach((b, i) => { this.bodyIM.setMatrixAt(i, vis(b) ? _m.multiplyMatrices(inv, b.matrixWorld) : _zero); });
+    this.bodyIM.instanceMatrix.needsUpdate = true;
+    const A = this.sAttr;
+    this.stickers.forEach((s, i) => {
+      this.stickerIM.setMatrixAt(i, vis(s) ? _m.multiplyMatrices(inv, s.matrixWorld).multiply(s.userData.faceM) : _zero);
+      const u = s.userData; A.aCellA.setXYZ(i, u.cellA.x, u.cellA.y, u.cellA.z); A.aCellB.setXYZ(i, u.cellB.x, u.cellB.y, u.cellB.z); A.aMix.setX(i, u.mix);
+      A.aPulse.setX(i, this.pulse || 0);
+    });
+    this.stickerIM.instanceMatrix.needsUpdate = true;
+    for (const a of Object.values(A)) a.needsUpdate = true;
   }
 
   update(dt, t) {
@@ -210,15 +252,16 @@ export class PhotoCube {
       for (let i = 0; i < k; i++) this._wipe(this.stickers[Math.floor(this.rand() * this.stickers.length)]);
     }
     for (const w of this.wipes) {
-      w.t += dt; const u = w.s.material.userData.u;
-      u.uMix.value = Math.min(1, w.t / w.dur);
+      w.t += dt; const u = w.s.userData;
+      u.mix = Math.min(1, w.t / w.dur);
       if (w.t >= w.dur) {
-        u.uCellA.value.copy(u.uCellB.value); u.uMix.value = 0; w.done = true;
+        u.cellA.copy(u.cellB); u.mix = 0; w.done = true;
         if (w.s.userData.photo === w.from) w.s.userData.photo = w.idx;
         if (!this.stickers.some((o) => o.userData.photo === w.from) && !this.wipes.some((x) => !x.done && x.idx === w.from)) this.onCube.delete(w.from);
       }
     }
     this.wipes = this.wipes.filter((w) => !w.done);
-    const pulse = this.twisting * 0.12; for (const m of this.stickers) m.material.userData.u.uPulse.value = pulse;
+    this.pulse = this.twisting * 0.12;
+    this.syncInstances();
   }
 }
