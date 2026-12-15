@@ -228,13 +228,11 @@ export function buildReceptionStage(parent, moss, sound) {
   const caption = document.createElement('div');
   caption.className = 'reception-caption';
   caption.hidden = true;
-  const speaker = document.createElement('span');
-  speaker.className = 'speaker';
   const words = document.createElement('span');
   const placeholder = document.createElement('small');
   placeholder.className = 'placeholder';
   placeholder.textContent = 'Subtitle placeholder';
-  caption.append(speaker, words, placeholder);
+  caption.append(words, placeholder);
   document.body.append(caption);
 
   const director = new SceneDirector({
@@ -250,15 +248,21 @@ export function buildReceptionStage(parent, moss, sound) {
         const audio = sound.dialogue(cue, () => actor.head.getWorldPosition(V()));
         const duration = audio?.duration ?? cue.seconds;
         lastCue = cue;
-        speaker.textContent = cue.speaker;
-        words.textContent = cue.text;
+        const subtitles = cue.subtitles;
+        let piece = 0;
+        words.textContent = subtitles?.[0].text ?? cue.text;
         placeholder.hidden = !!audio;
         actor.talk(duration);
         actor.talkLevel = audio ? 0 : undefined;
         return {
           duration,
           clock: audio?.clock,
-          update() { if (audio) actor.talkLevel = audio.update(); },
+          update(_, elapsed) {
+            if (audio) actor.talkLevel = audio.update();
+            while (subtitles?.[piece + 1]?.at <= elapsed) {
+              words.textContent = subtitles[++piece].text;
+            }
+          },
           finish() { audio?.stop(); caption.hidden = true; actor.talkT = 0; actor.talkLevel = undefined; lastCue = null; },
         };
       },

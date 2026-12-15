@@ -35,7 +35,21 @@
         "start": 2.32,
         "end": 10.01,
         "file": "story/audio/reception-9e650505efeb.mp3"
-      }
+      },
+      "subtitles": [
+        {
+          "at": 0,
+          "text": "Yeah, let me get three “WE FUCK THINGS UP” stickers,"
+        },
+        {
+          "at": 3.67,
+          "text": "Keatland Operations lanyard,"
+        },
+        {
+          "at": 5.56,
+          "text": "and the Human Pretzel™ fridge magnet."
+        }
+      ]
     },
     "reception.parking": {
       "speaker": "Moss",
@@ -191,7 +205,17 @@
         "start": 28.29,
         "end": 32.73,
         "file": "story/audio/reception-9e650505efeb.mp3"
-      }
+      },
+      "subtitles": [
+        {
+          "at": 0,
+          "text": "Actually, no. I think I just met him."
+        },
+        {
+          "at": 2.82,
+          "text": "He has my catalytic converter."
+        }
+      ]
     },
     "risk.wrong-department": {
       "speaker": "Moss",
