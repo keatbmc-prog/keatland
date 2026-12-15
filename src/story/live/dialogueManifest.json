@@ -13,23 +13,29 @@
       "status": "machine-aligned",
       "seconds": 2.25,
       "media": {
-        "file": "story/audio/reception.mp3",
         "start": 0.0,
-        "end": 2.18
+        "end": 2.18,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "reception.order": {
       "speaker": "Moss",
-      "text": "…yeah, lemme get three “WE FUCK THINGS UP” stickers, a Keatland Operations lanyard, and the Human Pretzel™ fridge magnet.",
+      "text": "Yeah, let me get three “WE FUCK THINGS UP” stickers, Keatland Operations lanyard, and the Human Pretzel™ fridge magnet.",
       "scene": "reception",
       "source": "10-08_Moss_Block_1.mp3.mp3",
       "clip": {
         "start": 0,
         "end": 7.69
       },
-      "status": "held-for-review",
+      "status": "machine-aligned",
       "seconds": 6.4,
-      "note": "Extra filler before Keatland Operations and possible repeated conjunction."
+      "note": "Uses Moss Block 1 with the recorded order wording.",
+      "canonicalText": "…yeah, lemme get three “WE FUCK THINGS UP” stickers, a Keatland Operations lanyard, and the Human Pretzel™ fridge magnet.",
+      "media": {
+        "start": 2.32,
+        "end": 10.01,
+        "file": "story/audio/reception-9e650505efeb.mp3"
+      }
     },
     "reception.parking": {
       "speaker": "Moss",
@@ -40,22 +46,33 @@
         "start": 7.84,
         "end": 10.44
       },
-      "status": "held-for-review",
+      "status": "machine-aligned",
       "seconds": 2.85,
-      "note": "Isolated recognition drops “uh” and expands “y’all.”"
+      "note": "Moss Block 1. Isolated clips confirm “And uh” and “Do y’all validate parking?”",
+      "media": {
+        "start": 10.15,
+        "end": 12.75,
+        "file": "story/audio/reception-9e650505efeb.mp3"
+      }
     },
     "reception.valet": {
       "speaker": "Keaten",
-      "text": "If you gave your transportation to the valet attendant…",
+      "text": "If you gave your keys to the valet attendant…",
       "scene": "reception",
       "source": "5-04_Keaten_HR.mp3.mp3",
       "clip": {
         "start": 2.62,
         "end": 4.71
       },
-      "status": "held-for-review",
+      "status": "machine-aligned",
       "seconds": 2.9,
-      "note": "The take says “gave your keys.”"
+      "note": "Uses the existing Keaten HR take with “your keys.”",
+      "canonicalText": "If you gave your transportation to the valet attendant…",
+      "media": {
+        "start": 12.89,
+        "end": 14.98,
+        "file": "story/audio/reception-9e650505efeb.mp3"
+      }
     },
     "reception.no-validation": {
       "speaker": "Keaten",
@@ -69,9 +86,9 @@
       "status": "machine-aligned",
       "seconds": 1.95,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 2.32,
-        "end": 4.12
+        "start": 15.12,
+        "end": 16.92,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "reception.no-valet": {
@@ -86,9 +103,9 @@
       "status": "machine-aligned",
       "seconds": 1.55,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 4.26,
-        "end": 6.76
+        "start": 17.06,
+        "end": 19.56,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "reception.jacked": {
@@ -103,9 +120,9 @@
       "status": "machine-aligned",
       "seconds": 1.85,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 6.9,
-        "end": 8.28
+        "start": 19.7,
+        "end": 21.08,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "reception.okay": {
@@ -120,9 +137,9 @@
       "status": "machine-aligned",
       "seconds": 1.18,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 8.42,
-        "end": 9.37
+        "start": 21.22,
+        "end": 22.17,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "reception.lectern": {
@@ -137,9 +154,9 @@
       "status": "machine-aligned",
       "seconds": 2.9,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 9.51,
-        "end": 13.18
+        "start": 22.31,
+        "end": 25.98,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "risk.request": {
@@ -154,9 +171,9 @@
       "status": "machine-aligned",
       "seconds": 2.4,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 13.32,
-        "end": 15.35
+        "start": 26.12,
+        "end": 28.15,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "risk.reconsider": {
@@ -171,9 +188,9 @@
       "status": "machine-aligned",
       "seconds": 4.05,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 15.49,
-        "end": 19.93
+        "start": 28.29,
+        "end": 32.73,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     },
     "risk.wrong-department": {
@@ -188,9 +205,9 @@
       "status": "machine-aligned",
       "seconds": 3.05,
       "media": {
-        "file": "story/audio/reception.mp3",
-        "start": 20.07,
-        "end": 23.23
+        "start": 32.87,
+        "end": 36.03,
+        "file": "story/audio/reception-9e650505efeb.mp3"
       }
     }
   }

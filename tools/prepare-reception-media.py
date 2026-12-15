@@ -1,5 +1,6 @@
 """Rebuild the approved reception assets from the three original attachments."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -43,7 +44,6 @@ def main():
         offset = len(pcm) / (RATE * 2)
         pcm.extend(clip)
         cue["media"] = {
-            "file": "story/audio/reception.mp3",
             "start": round(offset, 5),
             "end": round(len(pcm) / (RATE * 2), 5),
         }
@@ -62,11 +62,20 @@ def main():
                 "-quality", "86", str(work / f"leaf-{leaf}.webp"))
         run("ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1",
             "-i", "-", "-c:a", "libmp3lame", "-b:a", "64k", str(work / "reception.mp3"), input=pcm)
-        for directory, files in (("dossier", work.glob("*.webp")), ("audio", work.glob("*.mp3"))):
-            destination = PUBLIC / directory
-            destination.mkdir(parents=True, exist_ok=True)
-            for source in files:
-                (destination / source.name).write_bytes(source.read_bytes())
+        dossier = PUBLIC / "dossier"
+        dossier.mkdir(parents=True, exist_ok=True)
+        for source in work.glob("*.webp"):
+            (dossier / source.name).write_bytes(source.read_bytes())
+
+        # The manifest offsets travel with this exact mix, even on cached game tabs.
+        mix = (work / "reception.mp3").read_bytes()
+        track = f"story/audio/reception-{sha256(mix).hexdigest()[:12]}.mp3"
+        destination = PUBLIC.parent / track
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(mix)
+        for cue in manifest["cues"].values():
+            if cue["status"] == "machine-aligned":
+                cue["media"]["file"] = track
 
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
