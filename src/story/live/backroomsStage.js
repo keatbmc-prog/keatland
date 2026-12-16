@@ -15,13 +15,18 @@ const dogleg = [mark(9.5, -47.75), mark(12.5, -48.65)];
 const branch = mark(13.6, SL.branchZ, FLOOR + 1.55);
 const meeting = mark(12.5, -63.3);
 const offstage = mark(8.9, -69.4);
+const daleMeeting = mark(12.5, -65.8);
+const mossFinish = mark(64.35, -90.35);
+const keatenFinish = mossFinish.clone().add(V(1.45, 0, -.60));
+const keatenLead = mossFinish.distanceTo(keatenFinish);
+const mossWait = mossFinish.clone().add(V(-SL.loop.back, 0, 0));
+const keatenWait = keatenFinish.clone().add(V(-SL.loop.back, 0, 0));
 const chaseWay = [
   meeting, mark(12.5, -69.5), mark(10.4, -69.5), mark(8, -69.5),
   mark(8.1, -70.85), mark(10.4, -70.35), mark(12.5, -69.5),
   mark(12.5, -80), mark(12.5, -85), mark(23.25, -90.35),
-  mark(34, -90.35), mark(49, -90.35), mark(64.35, -90.35),
+  mark(34, -90.35), mark(49, -90.35), mossFinish, keatenFinish,
 ];
-const endpoint = chaseWay.at(-1);
 const loopEdge = SL.loop.seam + .73;
 const speed = 3.45;
 
@@ -48,7 +53,9 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
   const actor = { Moss: moss, Keaten: keaten, Dale: dale.fig };
   const guides = new Map();
   const chasePath = path(chaseWay[0], chaseWay.slice(1));
-  const length = chasePath.getLength();
+  const routeLength = chasePath.getLength();
+  const mossDistance = routeLength - keatenLead;
+  const daleEntryDistance = meeting.distanceTo(daleMeeting);
   const targetByActor = new Map();
   const hands = [];
   const oldBadge = dale.badge.material.map;
@@ -77,6 +84,13 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
   }
   const look = (who, toward) => targetByActor.set(who, toward);
   const physicsMark = () => dale.fig.group.position;
+  function parkRunners() {
+    moss.group.position.copy(mossWait);
+    keaten.group.position.copy(keatenWait);
+    moss.pose = keaten.pose = 'stand';
+    look(moss, keaten);
+    look(keaten, moss);
+  }
 
   function restore(checkpoint) {
     if (!active) return;
@@ -105,13 +119,12 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     } else if (checkpoint === 'pursuit') {
       idle(keaten, meeting.clone().add(V(-.32, 0, -1.1)));
       idle(moss, meeting);
-      idle(actor.Dale, mark(12.45, -65.7), Math.PI);
+      idle(actor.Dale, daleMeeting, 0);
       daleSight = true;
     } else {
-      const finish = endpoint.clone();
-      finish.x -= SL.loop.back;
-      idle(keaten, finish); idle(moss, finish.clone().add(V(-1.3, 0, .42)));
-      idle(actor.Dale, finish.clone().add(V(2.6, 0, 0)));
+      parkRunners();
+      idle(actor.Dale, keatenWait.clone().add(V(2.1, 0, 0)), -Math.PI / 2);
+      look(actor.Dale, moss);
       daleSight = true;
     }
   }
@@ -129,10 +142,10 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
       if (u === 1) { who.pose = 'stand'; guides.delete(who); }
     }
   }
-  function poseOnRoute(who, curve, u, pace, dt, player, xShift = false) {
+  function poseOnRoute(who, curve, u, pace, dt, player, pursuit = false) {
     const point = curve.getPoint(u);
     const ahead = curve.getPoint(Math.min(1, u + .012));
-    if (xShift) {
+    if (pursuit) {
       if (point.x >= loopEdge) point.x -= SL.loop.back;
       if (ahead.x >= loopEdge) ahead.x -= SL.loop.back;
     }
@@ -147,18 +160,24 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
       }
     }
     who.group.position.copy(point);
-    who.pose = who === actor.Dale ? 'powerwalk' : 'walk';
+    who.pose = who === actor.Dale && pursuit ? 'powerwalk' : 'walk';
     who.speed = pace;
   }
   function followChase(dt, player) {
     if (!chasing && !overshooting) return;
-    distance = Math.min(length, distance + dt * speed);
-    const pace = distance / length;
     if (!overshooting) {
-      poseOnRoute(keaten, chasePath, Math.min(1, pace + 1.7 / length), speed, dt, player, true);
-      poseOnRoute(moss, chasePath, pace, speed, dt, player, true);
-      const d = Math.max(0, Math.min(1, pace - (4.2 - 2.65 * pace) / length));
-      if (distance > 3) poseOnRoute(actor.Dale, chasePath, d, speed + .12, dt, player, true);
+      if (distance >= mossDistance) return;
+      distance = Math.min(mossDistance, distance + dt * speed);
+      poseOnRoute(keaten, chasePath, (distance + keatenLead) / routeLength, speed, dt, player, true);
+      poseOnRoute(moss, chasePath, distance / routeLength, speed, dt, player, true);
+      const daleDistance = distance - (4.2 - 2.65 * distance / mossDistance);
+      if (daleDistance > daleEntryDistance) {
+        poseOnRoute(actor.Dale, chasePath, daleDistance / routeLength, speed + .12, dt, player, true);
+      }
+      if (distance >= mossDistance) {
+        parkRunners();
+        actor.Dale.pose = 'stand';
+      }
     } else {
       actor.Dale.pose = 'powerwalk';
       actor.Dale.speed = 2.45;
@@ -212,9 +231,14 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
       const m = moss.group.position.clone(); m.z += .43;
       move(moss, [m], .7); look(moss, actor.Dale);
     },
-    'approach-dale'() {
+    'dale-emerges'() {
       daleSight = true;
-      move(actor.Dale, [mark(11.2, -69.5), mark(12.6, -69.45), mark(12.55, -65.8)], 2.25);
+      move(actor.Dale, [mark(11.2, -69.5), mark(12.5, -69.45), daleMeeting], 5.1);
+      look(actor.Dale, moss);
+      blocking['back-away']();
+      blocking['near-voice']();
+    },
+    'meet-dale'() {
       move(moss, [meeting], 2.1);
       move(keaten, [meeting.clone().add(V(.55, 0, .5))], 2);
       look(moss, actor.Dale); look(keaten, actor.Dale); look(actor.Dale, moss);
@@ -238,18 +262,19 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     'start-chase'() {
       guides.clear(); targetByActor.clear();
       chasing = true; distance = 0;
+      look(actor.Dale, moss);
     },
     'look-back'() { look(moss, actor.Dale); },
     shove() { look(moss, keaten); return gesture(moss, () => keaten.group.position.clone().add(V(0, 1.2, 0)), 1.1); },
     'dale-points'() {
       return gesture(actor.Dale, () => actor.Dale.group.position.clone().add(V(.6, 1.42, 0)), 1.3);
     },
-    'at-door'() { return { duration: Math.max(0, (length - distance) / speed) }; },
+    'at-door'() { return { duration: Math.max(0, (mossDistance - distance) / speed) }; },
     'pa-crackle'() { sound.paCrackle(nearestPA(lastCamera)); },
     'stop-chase'() {
       chasing = false;
-      moss.pose = keaten.pose = 'stand';
-      look(moss, keaten); look(keaten, nearestPA(lastCamera).sub(S));
+      if (distance < mossDistance) parkRunners();
+      look(keaten, nearestPA(lastCamera).sub(S));
       actor.Dale.pose = 'stand';
     },
     'dale-overshoots'() { overshooting = true; return { finish() { overshooting = false; actor.Dale.pose = 'stand'; look(actor.Dale, moss); } }; },

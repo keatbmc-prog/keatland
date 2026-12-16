@@ -19,10 +19,10 @@ export const backroomsBeats = [
   beat('building-c', [
     step(4.3, 'approach-branches'), step(1.2, 'branch-movement'),
     step(0, 'see-branches', 'trees'), step(1.35, 'suspense'),
-    step(0, 'near-voice', 'smokes'), step(0, 'back-away', 'absolutely'),
-    step(0, 'listen', 'entity'), step(0, 'moss-objects', 'dale'), step(.48),
+    step(0, 'near-voice', 'smokes'), step(0, 'dale-emerges', 'absolutely'),
+    step(0, 'near-voice', 'entity'), step(0, 'moss-objects', 'dale'), step(.48),
     step(0, 'near-voice', 'drill'), step(0, 'back-away', 'actual-humans'),
-    step(2.3, 'approach-dale'), step(0, 'badge', 'where'), step(0, 'shrug', 'found'),
+    step(2.3, 'meet-dale'), step(0, 'badge', 'where'), step(0, 'shrug', 'found'),
     step(0, 'badge', 'wearing'), step(0, null, 'yeah'),
     step(3.35, 'projects'), step(0, null, 'hear'), step(0, 'listen', 'drugs'),
     step(.45), step(0, 'study-us', 'on-drugs'), step(0, null, 'no-dale'),
