@@ -37,7 +37,7 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
   const {hip,knee,chest,arm,fore,width:w,skin,shirt,pants,boot,hair} = s;
   const moss = s.name === 'Moss', dale = s.name === 'Dale', keat = !moss && !dale;
   const hr = s.name === 'HR Keat', factory = s.outfit === 'factory';
-  const photon = s.outfit === 'photonlite', worker = s.outfit === 'worker';
+  const photon = s.outfit === 'photonlite', worker = s.outfit === 'worker', player = s.outfit === 'player';
   const root = new T.Group();
   const bones = [], positions = [], colors = [], indices = [], weights = [];
   const shoulder = (moss ? .277 : .248)*w, leg = .135*w, neckY = hip+chest;
@@ -161,7 +161,7 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
     ribbon(spine,0x605c55,0,hip+.168,.151,0,chest-.40,.021,.008);
     ribbon(spine,0x77736a,0,neckY-.278,.175,0,.042,0,.015);
   } else {
-    const placket = factory?0xb383b9:keat?0x23252b:dale?0x484936:0xa28b6c;
+    const placket = player ? 0x254b48 : factory?0xb383b9:keat?0x23252b:dale?0x484936:0xa28b6c;
     ribbon(spine,placket,0,hip+.16,.149,dale?.038:0,chest-.18,-.027,.012);
     for(const side of [-1,1]) {
       patch(spine,placket,[[side*.027,neckY-.19,.175],[side*.126,neckY-.103,.151],[side*.096,neckY+.015,.094],[side*.048,neckY-.047,.144]]);
@@ -182,6 +182,13 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
   }
   if(moss) ribbon(pelvis,0xb2a081,0,hip+.046,.164,.001,.039,0,.044);
 
+  if (player) {
+    patch(spine,0xcba765,[[-.182,neckY-.23,.170],[-.079,neckY-.23,.177],
+      [-.081,neckY-.27,.177],[-.179,neckY-.27,.170]]);
+    ribbon(spine,0x9d7351,0,hip+.21,.165,0,.035,0,.012);
+  }
+
+  const headStart = positions.length / 3;
   const [hw,hh,hd]=s.head;
   loft([[neckY-.04,.105,.089,0,0,spine,moss?0x454845:skin],[headY+.04,.082,.085,0,0,head,moss?0x7e8277:skin]],6);
   loft([
@@ -198,7 +205,7 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
     patch(head,moss?0xa6d6c5:0xe1bd93,[[x-.034,y-.003,.148],[x+.033,y-.005,.149],[x+.027,y-.017,.15],[x-.029,y-.017,.15]]);
     ribbon(head,0x242220,x+.006,y-.016,.153,0,.015,0,.013);
     patch(head,hair,[[x-.05,y+.029,.143],[x+.044,y+.043+side*(dale?.023:.007),.14],[x+.048,y+.022,.144],[x-.044,y+.016,.145]]);
-    if(keat && !photon) loft([[headY+.092,.016,.015,side*hw,.017,head,0x9d7450],[headY+.14,.02,.017,side*hw,.017,head,0xb89160]],5);
+    if(keat && !photon && !player) loft([[headY+.092,.016,.015,side*hw,.017,head,0x9d7450],[headY+.14,.02,.017,side*hw,.017,head,0xb89160]],5);
   }
   const noseY=headY+hh*.67;
   const nose=[[-.026,noseY-.026,.142],[.033,noseY-.031,.142],[.009,noseY+.054,.142],[.016,noseY-.018,.205]];
@@ -272,7 +279,7 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
     patch(head,0x583b2b,[[-.047,headY+.058,.147],[.047,headY+.058,.147],
       [.030,headY+.022,.129],[-.031,headY+.022,.129]]);
     ribbon(head,0x634332,-.066,headY+.098,.151,.132,.003,.001,.009);
-  } else if(keat && !worker) {
+  } else if(keat && !worker && !player) {
     patch(head,hair,[[-.11,headY+.106,.141],[-.012,headY+.122,.164],[.105,headY+.101,.142],[.033,headY+.092,.165],[-.007,headY+.105,.166]]);
     loft([[headY-.026,.016,.029,.01,.104,head,hair],[headY+.028,.058,.053,.008,.123,head,hair],[headY+.072,.086,.033,0,.117,head,hair]],6);
   } else if (!worker) {
@@ -289,12 +296,15 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
     if(dale) {
       patch(head,0x78543b,[[-.126,headY+.104,.12],[-.049,headY+.046,.153],[.064,headY+.046,.15],[.134,headY+.123,.106],[.081,headY+.063,.122],[.01,headY+.018,.098],[-.079,headY+.057,.12]]);
       if (!sceneProps) patch(head,0xcbb995,[[.041,headY+.09,.15],[.056,headY+.114,.15],[.124,headY+.082,.205],[.115,headY+.061,.205]]);
-    } else {
+    } else if (moss) {
       ribbon(head,0x7b8b85,hw*.9,headY+.14,.032,.006,.057,.012,.023);
     }
   }
 
+  const headEnd = positions.length / 3;
+  const armRanges = [];
   for(const l of limbs) {
+    const armStart = positions.length / 3;
     const {side,upper,elbow,hand,thigh,shin,foot}=l;
     const x=side*shoulder, y=neckY-.09, e=y-arm, h=e-fore;
     const handWidth=keat?.068:dale?.064:.049;
@@ -333,6 +343,12 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
         [grip+.084,.025,.023,shaftX+.012,.065,hand,0xc49854],
       ],6);
     }
+
+    if (player) {
+      loft([[e+.016,.086*w,.083,x,-.006,upper,0x254b48,elbow,.32],
+        [e+.075,.102*w,.090,x,-.006,upper,0x487d71]],8);
+    }
+    armRanges.push([armStart, positions.length / 3]);
 
     const lx=side*leg, flare=dale?.129:moss?.093:.103;
     loft([
@@ -389,7 +405,7 @@ export function createHumanoid(s, { sceneProps = false } = {}) {
   root.updateMatrixWorld(true);
   mesh.bind(new T.Skeleton(bones));
   root.name=s.name;
-  return {root,mesh,bones,pelvis,spine,head,limbs,study:s};
+  return {root,mesh,bones,pelvis,spine,head,limbs,study:s,headRange:[headStart,headEnd],armRanges};
 }
 
 const tau = Math.PI * 2;
@@ -466,7 +482,7 @@ export function directHand(rig, index, mark, weight) {
   joints.forEach((joint, i) => joint.quaternion.slerp(from[i], 1 - weight));
 }
 
-function plantLeg(limb, pelvis, x, z, turnout, lift = 0) {
+export function plantLeg(limb, pelvis, x, z, turnout, lift = 0) {
   const target = vector(x - pelvis.position.x, ankle + lift - pelvis.position.y, z - pelvis.position.z);
   const kneePole = vector(limb.side * turnout, 0, 1);
   const foot = new T.Quaternion().setFromAxisAngle(up, limb.side * turnout * .58);

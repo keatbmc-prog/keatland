@@ -1,18 +1,8 @@
-// The first-person body: a sculpted right hand + forearm in the lower-right of the view, and the rest of
-// you (torso, hips, legs, feet, the left arm) below the camera for when you look down. Keaten's colours
-// (green open shirt, navy trousers, plum shoes), rounded lathe / capsule / blob forms, no boxes.
-//
-// Cheap by construction: each half is ONE rigidly skinned mesh (all parts merged, vertex-coloured, one
-// toon material), so the whole body is two draw calls on every device.
-//  - the hand is parented to the camera and drawn last with a fresh depth buffer, so it never sinks into
-//    walls or clips the near plane; it is placed from screen-space anchors, so it sits in the lower right
-//    in landscape and tucks in towards the centre in portrait (clear of the touch interact ring).
-//  - the body follows the player's feet and yaw, strides with the walk / run cycle, and stays behind the
-//    camera's near plane even when you look straight down.
-// Motion: idle breathing, walk bob / run swing, a weighty lag when you turn, a poke or a slap on interact,
-// and a clean tuck away during transitions, scripted rides and while seated.
+// The player is rendered with one world-space cast mesh and one camera-space
+// hand mesh. The latter keeps the joint-level grip and contact animation.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PlayerAvatar, playerStudy } from './avatar.js';
 import { toonify } from '../story/style/toon.js';
 import { buildHandSurface, handBoneSpec, fingerBones, THUMB_BONES, SKIN as HAND_SKIN } from './handMesh.js';
 
@@ -67,31 +57,10 @@ function slapPose(t) {
   const r = Math.min(1, (a - hold) / recover);
   return { w: 1 - (1 - Math.pow(1 - r, 2)), h: 1, flick: 0 }; // quick off the target, easing into rest
 }
-const SKIN = HAND_SKIN.clone(), SHIRT = new THREE.Color(0x8fb83a), SLEEVE = new THREE.Color(0x7aa830), PANTS = new THREE.Color(0x3a5590), SHOE = new THREE.Color(0xc43c5c), SHOE_TONGUE = new THREE.Color(0xf0d8c8), SHOE_COLLAR = new THREE.Color(0x2c0c24), SOLE = new THREE.Color(0xefe4cc), BELT = new THREE.Color(0x2a1e14), NAIL = new THREE.Color(0xf2c2a0);
+const SHIRT = new THREE.Color(playerStudy.shirt);
+const SLEEVE = new THREE.Color(0x254b48);
+const SKIN = new THREE.Color(playerStudy.skin);
 
-/** a part: geometry (already in bind-pose model space), the bone it rides, a colour (or a colour fn of position) */
-function rigidSkinned(parts, bones, material) {
-  const geos = parts.map(({ geo, bone, color }) => {
-    let g = geo.index ? geo.toNonIndexed() : geo;
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-    const n = g.attributes.position.count, col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), p = new THREE.Vector3(), c = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      p.fromBufferAttribute(g.attributes.position, i);
-      if (typeof color === 'function') color(p, c); else c.copy(color);
-      col.set([c.r, c.g, c.b], i * 3); si[i * 4] = bone; sw[i * 4] = 1;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
-    g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    return g;
-  });
-  const geo = mergeGeometries(geos, false); geos.forEach((g) => g.dispose());
-  const mesh = new THREE.SkinnedMesh(geo, material);
-  mesh.add(bones[0]); mesh.updateMatrixWorld(true);
-  mesh.bind(new THREE.Skeleton(bones));
-  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
-  return mesh;
-}
 /** bones from [name, parentIndex, modelSpacePosition]: local positions are derived from the parents */
 function makeBones(spec) {
   const bones = [];
@@ -115,8 +84,6 @@ function limb(a, b, r0, r1, { seg = 12, rings = 8, bulge = 0.08, flat = 1 } = {}
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
   g.applyQuaternion(q); g.translate(a.x, a.y, a.z); return g;
 }
-const ball = (p, r, sx = 1, sy = 1, sz = 1, seg = 12) => { const g = new THREE.SphereGeometry(r, seg, Math.max(6, seg * 0.7 | 0)); g.scale(sx, sy, sz); g.translate(p.x, p.y, p.z); return g; };
-
 const CEIL = { value: 0.5 }; // the rig's brightness ceiling (kept under the realm's bloom threshold, see setRealm)
 function toonSkin() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, emissive: 0x000000 });
@@ -132,36 +99,6 @@ function toonSkin() {
   return toonify(m, { rim: 0xf2c2ae, rimK: 0.22, rimP: 2.6, bands: 3, soft: 1.0, sat: 1.12, shade: 0x5a3a7a, shadeK: 0.3 });
 }
 
-/** a sculpted sneaker round the ankle point A (toe towards -Z): a cream rubber sole with a bevelled edge, a
- *  padded upper that rises from a low toe box to the heel counter, a tongue, and a dark padded collar */
-function sneaker(A, side) {
-  const L = 0.27, heelZ = A.z + 0.065, out = [];
-  // footprint (x lateral, y = distance forward from the heel): round heel, wide ball, round toe
-  const halfW = (t) => (0.031 + 0.017 * Math.sin(Math.PI * Math.min(1, t * 1.25)) ** 0.7) * (t > 0.8 ? Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2)) * 0.85 + 0.15 : 1);
-  const foot = (scale) => { const sh = new THREE.Shape(), N = 18, pts = [];
-    for (let i = 0; i <= N; i++) { const t = i / N; pts.push([halfW(t) * scale + side * 0.004 * Math.sin(Math.PI * t), t * L * scale + L * (1 - scale) * 0.5]); }
-    for (let i = N; i >= 0; i--) { const t = i / N; pts.push([-halfW(t) * scale + side * 0.004 * Math.sin(Math.PI * t), t * L * scale + L * (1 - scale) * 0.5]); }
-    sh.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(([x, y]) => sh.lineTo(x, y)); return sh; };
-  const place = (g) => { g.rotateX(-Math.PI / 2); g.translate(A.x, 0, heelZ); return g; }; // shape y -> forward (-Z), extrude depth -> up (no mirroring, so the faces stay outward)
-  const sole = new THREE.ExtrudeGeometry(foot(1.0), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 3, curveSegments: 4 });
-  place(sole); sole.translate(0, 0.008, 0); out.push({ geo: sole, color: (p, c) => c.copy(SOLE).multiplyScalar(p.y < 0.006 ? 0.8 : 1) });
-  let up = new THREE.ExtrudeGeometry(foot(0.9), { depth: 0.01, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.018, bevelSegments: 6, curveSegments: 4 });
-  place(up); up.translate(0, 0.026, 0); up.deleteAttribute('uv'); up.deleteAttribute('normal'); up = mergeVertices(up, 1e-5);
-  // squash the pillow into a shoe: low toe box, rising over the instep to the heel counter, flat underneath
-  const pa = up.attributes.position, base = 0.026;
-  for (let i = 0; i < pa.count; i++) { const y = pa.getY(i); if (y <= base + 0.012) { pa.setY(i, Math.max(y, 0.014)); continue; } const t = THREE.MathUtils.clamp((heelZ - pa.getZ(i)) / L, 0, 1);
-    const h = THREE.MathUtils.lerp(1.15, 0.5, THREE.MathUtils.smoothstep(t, 0.25, 0.95)); pa.setY(i, base + 0.012 + (y - base - 0.012) * h); }
-  up.computeVertexNormals();
-  out.push({ geo: up, color: (p, c) => { const t = (heelZ - p.z) / L; const top = p.y > 0.075 - t * 0.035 && Math.abs(p.x - A.x) < 0.02 && t > 0.3 && t < 0.62; c.copy(top ? SHOE_TONGUE : SHOE); if (t > 0.86) c.multiplyScalar(1.12); } });
-  const collar = new THREE.TorusGeometry(0.038, 0.011, 8, 20); collar.rotateX(Math.PI / 2); collar.scale(1, 1, 1.2); collar.translate(A.x, 0.1, A.z + 0.02);
-  out.push({ geo: collar, color: SHOE_COLLAR });
-  return out;
-}
-
-// ------------------------------------------------------------------------------------------ the hand
-// One continuous skinned surface (src/player/handMesh.js: a quad cage subdivided twice, weights blended across
-// every joint), plus the rolled shirt sleeve riding the forearm bone, merged into a single mesh / draw call.
-// Arm space: wrist at the origin, fingers towards -Z, the elbow at +Z, palm facing -Y.
 /** a rigid, indexed part on one bone (the clothing over the arm) */
 function rigidPart(geo, bone, color) {
   for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
@@ -173,61 +110,25 @@ function rigidPart(geo, bone, color) {
 export function buildHand() {
   const bones = makeBones(handBoneSpec());
   const fb = [0, 1, 2, 3].map(fingerBones), ti = THUMB_BONES[0]; // per finger: [knuckle, middle, distal]; the thumb's first bone
-  const skin = buildHandSurface();
+  const skin = buildHandSurface({ levels: 1 });
+  const colors = skin.attributes.color;
+  for (let i = 0; i < colors.count; i++) {
+    colors.setXYZ(i, colors.getX(i) * SKIN.r / HAND_SKIN.r,
+      colors.getY(i) * SKIN.g / HAND_SKIN.g, colors.getZ(i) * SKIN.b / HAND_SKIN.b);
+  }
   // the shirt sleeve, rolled up past the elbow (as before)
-  const roll = new THREE.TorusGeometry(0.047, 0.016, 10, 22); roll.scale(1, 0.86, 1); roll.translate(0, 0.004, 0.25);
-  const shirt = limb(V(0, 0.004, 0.25), V(0, 0.006, 0.42), 0.05, 0.058, { seg: 16, rings: 4, bulge: 0.05, flat: 0.86 });
+  const roll = new THREE.TorusGeometry(0.047, 0.016, 5, 10); roll.scale(1, 0.86, 1); roll.translate(0, 0.004, 0.25);
+  const shirt = limb(V(0, 0.004, 0.25), V(0, 0.006, 0.42), 0.05, 0.058, { seg: 8, rings: 2, bulge: 0.05, flat: 0.86 });
   const geo = mergeGeometries([skin, rigidPart(roll, 0, SLEEVE), rigidPart(shirt, 0, SHIRT)], false);
   geo.userData.handStats = skin.userData.handStats; [skin, roll, shirt].forEach((g) => g.dispose());
   const mat = toonSkin();
+  mat.flatShading = true;
   mat.transparent = true; mat.opacity = 1; // drawn after everything else (see FirstPersonBody)
   const mesh = new THREE.SkinnedMesh(geo, mat);
   mesh.add(bones[0]); mesh.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones));
   mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
   return { mesh, bones, fb, ti, mat };
-}
-
-// ------------------------------------------------------------------------------------------ the body
-// Model space: feet at y = 0, facing -Z (the player's forward at yaw 0); the torso sits a little behind
-// the camera so looking down shows the chest, belly, belt, legs and shoes, never the inside of you.
-function buildBody() {
-  const Z = 0.36, LZ = Z - 0.16; // how far behind the eye the spine sits (the legs stand a little forward of it)
-  const spec = [
-    ['pelvis', -1, V(0, 0.95, Z)], ['spine', 0, V(0, 1.02, Z)],
-    ['hipL', 0, V(-0.1, 0.92, LZ)], ['kneeL', 2, V(-0.105, 0.5, LZ - 0.05)], ['ankleL', 3, V(-0.11, 0.09, LZ - 0.1)],
-    ['hipR', 0, V(0.1, 0.92, LZ)], ['kneeR', 5, V(0.105, 0.5, LZ - 0.05)], ['ankleR', 6, V(0.11, 0.09, LZ - 0.1)],
-    ['shL', 1, V(-0.22, 1.33, Z + 0.03)], ['elL', 8, V(-0.24, 1.07, Z + 0.03)],
-    ['shR', 1, V(0.22, 1.33, Z + 0.03)], ['elR', 10, V(0.24, 1.07, Z + 0.03)],
-  ];
-  const bones = makeBones(spec), P = (i) => bones[i].userData.mp;
-  const parts = [];
-  // torso: a smooth lathe (belly, chest, round shoulders), the open shirt shows a V of skin at the chest
-  const prof = new THREE.SplineCurve([[0.155, 0], [0.165, 0.12], [0.158, 0.26], [0.172, 0.38], [0.18, 0.44], [0.13, 0.5], [0.06, 0.52]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(22);
-  prof.unshift(new THREE.Vector2(0.001, 0)); prof.push(new THREE.Vector2(0.001, 0.52));
-  const torso = new THREE.LatheGeometry(prof, 28); torso.scale(1.02, 0.95, 0.56); torso.translate(0, 0.92, Z);
-  parts.push({ geo: torso, bone: 1, color: (p, c) => { return c.copy(SHIRT).multiplyScalar(0.9 + 0.12 * Math.min(1, (p.y - 0.92) / 0.5)); } });
-  parts.push({ geo: (() => { const g = new THREE.TorusGeometry(0.162, 0.022, 8, 32); g.rotateX(Math.PI / 2); g.scale(1.02, 1, 0.58); g.translate(0, 0.94, Z); return g; })(), bone: 0, color: BELT });
-  parts.push({ geo: ball(V(0, 0.88, (Z + LZ) / 2 - 0.01), 0.17, 1.0, 0.62, 0.95, 18), bone: 0, color: PANTS });
-  for (const [h, k, a, s] of [[2, 3, 4, -1], [5, 6, 7, 1]]) {
-    parts.push({ geo: limb(P(h), P(k), 0.085, 0.062, { seg: 14, rings: 8, bulge: 0.1, flat: 0.92 }), bone: h, color: PANTS });
-    parts.push({ geo: ball(P(k), 0.06, 1, 0.95, 1.0, 14), bone: h, color: PANTS });
-    parts.push({ geo: limb(P(k), P(a), 0.062, 0.048, { seg: 14, rings: 8, bulge: 0.12, flat: 0.95 }), bone: k, color: PANTS });
-    // the shoe: a rounded lozenge, toe forward (-Z), a pale sole line
-    for (const sp of sneaker(P(a), s)) parts.push({ ...sp, bone: a });
-    const cuff = new THREE.TorusGeometry(0.05, 0.013, 8, 20); cuff.rotateX(Math.PI / 2); cuff.translate(P(a).x, 0.14, P(a).z); // the trouser hem
-    parts.push({ geo: cuff, bone: k, color: (p, c) => c.copy(PANTS).multiplyScalar(0.8) });
-  }
-  for (const [sh, el, s] of [[8, 9, -1], [10, 11, 1]]) {
-    parts.push({ geo: ball(P(sh), 0.072, 1, 1, 1, 14), bone: 1, color: SHIRT });
-    parts.push({ geo: limb(P(sh), P(el), 0.06, 0.048, { seg: 12, rings: 6, bulge: 0.1 }), bone: sh, color: SHIRT });
-    const hand = P(el).clone().add(V(s * 0.005, -0.27, -0.02));
-    parts.push({ geo: limb(P(el), hand, 0.045, 0.033, { seg: 12, rings: 6, bulge: 0.12 }), bone: el, color: SKIN });
-    parts.push({ geo: ball(hand.clone().add(V(0, -0.05, 0)), 0.045, 0.62, 1.15, 0.95, 12), bone: el, color: SKIN });
-  }
-  const mat = toonSkin();
-  const mesh = rigidSkinned(parts, bones, mat);
-  return { mesh, bones, mat };
 }
 
 export class FirstPersonBody {
@@ -243,11 +144,12 @@ export class FirstPersonBody {
     // world never cuts into the hand, and the hand never sinks into a wall you are standing against
     H.mesh.onBeforeRender = (renderer) => renderer.clearDepth();
     camera.add(this.handRoot);
-    // ---- the body (world space, follows the feet)
-    const B = this.body = buildBody();
-    this.bodyRoot = new THREE.Group(); this.bodyRoot.name = 'fp:body'; this.bodyRoot.add(B.mesh);
+    this.avatar = new PlayerAvatar();
+    this.body = { mesh: this.avatar.rig.mesh, mat: this.avatar.mat };
+    this.bodyRoot = this.avatar.root;
     scene.add(this.bodyRoot);
-    this.bones = Object.fromEntries(B.bones.map((b) => [b.name, b]));
+    this.throwCharge = 0;
+    this.throwT = 0;
     // state
     this.t = 0; this.vis = 0; this.bodyVis = 0; this.reachT = -1; this.reachKind = ''; this.style = 'poke'; this.pat = false; this.onSlap = null; this.patAim = null; this._patAt = new THREE.Vector3(); this._patJ = 0; this._qPat = new THREE.Quaternion(); this._qRest = new THREE.Quaternion(); this._qCam = new THREE.Quaternion(); this._vF = new THREE.Vector3(); this._vX = new THREE.Vector3(); this._vY = new THREE.Vector3(); this._vZ = new THREE.Vector3(); this._mPat = new THREE.Matrix4();
     this.onImpact = null; // (style) => void: the moment the finger / palm lands (sound)
@@ -279,6 +181,8 @@ export class FirstPersonBody {
   }
   /** holding something (src/fun/physics): { grip: 0..1 curl, spread: 0..1 } or null; anchor is ignored (the rig is being rebuilt) */
   setHold(spec) { this.grip = spec?.grip ?? 0; this.spread = spec?.spread ?? 0; }
+  playThrow() { this.throwT = .24; }
+
   /** the hand is still on its way out: a second press now is ignored */
   get busyReaching() { return this.reachT >= 0 && (this.reachT < 0.5 || this.holding); }
   get reaching() { return this.reachT >= 0 && this.reachT < 0.8; }
@@ -295,14 +199,17 @@ export class FirstPersonBody {
     }
   }
 
-  update(dt, { show = true, bodyShow = show } = {}) {
+  update(dt, { show = true, bodyShow = show, external = false } = {}) {
     const P = this.player, cam = this.camera; this.t += dt; const t = this.t;
     const sp = Math.hypot(P.vel.x, P.vel.z), walk = Math.min(1, sp / 3.8), run = THREE.MathUtils.smoothstep(sp, 4.2, 7.0);
     // ---- visibility: slide away (down and out) instead of popping
     const lookDown = THREE.MathUtils.smoothstep(-P.pitch, 0.75, 1.15); // looking at your feet: the body's own arms take over
-    const want = show && P.enabled ? 1 - lookDown : 0;
+    this.throwT = Math.max(0, this.throwT - dt);
+    const thrown = this.throwT / .24;
+    const handsBusy = this.reachT >= 0 || this.grip > 0 || thrown > 0 || P.state === 'mantle';
+    const want = (show || external) && P.enabled ? (handsBusy ? 1 : 1 - lookDown) : 0;
     this.vis += (want - this.vis) * Math.min(1, dt * (want > this.vis ? 5 : 9));
-    this.handRoot.visible = this.vis > 0.01;
+    this.handRoot.visible = this.vis > .01 && !external;
     this.bodyVis += ((bodyShow && P.enabled ? 1 : 0) - this.bodyVis) * Math.min(1, dt * 10);
     this.bodyRoot.visible = this.bodyVis > 0.5;
 
@@ -312,10 +219,17 @@ export class FirstPersonBody {
     this.lag.x += THREE.MathUtils.clamp(dy, -0.2, 0.2) * 0.9; this.lag.y += THREE.MathUtils.clamp(dp, -0.2, 0.2) * 0.9;
     this.lag.multiplyScalar(Math.exp(-dt * 7));
 
-    if (this.handRoot.visible) this.updateHand(dt, t, walk, run);
+    if (this.vis > .01 || (show && handsBusy)) this.updateHand(dt, t, walk, run);
     else if (this.reachT >= 0) { this.reachT = -1; this.holding = false; this.holdLeft = 0; this.onRelease?.(); this.onRelease = null; } // tucked away: no gesture (a held finger lets go)
-    if (this.bodyRoot.visible) this.updateBody(dt, t, walk, run, sp);
-    this.cameraNudge(dt);
+    if (this.bodyRoot.visible) {
+      this.avatar.update(dt, P, {
+        external, viewArm: this.handRoot.visible,
+        reach: this.reachT < 0 ? 0 : Math.sin(Math.PI * this.reachT),
+        grip: this._grip, swing: this.wield?.wind ?? 0,
+        charge: this.throwCharge, thrown,
+      });
+    }
+    if (!external) this.cameraNudge(dt);
   }
 
   /** a small, quickly fading tilt of the view on contact. The player rewrites the camera each frame it
@@ -409,15 +323,33 @@ export class FirstPersonBody {
       }
     }
     const swing = this.wield;
-    if (swing && this.grip > 0 && this.reachT < 0) {
-      const at = cam.worldToLocal(this._patAt.copy(swing.b.center));
+    if (this.heldCenter && this.grip > 0 && this.reachT < 0) {
+      const at = cam.worldToLocal(this._patAt.copy(this.heldCenter));
       const depth = THREE.MathUtils.clamp(-at.z * .61, d, .96);
       const scale = depth / Math.max(.25, -at.z);
-      rx += (at.x * scale - ax) * swing.wind * .85;
-      ry += (at.y * scale - ay - .045) * swing.wind * .85;
-      rz -= (depth - d) * swing.wind;
-      pRy += swing.sweep * .46;
-      pRz -= swing.sweep * .35;
+      const follow = this._grip * (.9 - .18 * this.throwCharge);
+      rx += (at.x * scale - ax + .035) * follow;
+      ry += (at.y * scale - ay - .075) * follow;
+      rz -= (depth - d) * follow;
+      pRx += (portrait ? .1 : .28) * follow;
+      pRy += (swing?.sweep ?? 0) * .46;
+      pRz -= (swing?.sweep ?? 0) * .35;
+    }
+    const charge = this.throwCharge, release = this.throwT / .24;
+    ry += .085 * charge + .065 * release;
+    rz += .06 * charge - .14 * release;
+    pRx += .40 * charge - .34 * release;
+    pRz -= .31 * charge;
+    flat = Math.max(flat, release);
+    if (P.state === 'mantle') {
+      const pull = THREE.MathUtils.smoothstep(P.ctl.mantle?.t ?? 0, 0, 1);
+      ry += .20 - .12 * pull;
+      rz -= .11 * (1 - pull);
+      pRx -= .72 * (1 - pull);
+      flat = Math.max(flat, .8 * (1 - pull));
+    } else if (P.state === 'crawl') {
+      rx += Math.cos(t * 7) * walk * .024;
+      rz -= .07 + Math.sin(t * 7) * walk * .05;
     }
     const tuck = 1 - this.vis; // slides down and out of the frame
     this.handRoot.position.set(nx * d * tv * a + bx + rx + this.lag.x * 0.08 + tuck * 0.05, ny * d * tv + by + ry - this.lag.y * 0.06 - tuck * 0.32, -d + rz);
@@ -436,6 +368,14 @@ export class FirstPersonBody {
       this._qRest.setFromEuler(this.handPivot.rotation);
       this.handPivot.quaternion.copy(this._qRest).slerp(this._qPat, this._patJ);
     }
+    // Keep the rear of the sleeve beyond the camera's near plane for every
+    // wrist angle. Scale the anchor with depth to retain its screen position.
+    const back = this._vZ.set(0, 0, 1).applyQuaternion(this.handPivot.quaternion);
+    const safeDepth = cam.near + .018 + .48 * Math.max(0, back.z)
+      + .085 * Math.sqrt(Math.max(0, 1 - back.z * back.z));
+    if (-this.handRoot.position.z < safeDepth) {
+      this.handRoot.position.multiplyScalar(safeDepth / -this.handRoot.position.z);
+    }
     // the wrist and the fingers: relaxed curl and a slow idle flex; the poke (index out, the rest curled
     // into the palm, thumb over them) and the slap (straight, slightly spread, thumb alongside)
     const wrist = H.bones[1]; wrist.rotation.set(-0.12 + Math.sin(t * 1.1) * 0.03 - wristP * 0.6 + wR, 0.06 + wY, 0);
@@ -448,23 +388,10 @@ export class FirstPersonBody {
       const mid = i === 0 ? 1.15 : THREE.MathUtils.lerp(1.15, 1.5, poke), dist = i === 0 ? 0.9 : THREE.MathUtils.lerp(0.9, 1.1, poke);
       H.bones[k].rotation.set(-c, 0, (i - 1.5) * 0.04 * (1 + flat * 1.5 + splay) - (i === 0 ? 0.05 * poke : 0)); H.bones[m].rotation.x = -c * mid; H.bones[d2].rotation.x = -c * dist;
     });
-    const tc = 0.25 + poke * 0.35 - flat * 0.15; H.bones[H.ti].rotation.set(-0.4 * poke, tc * 0.6 * (1 - poke) - 0.5 * poke, -tc * 0.3); // poke: folded across the curled fingers H.bones[H.ti + 1].rotation.x = -tc * 0.5; H.bones[H.ti + 2].rotation.x = -tc * 0.6;
+    const tc = 0.25 + poke * 0.35 + gr * .18 - flat * 0.15;
+    H.bones[H.ti].rotation.set(-0.4 * poke, tc * 0.6 * (1 - poke) - 0.5 * poke, -tc * 0.3);
+    H.bones[H.ti + 1].rotation.x = -tc * 0.5;
+    H.bones[H.ti + 2].rotation.x = -tc * 0.6;
   }
 
-  updateBody(dt, t, walk, run, sp) {
-    const P = this.player, Bn = this.bones;
-    this.bodyRoot.position.copy(P.position); this.bodyRoot.rotation.set(0, P.yaw, 0);
-    // stride from the same phase as the camera bob (one step per half cycle)
-    const ph = P.bob, sw = walk * 0.42 + run * 0.32, lean = run * 0.12 + walk * 0.03;
-    const sL = Math.sin(ph), sR = -sL;
-    Bn.hipL.rotation.x = sL * sw; Bn.hipR.rotation.x = sR * sw;
-    Bn.kneeL.rotation.x = -Math.max(0, Math.sin(ph + 1.2)) * (walk * 0.7 + run * 0.6);
-    Bn.kneeR.rotation.x = -Math.max(0, Math.sin(ph + 1.2 + Math.PI)) * (walk * 0.7 + run * 0.6);
-    Bn.ankleL.rotation.x = -Bn.hipL.rotation.x * 0.3; Bn.ankleR.rotation.x = -Bn.hipR.rotation.x * 0.3;
-    Bn.spine.rotation.set(-lean + Math.sin(t * 1.6) * 0.01, sL * walk * 0.05, 0);
-    Bn.pelvis.position.y = Bn.pelvis.userData.mp.y - Math.abs(Math.sin(ph)) * walk * 0.025;
-    // arms swing against the legs; elbows bend more when running
-    Bn.shL.rotation.set(-sL * (walk * 0.35 + run * 0.4), 0, -0.08); Bn.shR.rotation.set(-sR * (walk * 0.35 + run * 0.4), 0, 0.08);
-    Bn.elL.rotation.x = -(0.15 + run * 0.9); Bn.elR.rotation.x = -(0.15 + run * 0.9);
-  }
 }

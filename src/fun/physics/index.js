@@ -96,6 +96,7 @@ export function initPhysics(ctx) {
   const finishThrow = () => {
     if (!canHandle()) { doinking.cancel(); return false; }
     if (!doinking.finishCharge()) return false;
+    fp.playThrow();
     fp.setHold(null);
     return true;
   };
@@ -219,6 +220,8 @@ export function initPhysics(ctx) {
       if (transitions.busy) {
         doinking.cancel();
         fp.wield = null;
+        fp.heldCenter = null;
+        fp.throwCharge = 0;
         refreshThrow();
         if (travelling()) {
           if (arrived !== transitions.active) world.holding.object.visible = false;
@@ -234,6 +237,8 @@ export function initPhysics(ctx) {
       tools.update(dt);
       doinking.update(dt);
       fp.wield = doinking.handPose();
+      fp.heldCenter = world.holding?.center ?? null;
+      fp.throwCharge = doinking.progress();
       effects.update(dt);
       refreshThrow();
       persistence.update(dt);
@@ -278,6 +283,7 @@ export function initPhysics(ctx) {
     charging: doinking.charging, chargeProgress: doinking.progress,
     throwHeld(effort = 0) {
       if (!canHandle() || !doinking.launch(effort)) return false;
+      fp.playThrow();
       fp.setHold(null);
       return true;
     },
