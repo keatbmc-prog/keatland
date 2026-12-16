@@ -23,30 +23,35 @@ export function buildLiveDialogue({ sound, cues, actors, actorFor, sourceFor, su
     const audio = sound.dialogue(cue, position, {
       phone: cue.speaker === 'Reception phone', pa: cue.speaker === 'Yesterkeat',
     });
-    const duration = audio?.duration ?? cue.seconds;
+    // Shared lines keep a single caption, with each take placed at its own actor.
+    const voices = [audio, ...(cue.additionalVoices ?? []).map((take, index) =>
+      sound.dialogue(take, () => cast[index + 1].head.getWorldPosition(V())))];
+    const duration = Math.max(audio?.duration ?? cue.seconds, ...voices.slice(1).map(voice => voice?.duration ?? 0));
     lastCue = position;
     const subtitles = cue.subtitles;
     let piece = 0;
     words.textContent = subtitles?.[0].text ?? cue.text;
-    placeholder.hidden = !!audio;
-    for (const actor of cast) {
+    placeholder.hidden = voices.some(Boolean);
+    for (const [index, actor] of cast.entries()) {
       actor.talk(duration);
-      actor.talkLevel = audio ? 0 : undefined;
+      actor.talkLevel = (voices.length === 1 ? audio : voices[index]) ? 0 : undefined;
     }
     return {
       duration,
-      clock: audio?.clock,
+      clock: voices.find(Boolean)?.clock,
       update(_, elapsed) {
-        if (audio) {
-          const level = audio.update();
+        if (voices.length === 1) {
+          const level = audio?.update();
           for (const actor of cast) actor.talkLevel = level;
+        } else {
+          for (const [index, actor] of cast.entries()) actor.talkLevel = voices[index]?.update();
         }
         while (subtitles?.[piece + 1]?.at <= elapsed) {
           words.textContent = subtitles[++piece].text;
         }
       },
       finish() {
-        audio?.stop();
+        for (const voice of voices) voice?.stop();
         caption.hidden = true;
         for (const actor of cast) { actor.talkT = 0; actor.talkLevel = undefined; }
         lastCue = null;

@@ -3,29 +3,49 @@
     "speaker": "Keaten",
     "text": "DON’T YOU FUCKING START.",
     "scene": "backrooms",
-    "status": "recording-unavailable",
-    "seconds": 1.74
+    "status": "machine-aligned",
+    "seconds": 1.77,
+    "source": "1-ElevenLabs_2026-12-16T20_03_08_Keat_eleven_v4.mp3",
+    "clip": {
+      "start": 0,
+      "end": 1.77
+    },
+    "media": {
+      "start": 0.0,
+      "end": 1.77,
+      "file": "story/audio/backrooms-keaten-b3cea17a9c1d.mp3"
+    }
   },
   "backrooms.fever": {
     "speaker": "Keaten",
     "text": "It’s just fever-dream Backrooms. No. Let me clarify. Not a Backrooms fever dream. Fever-dream-themed actual Backrooms.",
     "scene": "backrooms",
-    "status": "recording-unavailable",
-    "seconds": 5.46,
+    "status": "machine-aligned",
+    "seconds": 8.88,
     "subtitles": [
       {
-        "at": 0.0,
+        "at": 0,
         "text": "It’s just fever-dream Backrooms. No. Let me clarify."
       },
       {
-        "at": 2.48,
+        "at": 4.07,
         "text": "Not a Backrooms fever dream."
       },
       {
-        "at": 4.03,
+        "at": 6.18,
         "text": "Fever-dream-themed actual Backrooms."
       }
-    ]
+    ],
+    "source": "1-ElevenLabs_2026-12-16T20_03_08_Keat_eleven_v4.mp3",
+    "clip": {
+      "start": 1.87,
+      "end": 10.75
+    },
+    "media": {
+      "start": 1.91,
+      "end": 10.79,
+      "file": "story/audio/backrooms-keaten-b3cea17a9c1d.mp3"
+    }
   },
   "backrooms.wait": {
     "speaker": "Moss",
@@ -76,8 +96,18 @@
     "speaker": "Keaten",
     "text": "Moss.",
     "scene": "backrooms",
-    "status": "recording-unavailable",
-    "seconds": 0.9
+    "status": "machine-aligned",
+    "seconds": 0.92,
+    "source": "1-ElevenLabs_2026-12-16T20_03_08_Keat_eleven_v4.mp3",
+    "clip": {
+      "start": 10.84,
+      "end": 11.76
+    },
+    "media": {
+      "start": 10.93,
+      "end": 11.85,
+      "file": "story/audio/backrooms-keaten-b3cea17a9c1d.mp3"
+    }
   },
   "backrooms.middle": {
     "speaker": "Moss",
@@ -209,8 +239,18 @@
     "speaker": "Keaten",
     "text": "What, a Backrooms entity?",
     "scene": "backrooms",
-    "status": "recording-unavailable",
-    "seconds": 1.74
+    "status": "machine-aligned",
+    "seconds": 1.92592,
+    "source": "1-ElevenLabs_2026-12-16T20_03_08_Keat_eleven_v4.mp3",
+    "clip": {
+      "start": 11.82,
+      "end": 13.75
+    },
+    "media": {
+      "start": 11.99,
+      "end": 13.91592,
+      "file": "story/audio/backrooms-keaten-b3cea17a9c1d.mp3"
+    }
   },
   "backrooms.dale": {
     "speaker": "Moss",
@@ -381,7 +421,26 @@
       "end": 72.85,
       "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
     },
-    "note": "Dale’s take plays while both characters turn. A separate Keaten take of the shared line was unavailable."
+    "note": "Dale and Keaten have separate recorded takes. They play together from each actor’s position.",
+    "additionalVoices": [
+      {
+        "speaker": "Keaten",
+        "text": "…you hear that?",
+        "scene": "backrooms",
+        "status": "machine-aligned",
+        "source": "1-ElevenLabs_2026-12-16T20_03_08_Keat_eleven_v4.mp3",
+        "seconds": 1.045,
+        "clip": {
+          "start": 13.87,
+          "end": 14.915
+        },
+        "media": {
+          "start": 14.05592,
+          "end": 15.10092,
+          "file": "story/audio/backrooms-keaten-b3cea17a9c1d.mp3"
+        }
+      }
+    ]
   },
   "backrooms.drugs": {
     "speaker": "Dale",

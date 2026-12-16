@@ -59,7 +59,7 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     actorFor: cue => cue.speaker === 'Dale and Keaten' ? [actor.Dale, keaten] : [actor[cue.speaker]],
     sourceFor: (_, context) => nearestPA(context.camera),
   });
-  const media = Object.values(cues);
+  const media = Object.values(cues).flatMap(cue => [cue, ...(cue.additionalVoices ?? [])]);
   const idle = (who, p, yaw = Math.PI) => {
     who.group.position.copy(p);
     who.group.rotation.y = yaw;
