@@ -714,7 +714,7 @@ async function boot() {
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
     if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery' && realm !== 'smithy' && realm !== 'garden') {
-      voice.update(t, realm, camera, { ambient: realm !== 'story' || !story?.live.riskDirector.running });
+      voice.update(t, realm, camera, { ambient: realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.director.running) });
     }
     flock.update(dt, t, ctx);
     if (realm === 'hub') hubCast.update(dt);

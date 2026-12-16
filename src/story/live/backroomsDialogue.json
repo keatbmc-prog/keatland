@@ -1,0 +1,697 @@
+{
+  "backrooms.start": {
+    "speaker": "Keaten",
+    "text": "DON’T YOU FUCKING START.",
+    "scene": "backrooms",
+    "status": "recording-unavailable",
+    "seconds": 1.74
+  },
+  "backrooms.fever": {
+    "speaker": "Keaten",
+    "text": "It’s just fever-dream Backrooms. No. Let me clarify. Not a Backrooms fever dream. Fever-dream-themed actual Backrooms.",
+    "scene": "backrooms",
+    "status": "recording-unavailable",
+    "seconds": 5.46,
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "It’s just fever-dream Backrooms. No. Let me clarify."
+      },
+      {
+        "at": 2.48,
+        "text": "Not a Backrooms fever dream."
+      },
+      {
+        "at": 4.03,
+        "text": "Fever-dream-themed actual Backrooms."
+      }
+    ]
+  },
+  "backrooms.wait": {
+    "speaker": "Moss",
+    "text": "WAIT.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 0.68,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 0,
+      "end": 0.68
+    },
+    "media": {
+      "start": 0.0,
+      "end": 0.68,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.front-back": {
+    "speaker": "Moss",
+    "text": "WAIT WAIT WAIT. If these are the Backrooms, then architecturally there has to be a front and a back.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 6.37,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "WAIT WAIT WAIT. If these are the Backrooms,"
+      },
+      {
+        "at": 4.04,
+        "text": "then architecturally there has to be a front and a back."
+      }
+    ],
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 0.76,
+      "end": 7.13
+    },
+    "media": {
+      "start": 0.82,
+      "end": 7.19,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
+    "note": "Three repeated waits follow the isolated first objection."
+  },
+  "backrooms.moss": {
+    "speaker": "Keaten",
+    "text": "Moss.",
+    "scene": "backrooms",
+    "status": "recording-unavailable",
+    "seconds": 0.9
+  },
+  "backrooms.middle": {
+    "speaker": "Moss",
+    "text": "THEN WHERE ARE THE FUCKING MIDDLE ROOMS, FUCKER?!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 2.81,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 7.13,
+      "end": 9.94
+    },
+    "media": {
+      "start": 7.33,
+      "end": 10.14,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.relative": {
+    "speaker": "Moss",
+    "text": "YOU CAN’T JUST HAVE BACK ROOMS. BACK IS A RELATIONAL POSITION. RELATIVE TO WHAT, KEATEN?!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 5.83,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "YOU CAN’T JUST HAVE BACK ROOMS."
+      },
+      {
+        "at": 2.07,
+        "text": "BACK IS A RELATIONAL POSITION."
+      },
+      {
+        "at": 3.88,
+        "text": "RELATIVE TO WHAT, KEATEN?!"
+      }
+    ],
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 9.94,
+      "end": 15.77
+    },
+    "media": {
+      "start": 10.28,
+      "end": 16.11,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.motherfucker": {
+    "speaker": "Moss",
+    "text": "…Motherfucker.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 2.04,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 15.77,
+      "end": 17.81
+    },
+    "media": {
+      "start": 16.25,
+      "end": 18.29,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.trees": {
+    "speaker": "Moss",
+    "text": "WHY ARE THE TREES IN HERE NOW?!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 2.08,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 17.81,
+      "end": 19.89
+    },
+    "media": {
+      "start": 18.43,
+      "end": 20.51,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.smokes": {
+    "speaker": "Dale",
+    "text": "HEYHEYHEYHEYHEY. YOU. YOU YOU. YOU GOT ANY SMOKES?",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 4.23,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "HEYHEYHEYHEYHEY. YOU. YOU YOU."
+      },
+      {
+        "at": 2.7,
+        "text": "YOU GOT ANY SMOKES?"
+      }
+    ],
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 0,
+      "end": 4.23
+    },
+    "media": {
+      "start": 58.23,
+      "end": 62.46,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.absolutely": {
+    "speaker": "Moss",
+    "text": "No. Absolutely fucking not. I know what that is.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 4.21,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 19.89,
+      "end": 24.1
+    },
+    "media": {
+      "start": 20.65,
+      "end": 24.86,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.entity": {
+    "speaker": "Keaten",
+    "text": "What, a Backrooms entity?",
+    "scene": "backrooms",
+    "status": "recording-unavailable",
+    "seconds": 1.74
+  },
+  "backrooms.dale": {
+    "speaker": "Moss",
+    "text": "WORSE. That is Dale from Building C, and he has already converted my catalytic converter into approximately forty-five minutes of economic activity.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 8.82,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "WORSE. That is Dale from Building C,"
+      },
+      {
+        "at": 2.94,
+        "text": "and he has already converted my catalytic converter"
+      },
+      {
+        "at": 6.27,
+        "text": "into approximately forty-five minutes of economic activity."
+      }
+    ],
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 24.1,
+      "end": 32.92
+    },
+    "media": {
+      "start": 25.0,
+      "end": 33.82,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.drill": {
+    "speaker": "Dale",
+    "text": "Hey man, you got like… a cigarette? Or five dollars? Or a cordless drill you ain’t using?",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 6.54,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Hey man, you got like… a cigarette? Or five dollars?"
+      },
+      {
+        "at": 4.35,
+        "text": "Or a cordless drill you ain’t using?"
+      }
+    ],
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 4.23,
+      "end": 10.77
+    },
+    "media": {
+      "start": 62.6,
+      "end": 69.14,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.actual-humans": {
+    "speaker": "Moss",
+    "text": "No supernatural entity would ask for a cordless drill. This place has actual humans in it. We’re fucked.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 6.98,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "No supernatural entity would ask for a cordless drill."
+      },
+      {
+        "at": 3.55,
+        "text": "This place has actual humans in it. We’re fucked."
+      }
+    ],
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 32.92,
+      "end": 39.9
+    },
+    "media": {
+      "start": 33.96,
+      "end": 40.94,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.where": {
+    "speaker": "Moss",
+    "text": "…Where did you get that?",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.46,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 39.9,
+      "end": 41.36
+    },
+    "media": {
+      "start": 41.08,
+      "end": 42.54,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.found": {
+    "speaker": "Dale",
+    "text": "Found it.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.25,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 10.77,
+      "end": 12.02
+    },
+    "media": {
+      "start": 69.28,
+      "end": 70.53,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.wearing": {
+    "speaker": "Moss",
+    "text": "You’re wearing it.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.27,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 41.36,
+      "end": 42.63
+    },
+    "media": {
+      "start": 42.68,
+      "end": 43.95,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.yeah": {
+    "speaker": "Dale",
+    "text": "Yeah.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.01,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 12.02,
+      "end": 13.03
+    },
+    "media": {
+      "start": 70.67,
+      "end": 71.68,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.hear": {
+    "speaker": "Dale and Keaten",
+    "text": "…you hear that?",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.03,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 13.03,
+      "end": 14.06
+    },
+    "media": {
+      "start": 71.82,
+      "end": 72.85,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
+    "note": "Dale’s take plays while both characters turn. A separate Keaten take of the shared line was unavailable."
+  },
+  "backrooms.drugs": {
+    "speaker": "Dale",
+    "text": "I NEVER NOT HEAR IT. Probably the drugs.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 3.33,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 14.06,
+      "end": 17.39
+    },
+    "media": {
+      "start": 72.99,
+      "end": 76.32,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
+    "canonicalText": "I NEVER NOT HEAR IT. Prolly the drugs."
+  },
+  "backrooms.on-drugs": {
+    "speaker": "Dale",
+    "text": "Are y’all on drugs too?",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.62,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 17.39,
+      "end": 19.01
+    },
+    "media": {
+      "start": 76.46,
+      "end": 78.08,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.no-dale": {
+    "speaker": "Moss",
+    "text": "No, Dale.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.04,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 42.63,
+      "end": 43.67
+    },
+    "media": {
+      "start": 44.09,
+      "end": 45.13,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.borrow": {
+    "speaker": "Dale",
+    "text": "HEY, CAN I BORROW SOMEDAT?",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.83,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 19.01,
+      "end": 20.84
+    },
+    "media": {
+      "start": 78.22,
+      "end": 80.05,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.run": {
+    "speaker": "Moss",
+    "text": "RUN.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 0.81,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 43.67,
+      "end": 44.48
+    },
+    "media": {
+      "start": 45.27,
+      "end": 46.08,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.wait-borrow": {
+    "speaker": "Dale",
+    "text": "WAIT WAIT WAIT WAIT! I JUST NEED TO BORROW IT!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 2.06,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 20.84,
+      "end": 22.9
+    },
+    "media": {
+      "start": 80.19,
+      "end": 82.25,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
+    "canonicalText": "WAIT WAIT WAIT! I JUST NEEDA BORROW IT!"
+  },
+  "backrooms.what": {
+    "speaker": "Moss",
+    "text": "WHAT?!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 0.93,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 44.48,
+      "end": 45.41
+    },
+    "media": {
+      "start": 46.22,
+      "end": 47.15,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.somedat": {
+    "speaker": "Dale",
+    "text": "SOMEDAT!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.08,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 22.9,
+      "end": 23.98
+    },
+    "media": {
+      "start": 82.39,
+      "end": 83.47,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.what-somedat": {
+    "speaker": "Moss",
+    "text": "WHAT THE FUCK IS SOMEDAT?!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.9,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 45.41,
+      "end": 47.31
+    },
+    "media": {
+      "start": 47.29,
+      "end": 49.19,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.some-dat": {
+    "speaker": "Dale",
+    "text": "YOU KNOW. SOME. DAT.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 2.16,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 23.98,
+      "end": 26.14
+    },
+    "media": {
+      "start": 83.61,
+      "end": 85.77,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.quantity": {
+    "speaker": "Moss",
+    "text": "KEATEN, RUN FASTER. HE’S REQUESTING AN ABSTRACT QUANTITY.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 4.28,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 47.31,
+      "end": 51.59
+    },
+    "media": {
+      "start": 49.33,
+      "end": 53.61,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.they-hear": {
+    "speaker": "Dale",
+    "text": "SEE? THEY HEAR IT TOO.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.95,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 26.14,
+      "end": 28.09
+    },
+    "media": {
+      "start": 85.91,
+      "end": 87.86,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.keaten": {
+    "speaker": "Moss",
+    "text": "…Keaten.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 0.99,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 51.59,
+      "end": 52.58
+    },
+    "media": {
+      "start": 53.75,
+      "end": 54.74,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
+    "note": "Reuses the isolated address from Moss Block 1."
+  },
+  "backrooms.what-keaten": {
+    "speaker": "Keaten",
+    "text": "What?!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 0.61,
+    "source": "3-07_Keaten_Block_2.mp3.mp3",
+    "clip": {
+      "start": 72.27,
+      "end": 72.88
+    },
+    "media": {
+      "start": 57.48,
+      "end": 58.09,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
+    "note": "Isolated same-word Keaten take from Block 2."
+  },
+  "backrooms.works-here": {
+    "speaker": "Moss",
+    "text": "Dale fucking works here.",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 2.46,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 52.58,
+      "end": 55.04
+    },
+    "media": {
+      "start": 54.88,
+      "end": 57.34,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.announcement": {
+    "speaker": "Yesterkeat",
+    "text": "ATTENTION KEATLAND EMPLOYEES. Any employee who successfully sells a vehicle this week will be entered for a chance to win an ALL-EXPENSES-PAID, LUXURIOUS vacation to…",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 10.94,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "ATTENTION KEATLAND EMPLOYEES."
+      },
+      {
+        "at": 3.02,
+        "text": "Any employee who successfully sells a vehicle this week"
+      },
+      {
+        "at": 6.06,
+        "text": "will be entered for a chance to win"
+      },
+      {
+        "at": 7.94,
+        "text": "an ALL-EXPENSES-PAID, LUXURIOUS vacation to…"
+      }
+    ],
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "clip": {
+      "start": 0,
+      "end": 10.94
+    },
+    "media": {
+      "start": 88.0,
+      "end": 98.94,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.freedomland": {
+    "speaker": "Yesterkeat",
+    "text": "FREEDOMLAND!",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "seconds": 1.25,
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "clip": {
+      "start": 10.94,
+      "end": 12.19
+    },
+    "media": {
+      "start": 99.08,
+      "end": 100.33,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  }
+}

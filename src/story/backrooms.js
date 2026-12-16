@@ -15,6 +15,7 @@ import { sweepGeometry } from '../geometry/sweep.js';
 import { merge } from '../geometry/generators.js';
 import { Figure } from './figures.js';
 import { SIGNS } from '../data/storyLines.js';
+import { mergeStaticHall } from '../zones/works/mergeStatic.js';
 
 export function buildBackrooms({ root, collision, quality }) {
   const rng = rngOf(909);
@@ -111,7 +112,12 @@ export function buildBackrooms({ root, collision, quality }) {
       const m = tiledBox(axis === 'z' ? L : 0.16, uH, axis === 'z' ? 0.16 : L, mats, 2); m.position.set((x0 + x1) / 2, uy + uH / 2, (z0 + z1) / 2); up.add(m);
     }
     const rf = tiledBox(ux1 - ux0 + 0.3, 0.3, uz1 - uz0 + 0.3, [ext, ext, ext, ceilMat, ext, ext], 0.6); rf.position.set(hx, uy + uH + 0.15, hz); up.add(rf);
-    // a desk, filing cabinets, a chair, papers
+    // The furnishings and fixtures stand on the office's sideways floor.
+    const sideways = new THREE.Group();
+    sideways.position.set(hx + .35, uy + 1.4, hz);
+    sideways.rotation.z = Math.PI / 2;
+    up.add(sideways);
+    const furnishAt = up.children.length;
     const metal = std({ color: 0x7a7a6c, metalness: 0.6, roughness: 0.5 }), wood = std({ map: woodTexture(25, '#8a6a44'), roughness: 0.6 });
     box(1.6, 0.05, 0.8, wood, hx + 1.6, uy + 0.75, hz - 1.5, { parent: up }); for (const [dx, dz] of [[-0.75, -0.35], [0.75, -0.35], [-0.75, 0.35], [0.75, 0.35]]) box(0.05, 0.75, 0.05, metal, hx + 1.6 + dx, uy + 0.375, hz - 1.5 + dz, { parent: up });
     for (let i = 0; i < 3; i++) { box(0.5, 1.35, 0.6, metal, hx - 2.6 + i * 0.55, uy + 0.675, hz - 2.5, { parent: up }); for (let k = 0; k < 4; k++) box(0.08, 0.02, 0.02, frame, hx - 2.6 + i * 0.55, uy + 0.25 + k * 0.32, hz - 2.19, { parent: up }); }
@@ -127,6 +133,11 @@ export function buildBackrooms({ root, collision, quality }) {
       const ph = box(0.2, 0.07, 0.18, std({ color: 0x1e1e1e }), -0.55, 0.81, 0.1, { parent: d });
       const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.55, 0.78, 0.1), V(-0.75, 0.3, 0.12), V(-0.8, -0.6, 0.1), V(-0.78, -1.0, 0.15)]), 24, 0.006, 5), std({ color: 0x1e1e1e })); d.add(cord);
       const hs = box(0.06, 0.2, 0.06, std({ color: 0x1e1e1e }), -0.78, -1.05, 0.15, { parent: d }); }
+    for (const item of up.children.slice(furnishAt)) {
+      item.position.sub(V(hx, uy, hz));
+      item.position.x *= .51;
+      sideways.add(item);
+    }
     const ul = new THREE.PointLight(0xfff0d0, 7, 9, 1.6); ul.position.set(hx, uy + 1.8, hz); up.add(ul);
     up.userData.light = ul;
     // a paper or two drifting at the hole's edge
@@ -135,14 +146,21 @@ export function buildBackrooms({ root, collision, quality }) {
   // the debris that comes down with the tile
   const debris = []; for (let i = 0; i < 18; i++) { const d = box(0.04 + rng() * 0.08, 0.02 + rng() * 0.05, 0.04 + rng() * 0.08, ceilMat, hx + (rng() - 0.5) * 0.8, ceilY, hz + (rng() - 0.5) * 1.8, { parent: g }); d.visible = false; debris.push({ m: d, v: V((rng() - 0.5) * 1.2, -rng(), (rng() - 0.5) * 1.2), w: V(rng() * 6, rng() * 6, rng() * 6) }); }
   const tile = { state: 'up', t: 0, v: 0 };
+  for (const fragment of debris) {
+    fragment.kick = fragment.v.clone();
+    fragment.spin = fragment.w.clone();
+    fragment.home = fragment.m.position.clone();
+  }
 
   // ---------------------------------------------------------------- branches through the wall
+  const intrusion = new THREE.Group(); intrusion.name = 'backrooms:intrusion'; g.add(intrusion);
   {
     const bx = 14, bz = SL.branchZ;
     const barkM = std({ color: 0x5e5040, roughness: 0.95 });
     const geos = [];
     // the trunk outside, against Building C
-    geos.push(sweepGeometry(new THREE.CatmullRomCurve3([V(16.6, -0.3, bz + 0.4), V(16.4, 3, bz), V(16.0, 6.5, bz - 0.6), V(16.8, 9, bz - 1)]), { tubular: 20, radial: 10, radius: (t) => 0.45 * (1 - t * 0.6), noise: 0.15, noiseScale: 1.4 }));
+    const trunk = new THREE.Mesh(sweepGeometry(new THREE.CatmullRomCurve3([V(16.6, -0.3, bz + 0.4), V(16.4, 3, bz), V(16.0, 6.5, bz - 0.6), V(16.8, 9, bz - 1)]), { tubular: 20, radial: 10, radius: (t) => 0.45 * (1 - t * 0.6), noise: 0.15, noiseScale: 1.4 }), barkM);
+    trunk.castShadow = trunk.receiveShadow = true; g.add(trunk);
     const branchesIn = [];
     for (let i = 0; i < 5; i++) {
       const y = FLOOR + 0.9 + rng() * 1.7, z = bz + (rng() - 0.5) * 2.4;
@@ -152,19 +170,21 @@ export function buildBackrooms({ root, collision, quality }) {
       // twigs
       for (let k = 0; k < 3; k++) { const q = p1.clone().lerp(p2, 0.4 + rng() * 0.6); geos.push(sweepGeometry(new THREE.CatmullRomCurve3([q, q.clone().add(V(-0.3 - rng() * 0.3, (rng() - 0.3) * 0.5, (rng() - 0.5) * 0.6))]), { tubular: 5, radial: 4, radius: (t) => 0.025 * (1 - t) + 0.004 })); }
     }
-    const m = new THREE.Mesh(merge(geos), barkM); m.castShadow = true; m.receiveShadow = true; g.add(m);
+    const m = new THREE.Mesh(merge(geos), barkM); m.castShadow = true; m.receiveShadow = true; intrusion.add(m);
     // dusty leaves on the branch tips
     const leafTex = canvasTexture(128, 128, (c, w, h) => { const r = rngOf(4); c.clearRect(0, 0, w, h); for (let i = 0; i < 30; i++) { const cc = 70 + r() * 40; c.fillStyle = `rgb(${cc * 0.9},${cc},${cc * 0.55})`; c.beginPath(); c.ellipse(w / 2 + (r() - 0.5) * w * 0.7, h / 2 + (r() - 0.5) * h * 0.7, 6 + r() * 6, 3 + r() * 4, r() * 6, 0, 7); c.fill(); } }, { wrap: false });
     const lm = std({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 });
-    for (const p of branchesIn) for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), lm); l.position.copy(p).add(V((rng() - 0.5) * 0.4, (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.4)); l.rotation.set(rng() * 3, rng() * 3, rng() * 3); g.add(l); }
+    for (const p of branchesIn) for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), lm); l.position.copy(p).add(V((rng() - 0.5) * 0.4, (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.4)); l.rotation.set(rng() * 3, rng() * 3, rng() * 3); intrusion.add(l); }
     // a crown outside above the roof
     for (let k = 0; k < 20; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), lm); l.position.set(16.5 + (rng() - 0.5) * 4, 7 + rng() * 4, bz + (rng() - 0.5) * 4); l.rotation.set(rng() * 3, rng() * 3, rng() * 3); l.castShadow = true; g.add(l); }
     // cracked, bulging drywall where they came through + chunks on the carpet
     const crack = canvasTexture(512, 512, (c, w, h) => { c.clearRect(0, 0, w, h); const r = rngOf(8); c.strokeStyle = 'rgba(60,45,20,0.8)'; for (let i = 0; i < 26; i++) { let x = w / 2 + (r() - 0.5) * 120, y = h / 2 + (r() - 0.5) * 160, a = r() * 6.28; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 14; k++) { x += Math.cos(a) * 12; y += Math.sin(a) * 12; a += (r() - 0.5) * 0.8; c.lineTo(x, y); } c.stroke(); } const gr = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(70,55,30,0.5)'); gr.addColorStop(1, 'rgba(70,55,30,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { wrap: false });
-    const cp = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), std({ map: crack, transparent: true, depthWrite: false, roughness: 0.9 })); cp.position.set(bx - 0.085, FLOOR + 1.8, bz); cp.rotation.y = -Math.PI / 2; g.add(cp);
-    for (let i = 0; i < 14; i++) { const d = box(0.05 + rng() * 0.15, 0.02 + rng() * 0.05, 0.05 + rng() * 0.15, std({ color: 0xd9d0b0 }), bx - 0.3 - rng() * 0.8, FLOOR + 0.03, bz + (rng() - 0.5) * 2, { parent: g }); d.rotation.y = rng() * 3; }
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), std({ map: crack, transparent: true, depthWrite: false, roughness: 0.9 })); cp.position.set(bx - 0.085, FLOOR + 1.8, bz); cp.rotation.y = -Math.PI / 2; intrusion.add(cp);
+    for (let i = 0; i < 14; i++) { const d = box(0.05 + rng() * 0.15, 0.02 + rng() * 0.05, 0.05 + rng() * 0.15, std({ color: 0xd9d0b0 }), bx - 0.3 - rng() * 0.8, FLOOR + 0.03, bz + (rng() - 0.5) * 2, { parent: intrusion }); d.rotation.y = rng() * 3; }
     const gr = signPlane(signTexture(SIGNS.treesGraffiti, { w: 1024, h: 384, transparent: true, fg: '#1a1a1a', font: 'Permanent Marker', weather: 0.3, seed: 160, rotate: -0.04 }), 1.6, 0.6, { transparent: true }); gr.position.set(11.09, FLOOR + 1.6, bz + 2.6); gr.rotation.y = Math.PI / 2; g.add(gr);
   }
+  mergeStaticHall(intrusion);
+  intrusion.userData.noMerge = true;
 
   // ---------------------------------------------------------------- writing on the walls, signs
   const decal = (lines, x, y, z, ry, w, h, o = {}) => { const p = signPlane(signTexture(lines, { w: 1024, h: Math.round(1024 * h / w), transparent: true, fg: '#141414', font: 'Permanent Marker', weather: 0.3, seed: Math.round(x * 31 + z), ...o }), w, h, { transparent: true }); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); return p; };
@@ -329,23 +349,41 @@ export function buildBackrooms({ root, collision, quality }) {
 
   // ---------------------------------------------------------------- update
   const st = { loops: 0, tileTrig: false };
+  function setIntrusion(amount) {
+    intrusion.position.x = (1 - amount) * 2.5;
+    intrusion.visible = amount > 0;
+  }
+  function setTile(state) {
+    tile.state = state;
+    tile.t = tile.v = 0;
+    st.tileTrig = state !== 'up';
+    tileMesh.position.set(hx, state === 'down' ? FLOOR + .02 : ceilY, hz);
+    tileMesh.rotation.set(0, state === 'down' ? .3 : 0, 0);
+    for (const fragment of debris) {
+      fragment.v.copy(fragment.kick);
+      fragment.w.copy(fragment.spin);
+      fragment.m.visible = state === 'falling';
+      fragment.m.position.copy(fragment.home);
+      fragment.m.rotation.set(0, 0, 0);
+    }
+    if (state === 'falling') api.onTileFall?.(V(hx, FLOOR, hz));
+  }
   const api = {
     group: g, fixtures: lightFixtures, flicker, speakerPos, boards, ticker, keaten, doors, plan, up, walls: built.walls,
     deskPos: D, freedomDoor: V(endX - 0.6, FLOOR, zc), exitDoor: V(exitX, FLOOR, Lp.z0 + 0.6), worksDoor: V(worksX, FLOOR, Lp.z1 - 0.6), worksLeaves,
-    state: st, onTileFall: null, onLoop: null,
+    state: st, onTileFall: null, onLoop: null, setTile, setIntrusion, tileMark: V(hx, ceilY, hz),
     inBackrooms(p) { const id = plan.at(p.x, p.z); return id !== null && id !== 'reception' && !(id === 'hall' && p.z > -37); },
     deep(p) { const id = plan.at(p.x, p.z); return id !== null && id !== 'reception' && p.z < -44; },
     reset() {
-      st.loops = 0; st.tileTrig = false; tile.state = 'up'; tile.t = 0; tile.v = 0; tileMesh.position.set(hx, ceilY, hz); tileMesh.rotation.set(0, 0, 0);
-      debris.forEach((d) => { d.m.visible = false; d.m.position.set(hx + (Math.random() - 0.5) * 0.8, ceilY, hz + (Math.random() - 0.5) * 1.8); });
+      st.loops = 0; setTile('up'); setIntrusion(1);
     },
     /** returns a shift (local x) when the player went through the seam door, else 0 */
-    update(dt, t, pl, camLocal, movers = []) {
+    update(dt, t, pl, camLocal, movers = [], staged = false) {
       keaten.update(dt, camLocal.clone().add(S));
       // fixtures flicker and buzz
       for (const f of flicker) { const on = Math.sin(t * f.rate + f.ph) + Math.sin(t * f.rate * 2.7 + f.ph * 3) > -0.2 || Math.random() < 0.02; f.m.emissiveIntensity = on ? 0.85 : 0.04; f.on = on; }
       // the tile: falls when you walk under its row
-      if (!st.tileTrig && Math.abs(pl.x - hx) < 2 && pl.z < hz + 5 && pl.z > hz - 2) { st.tileTrig = true; tile.state = 'falling'; tile.t = 0; debris.forEach((d) => (d.m.visible = true)); api.onTileFall?.(V(hx, FLOOR, hz)); }
+      if (!staged && !st.tileTrig && Math.abs(pl.x - hx) < 2 && pl.z < hz + 5 && pl.z > hz - 2) setTile('falling');
       if (tile.state === 'falling') {
         tile.t += dt; tile.v -= 9.8 * dt; tileMesh.position.y += tile.v * dt; tileMesh.rotation.x += dt * 2.2; tileMesh.rotation.z += dt * 0.8; tileMesh.position.z += dt * 0.25;
         if (tileMesh.position.y < FLOOR + 0.02) { tileMesh.position.y = FLOOR + 0.02; tileMesh.rotation.set(0, 0.3, 0); tile.state = 'down'; }

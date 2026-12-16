@@ -4,6 +4,7 @@ import { FLOOR, S, SL } from '../layout.js';
 import { V, box, std } from '../kit.js';
 import { signPlane, signTexture } from '../paint.js';
 import { directHand } from '../../characters/rig.js';
+import { buildCaptionSurface, buildLiveDialogue } from './dialogue.js';
 import { SceneDirector } from './director.js';
 import { receptionBeats } from './receptionScene.js';
 import { riskBeats } from './riskScene.js';
@@ -83,7 +84,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
   const hands = new Map();
   const cues = Object.values(manifest.cues);
   const riskAudio = Object.values(riskCues);
-  let attention, elapsedIdle = 0, lastCue = null, riskMode = false;
+  let attention, elapsedIdle = 0, riskMode = false;
 
   function setProp(prop, mark, angle = -Math.PI / 2) {
     stage.add(prop);
@@ -105,7 +106,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     const atWindow = checkpoint === 'risk-handoff';
     const complete = checkpoint === 'complete';
     hands.clear();
-    lastCue = null;
+    speech.clear();
     for (const actor of Object.values(actors)) {
       actor.pose = 'stand';
       actor.talkT = 0;
@@ -229,48 +230,13 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     'hold-on-card'() { attention = 'card'; },
   };
 
-  const caption = document.createElement('div');
-  caption.className = 'reception-caption';
-  caption.hidden = true;
-  const words = document.createElement('span');
-  const placeholder = document.createElement('small');
-  placeholder.className = 'placeholder';
-  placeholder.textContent = 'Subtitle placeholder';
-  caption.append(words, placeholder);
-  document.body.append(caption);
-
-  function dialogue({ id }) {
-    const cue = manifest.cues[id] ?? riskCues[id];
-    const actor = actors[cue.speaker];
-    const position = () => actor ? actor.head.getWorldPosition(V()) : reception.phonePos.clone().add(S);
-    const audio = sound.dialogue(cue, position, { phone: !actor });
-    const duration = audio?.duration ?? cue.seconds;
-    lastCue = position;
-    const subtitles = cue.subtitles;
-    let piece = 0;
-    words.textContent = subtitles?.[0].text ?? cue.text;
-    placeholder.hidden = !!audio;
-    if (actor) {
-      actor.talk(duration);
-      actor.talkLevel = audio ? 0 : undefined;
-    }
-    return {
-      duration,
-      clock: audio?.clock,
-      update(_, elapsed) {
-        if (audio && actor) actor.talkLevel = audio.update();
-        while (subtitles?.[piece + 1]?.at <= elapsed) {
-          words.textContent = subtitles[++piece].text;
-        }
-      },
-      finish() {
-        audio?.stop();
-        caption.hidden = true;
-        if (actor) { actor.talkT = 0; actor.talkLevel = undefined; }
-        lastCue = null;
-      },
-    };
-  }
+  const captionSurface = buildCaptionSurface();
+  const speech = buildLiveDialogue({
+    sound, cues: { ...manifest.cues, ...riskCues }, actors,
+    sourceFor: () => reception.phonePos.clone().add(S),
+    surface: captionSurface,
+  });
+  const { dialogue } = speech;
   const director = new SceneDirector({
     id: 'motors-reception-v1',
     beats: receptionBeats,
@@ -300,24 +266,18 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
       riskDirector.update(dt, { player, inLobby: inLobby && !reading });
       const atThreshold = Math.abs(player.x - 9.5) < 4 && player.z > -42 && player.z <= SL.rz0;
       if (!inLobby && !atThreshold && !riskDirector.running) {
-        caption.hidden = true;
+        speech.clear();
         return;
       }
       risk.update(dt, { player, camera });
       const air = risk.airCaption;
-      caption.hidden = reading || (!lastCue && !air) || (lastCue
-        ? camera.position.distanceTo(lastCue()) > 14
-        : (!inLobby && camera.position.distanceTo(air.at.clone().add(S)) > 14));
-      if (air && !lastCue) {
-        words.textContent = air.text;
-        placeholder.hidden = true;
-      }
+      speech.present(camera, { hidden: reading, air: air && { text: air.text, at: air.at.clone().add(S) }, distance: inLobby && air ? Infinity : 14 });
       return;
     }
     if (reading) director.suspend();
     hands.clear();
     director.update(dt, { player, inLobby });
-    caption.hidden = !lastCue || !inLobby || reading || camera.position.distanceTo(lastCue()) > 13;
+    speech.present(camera, { hidden: !inLobby || reading, distance: 13 });
     if (!inLobby && !director.running) return;
     elapsedIdle += dt;
     const lookAside = moss.flinchT >= 0 || (moss.pose === 'stand' && !director.running && player.distanceToSquared(moss.group.position) < 2.25);
@@ -371,7 +331,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
       riskMode = false;
       restore(director.checkpoint);
     }
-    caption.hidden = true;
+    speech.clear();
   }
-  return { director, riskDirector, keaten, hint, update, start, leave, get phone() { return riskMode && risk.phone; } };
+  return { director, riskDirector, keaten, hint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
 }

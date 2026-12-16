@@ -80,7 +80,7 @@ export class StoryAudio {
     }
   }
 
-  dialogue(cue, position, { phone = false } = {}) {
+  dialogue(cue, position, { phone = false, pa = false } = {}) {
     const media = cue.media;
     const buffer = media && this.dialogueBuffers?.get(media.file);
     const ctx = this.E.ctx;
@@ -88,7 +88,8 @@ export class StoryAudio {
     const duration = Math.min(media.end, buffer.duration) - media.start;
     if (duration <= 0) return null;
     const pos = position();
-    const pan = phone ? null : this.E.panner(pos.x, pos.y, pos.z, 2.6);
+    const pan = phone ? null : this.E.panner(pos.x, pos.y, pos.z, pa ? 6 : 2.6);
+    const filter = pa && ctx.createBiquadFilter();
     const gain = ctx.createGain();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
@@ -101,12 +102,19 @@ export class StoryAudio {
     gain.gain.linearRampToValueAtTime(1, now + fade);
     gain.gain.setValueAtTime(1, now + duration - fade);
     gain.gain.linearRampToValueAtTime(0, now + duration);
-    source.connect(gain).connect(analyser).connect(pan ?? this.holdIn);
+    source.connect(gain).connect(analyser);
+    if (filter) {
+      filter.type = 'bandpass';
+      filter.frequency.value = 1700;
+      filter.Q.value = .6;
+      analyser.connect(filter).connect(pan);
+    } else analyser.connect(pan ?? this.holdIn);
     pan?.connect(this.out);
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
       analyser.disconnect();
+      if (filter) filter.disconnect();
       pan?.disconnect();
     };
     source.start(now, media.start, duration);
@@ -156,6 +164,8 @@ export class StoryAudio {
     if (thump) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.3); const og = ctx.createGain(); og.gain.setValueAtTime(thump, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.45); o.connect(og).connect(pan); o.start(t); o.stop(t + 0.5); }
     setTimeout(() => { try { pan.disconnect(); } catch { /* gone */ } }, (dur + 1) * 1000);
   }
+  hallRattle(pos) { this._burst(pos, { dur: .41, f: 460, q: 3, gain: .21, thump: .2 }); }
+  paCrackle(pos) { this._burst(pos, { dur: .28, f: 2600, q: 1.25, gain: .19 }); }
   /** the chair coming apart: a clatter of parts */
   chairCrash(pos) { if (!this.ready) return; for (let i = 0; i < 6; i++) setTimeout(() => this._burst(pos, { dur: 0.15 + Math.random() * 0.25, f: 900 + Math.random() * 2500, q: 2, gain: 0.5, thump: i === 0 ? 0.9 : 0 }), i * (60 + Math.random() * 90)); }
   /** a ceiling tile: a soft crack, a whump, then grit */
