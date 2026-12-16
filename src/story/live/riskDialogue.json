@@ -1,0 +1,726 @@
+{
+  "risk2.possess": {
+    "speaker": "Moss",
+    "text": "I see now that your department’s role is apparently to manage possession of the risks after they occur.",
+    "scene": "risk-management",
+    "seconds": 5.63,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 25.47,
+      "end": 31.1
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 0.0,
+      "end": 5.63,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "I see now that your department’s role is apparently"
+      },
+      {
+        "at": 2.92,
+        "text": "to manage possession of the risks after they occur."
+      }
+    ]
+  },
+  "risk2.who": {
+    "speaker": "Moss",
+    "text": "Would you happen to know who has my fucking catalytic converter?",
+    "scene": "risk-management",
+    "seconds": 3.19,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 31.1,
+      "end": 34.29
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 5.77,
+      "end": 8.96,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.phone": {
+    "speaker": "Keaten",
+    "text": "Hello. This is the Head of Managed Risks, Keaten speaking. No, I’m sorry. I think you have the wrong department.",
+    "scene": "risk-management",
+    "seconds": 6.98,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 11.06,
+      "end": 18.04
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 9.1,
+      "end": 16.08,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Hello. This is the Head of Managed Risks, Keaten speaking."
+      },
+      {
+        "at": 4,
+        "text": "No, I’m sorry. I think you have the wrong department."
+      }
+    ]
+  },
+  "risk2.lighter": {
+    "speaker": "Moss",
+    "text": "…Why is it lighter?",
+    "scene": "risk-management",
+    "seconds": 1.39,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 34.29,
+      "end": 35.68
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 16.22,
+      "end": 17.61,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.platinum": {
+    "speaker": "Moss",
+    "text": "…You motherfuckers harvested my platinum for a side quest.",
+    "scene": "risk-management",
+    "seconds": 3.96,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 35.68,
+      "end": 39.64
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 17.75,
+      "end": 21.71,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.operations": {
+    "speaker": "Moss",
+    "text": "Keatland Operations. We fuck things up. But rarely without making something out of it.",
+    "scene": "risk-management",
+    "seconds": 5.39,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 39.64,
+      "end": 45.03
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 21.85,
+      "end": 27.24,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Keatland Operations. We fuck things up."
+      },
+      {
+        "at": 2.65,
+        "text": "But rarely without making something out of it."
+      }
+    ]
+  },
+  "risk2.clay": {
+    "speaker": "Keaten",
+    "text": "Ayyy, that’s the truth. What’s the thing where they polish clay balls to glass just about?",
+    "scene": "risk-management",
+    "seconds": 6.13,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 18.04,
+      "end": 24.17
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 27.38,
+      "end": 33.51,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Ayyy, that’s the truth."
+      },
+      {
+        "at": 2.63,
+        "text": "What’s the thing where they polish clay balls to glass just about?"
+      }
+    ]
+  },
+  "risk2.dorodango": {
+    "speaker": "Moss",
+    "text": "Dorodango. Specifically hikaru dorodango. You shape earth or mud into a sphere, dry it, coat it with progressively finer soil, and burnish it until it gets an almost ceramic or glassy-looking shine.",
+    "scene": "risk-management",
+    "seconds": 13.43,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 45.03,
+      "end": 58.46
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 33.65,
+      "end": 47.08,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Dorodango. Specifically hikaru dorodango."
+      },
+      {
+        "at": 3.57,
+        "text": "You shape earth or mud into a sphere, dry it,"
+      },
+      {
+        "at": 6.05,
+        "text": "coat it with progressively finer soil,"
+      },
+      {
+        "at": 8.95,
+        "text": "and burnish it until it gets an almost ceramic or glassy-looking shine."
+      }
+    ]
+  },
+  "risk2.burnish": {
+    "speaker": "Moss",
+    "text": "You don’t actually fire them. The shine comes from compaction, very fine surface particles, and burnishing. And given that you have assorted local clays and an apparently incurable condition called…",
+    "scene": "risk-management",
+    "seconds": 11.65,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 58.46,
+      "end": 70.11
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 47.22,
+      "end": 58.87,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "You don’t actually fire them."
+      },
+      {
+        "at": 1.57,
+        "text": "The shine comes from compaction, very fine surface particles, and burnishing."
+      },
+      {
+        "at": 6.21,
+        "text": "And given that you have assorted local clays"
+      },
+      {
+        "at": 8.65,
+        "text": "and an apparently incurable condition called…"
+      }
+    ]
+  },
+  "risk2.that": {
+    "speaker": "Moss",
+    "text": "…that.",
+    "scene": "risk-management",
+    "seconds": 1.0,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 70.11,
+      "end": 71.11
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 59.01,
+      "end": 60.01,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.gift": {
+    "speaker": "Keaten",
+    "text": "Here. This is for you.",
+    "scene": "risk-management",
+    "seconds": 1.56,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 24.2,
+      "end": 25.76
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 60.15,
+      "end": 61.71,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.thanks": {
+    "speaker": "Moss",
+    "text": "…Thank you.",
+    "scene": "risk-management",
+    "seconds": 0.83,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 71.12,
+      "end": 71.95
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 61.85,
+      "end": 62.68,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.office": {
+    "speaker": "Moss",
+    "text": "This will be displayed prominently in the Moss office at Keatland Headquarters.",
+    "scene": "risk-management",
+    "seconds": 4.06,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 71.96,
+      "end": 76.02
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 62.82,
+      "end": 66.88,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.dirt": {
+    "speaker": "Moss",
+    "text": "Asset description: Dirt.",
+    "scene": "risk-management",
+    "seconds": 2.09,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 76.02,
+      "end": 78.11
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 67.02,
+      "end": 69.11,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.value": {
+    "speaker": "Moss",
+    "text": "Appraised value: Dirt.",
+    "scene": "risk-management",
+    "seconds": 2.02,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 78.11,
+      "end": 80.13
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 69.25,
+      "end": 71.27,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.priceless": {
+    "speaker": "Moss",
+    "text": "Emotional value: Priceless.",
+    "scene": "risk-management",
+    "seconds": 2.43,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 80.13,
+      "end": 82.56
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 71.41,
+      "end": 73.84,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.likelihood": {
+    "speaker": "Moss",
+    "text": "Likelihood Keaten steals it back because he thought of a project: ninety-four percent.",
+    "scene": "risk-management",
+    "seconds": 4.45,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 82.56,
+      "end": 87.01
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 73.98,
+      "end": 78.43,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Likelihood Keaten steals it back because he thought of a project"
+      },
+      {
+        "at": 3.23,
+        "text": "ninety-four percent."
+      }
+    ]
+  },
+  "risk2.feces": {
+    "speaker": "Keaten",
+    "text": "I do that with feces. Beautiful, ain’t it?",
+    "scene": "risk-management",
+    "seconds": 2.87,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 25.83,
+      "end": 28.7
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 78.57,
+      "end": 81.44,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "I do that with feces."
+      },
+      {
+        "at": 1.71,
+        "text": "Beautiful, ain’t it?"
+      }
+    ]
+  },
+  "risk2.keaten": {
+    "speaker": "Moss",
+    "text": "Keaten.",
+    "scene": "risk-management",
+    "seconds": 0.91,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 87.01,
+      "end": 87.92
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 81.58,
+      "end": 82.49,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.watched": {
+    "speaker": "Moss",
+    "text": "You watched me accept it ceremonially.",
+    "scene": "risk-management",
+    "seconds": 2.4,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 87.92,
+      "end": 90.32
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 82.63,
+      "end": 85.03,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.appraise": {
+    "speaker": "Moss",
+    "text": "You let me appraise it.",
+    "scene": "risk-management",
+    "seconds": 1.49,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 90.32,
+      "end": 91.81
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 85.17,
+      "end": 86.66,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.called": {
+    "speaker": "Moss",
+    "text": "I called it priceless.",
+    "scene": "risk-management",
+    "seconds": 1.62,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 91.81,
+      "end": 93.43
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 86.8,
+      "end": 88.42,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.evidence": {
+    "speaker": "Moss",
+    "text": "I would like to amend the asset register from ‘Dirt’ to ‘Evidence.’",
+    "scene": "risk-management",
+    "seconds": 3.92,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 93.43,
+      "end": 97.35
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 88.56,
+      "end": 92.48,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.hr": {
+    "speaker": "Moss",
+    "text": "…so HR isn’t Human Resources.",
+    "scene": "risk-management",
+    "seconds": 2.85,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 97.35,
+      "end": 100.2
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 92.62,
+      "end": 95.47,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.development": {
+    "speaker": "Moss",
+    "text": "It’s where employees are sent to experience a manageable amount of character development.",
+    "scene": "risk-management",
+    "seconds": 4.26,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 100.2,
+      "end": 104.46
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 95.61,
+      "end": 99.87,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.metaphor": {
+    "speaker": "Moss",
+    "text": "…This entire fucking corporation is one metaphor wearing a necktie.",
+    "scene": "risk-management",
+    "seconds": 4.93,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 104.46,
+      "end": 109.39
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 100.01,
+      "end": 104.94,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.shout": {
+    "speaker": "Moss",
+    "text": "FUCK OFF.",
+    "scene": "risk-management",
+    "seconds": 1.21,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 109.39,
+      "end": 110.6
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 105.08,
+      "end": 106.29,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.out": {
+    "speaker": "Keaten",
+    "text": "Fuck you, I’m out!",
+    "scene": "risk-management",
+    "seconds": 1.35,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 28.74,
+      "end": 30.09
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 106.43,
+      "end": 107.78,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.your-office": {
+    "speaker": "Moss",
+    "text": "THIS IS YOUR FUCKING OFFICE, GUY.",
+    "scene": "risk-management",
+    "seconds": 2.01,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 110.6,
+      "end": 112.61
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 107.92,
+      "end": 109.93,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.prison": {
+    "speaker": "Moss",
+    "text": "And there’s nowhere to go. This office is also a prison on Planet Bullshit in the galaxy of This Sucks Donkey Dick, as Step Brothers would say.",
+    "scene": "risk-management",
+    "seconds": 9.36,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 112.61,
+      "end": 121.97
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 110.07,
+      "end": 119.43,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "And there’s nowhere to go."
+      },
+      {
+        "at": 2.55,
+        "text": "This office is also a prison on Planet Bullshit"
+      },
+      {
+        "at": 5.15,
+        "text": "in the galaxy of This Sucks Donkey Dick,"
+      },
+      {
+        "at": 7.69,
+        "text": "as Step Brothers would say."
+      }
+    ]
+  },
+  "risk2.exit": {
+    "speaker": "Keaten",
+    "text": "…Where the fuck is the exit?",
+    "scene": "risk-management",
+    "seconds": 1.64733,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 30.09,
+      "end": 31.76
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 119.57,
+      "end": 121.21733,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.tomorrow": {
+    "speaker": "Moss",
+    "text": "Okay, so we’re currently on Planet Bullshit, in the This Sucks Donkey Dick Galaxy. Unfortunately, the nearest exit is located in Tomorrow.",
+    "scene": "risk-management",
+    "seconds": 9.26,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 121.97,
+      "end": 131.23
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 121.35733,
+      "end": 130.60979,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Okay, so we’re currently on Planet Bullshit,"
+      },
+      {
+        "at": 3.07,
+        "text": "in the This Sucks Donkey Dick Galaxy."
+      },
+      {
+        "at": 5.45,
+        "text": "Unfortunately, the nearest exit is located in Tomorrow."
+      }
+    ]
+  },
+  "risk2.time": {
+    "speaker": "Keaten",
+    "text": "Linear time is a myth.",
+    "scene": "risk-management",
+    "seconds": 1.8,
+    "source": "04_Keaten_HR.mp3.mp3",
+    "clip": {
+      "start": 31.76,
+      "end": 33.56
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 130.74979,
+      "end": 132.54979,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.fuck": {
+    "speaker": "Moss",
+    "text": "…fuck.",
+    "scene": "risk-management",
+    "seconds": 1.11,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 131.23,
+      "end": 132.34
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 132.68979,
+      "end": 133.79979,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    }
+  },
+  "risk2.hold": {
+    "speaker": "Reception phone",
+    "text": "We fuck things up…",
+    "scene": "risk-management",
+    "seconds": 1.31,
+    "source": "08_Moss_Block_1.mp3.mp3",
+    "clip": {
+      "start": 41.28,
+      "end": 42.59
+    },
+    "status": "machine-aligned",
+    "media": {
+      "start": 133.93979,
+      "end": 135.24979,
+      "file": "story/audio/risk-management-9d7d8666f6e3.mp3"
+    },
+    "note": "Moss’s spoken slogan, excerpted and played through the telephone filter over the existing hold melody."
+  }
+}

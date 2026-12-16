@@ -353,17 +353,36 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
     for (const o of [parts.seat, parts.back, parts.post, foam, ...parts.legs]) {
       flying.push({ o, v: V((Math.random() - 0.5) * 1.6, 0.6 + Math.random() * 1.2, (Math.random() - 0.5) * 1.6), w: V((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8), rest: o === parts.back ? 0.04 : 0.02 });
     }
-    keaten.pose = 'floor';
   }
-  for (const moving of [doorG, plaque, chair]) moving.userData.noMerge = true;
+  function scatter(dt) {
+    for (const f of flying) {
+      if (f.done) continue;
+      f.v.y -= 9.8 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt;
+      if (f.o.position.y < f.rest) { f.o.position.y = f.rest; f.v.multiplyScalar(0.3); f.v.y = Math.abs(f.v.y) * 0.3; f.w.multiplyScalar(0.4); if (f.v.length() < 0.2) { f.done = true; f.o.rotation.x = Math.round(f.o.rotation.x / (Math.PI / 2)) * Math.PI / 2; f.o.rotation.z = Math.round(f.o.rotation.z / (Math.PI / 2)) * Math.PI / 2; } }
+    }
+  }
+  function setSealed(sealed) {
+    st.sealed = sealed;
+    seal.visible = sealed;
+    doorG.visible = !sealed;
+    doorWall.off = !sealed;
+  }
+  function resetFurniture() {
+    setSealed(false);
+    plaque.rotation.y = 0;
+    chairHome.forEach((h, o) => { o.position.copy(h.p); o.rotation.copy(h.r); });
+    flying.length = 0;
+  }
+  for (const moving of [doorG, seal, plaque, chair, doro, appraisal, conv, tag]) moving.userData.noMerge = true;
   const api = {
     group: g, keaten, fixtures, phonePos, doro, plaque, chair, state: st,
+    converter: conv, appraisal, converterTag: tag,
+    setSealed, resetFurniture, collapse, scatter,
     onCollapse: null, onSeal: null, onPlaque: null,
     get sealed() { return st.sealed; },
     reset() {
       st.phase = 'idle'; st.t = 0; st.sealed = false; st.keatenGone = false; st.walkPath = null;
-      plaque.rotation.y = 0; seal.visible = false; doorG.visible = true; doorWall.off = true;
-      chairHome.forEach((h, o) => { o.position.copy(h.p); o.rotation.copy(h.r); }); flying.length = 0;
+      resetFurniture();
       keaten.group.visible = true; keaten.group.position.set(Hd.x, FLOOR, Hd.z - 0.95); keaten.group.rotation.y = 0; keaten.pose = 'sit';
     },
     update(dt, t, pl /* player local */, camLocal, legacyArmed) {
@@ -376,9 +395,9 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
       st.t += dt;
       if (st.phase === 'flip') {
         plaque.rotation.y = Math.PI * THREE.MathUtils.smootherstep(st.t / 1.1, 0, 1);
-        if (st.t > 3.2) { st.phase = 'collapsed'; st.t = 0; collapse(); api.onCollapse?.(); }
+        if (st.t > 3.2) { st.phase = 'collapsed'; st.t = 0; collapse(); keaten.pose = 'floor'; api.onCollapse?.(); }
       } else if (st.phase === 'collapsed') {
-        if (!st.sealed && st.t > 0.6) { st.sealed = true; seal.visible = true; doorG.visible = false; doorWall.off = false; api.onSeal?.(); }
+        if (!st.sealed && st.t > 0.6) { setSealed(true); api.onSeal?.(); }
         if (st.t > 4.5) { keaten.pose = 'stand'; }
         if (st.t > 6.5) { st.phase = 'leaving'; st.t = 0; st.walkPath = [V(Hd.x + 1.6, FLOOR, Hd.z - 1.6), V(9.5, FLOOR, -32.5), V(9.5, FLOOR, -48.4), V(12.5, FLOOR, -48.6), V(12.5, FLOOR, -69.5), V(7.5, FLOOR, -69.5)]; }
       } else if (st.phase === 'leaving' && st.walkPath) {
@@ -388,11 +407,7 @@ export function buildReception({ root, collision, quality, voiceTrees }) {
         if (L < 0.15) { st.walkPath.shift(); if (!st.walkPath.length) { st.phase = 'gone'; keaten.group.visible = false; st.keatenGone = true; } }
         else { d.multiplyScalar(Math.min(L, 1.3 * dt) / L); p.add(d); const yaw = Math.atan2(d.x, d.z); keaten.group.rotation.y += Math.atan2(Math.sin(yaw - keaten.group.rotation.y), Math.cos(yaw - keaten.group.rotation.y)) * Math.min(1, dt * 6); }
       }
-      for (const f of flying) {
-        if (f.done) continue;
-        f.v.y -= 9.8 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt;
-        if (f.o.position.y < f.rest) { f.o.position.y = f.rest; f.v.multiplyScalar(0.3); f.v.y = Math.abs(f.v.y) * 0.3; f.w.multiplyScalar(0.4); if (f.v.length() < 0.2) { f.done = true; f.o.rotation.x = Math.round(f.o.rotation.x / (Math.PI / 2)) * Math.PI / 2; f.o.rotation.z = Math.round(f.o.rotation.z / (Math.PI / 2)) * Math.PI / 2; } }
-      }
+      scatter(dt);
     },
   };
   return api;

@@ -137,20 +137,20 @@ export class Voice {
   }
 
   /** Call every frame. `time` = simulation seconds, `zone` = current realm, camera for placement. */
-  update(time, zone, camera) {
+  update(time, zone, camera, { ambient = true } = {}) {
     this._lastTime = time;
     if (zone !== this.zone) { this.zone = zone; this.next[zone] = null; }
     const sch = this.schedule[zone];
     if (!sch) return;
     if (this.next[zone] === null) this.next[zone] = time + this._rand(this.schedule[zone + 'First'] || sch);
-    if (time >= this.next[zone] && this.engine.ctx && time > this.speaking) {
+    if (ambient && time >= this.next[zone] && this.engine.ctx && time > this.speaking) {
       this.speak(this._pick(zone), camera);
       this.next[zone] = time + this._rand(sch);
     }
   }
 
   /** Speak a line now, from somewhere around the camera (or at `at`). */
-  async speak(line, camera, at = null) {
+  async speak(line, camera, at = null, { caption = true } = {}) {
     const E = this.engine; if (!E.ctx || !line) return;
     const ctx = E.ctx, t0 = ctx.currentTime + 0.4;
     // somewhere among the trees: random bearing, 9..20 m out, a little above head height
@@ -199,7 +199,7 @@ export class Voice {
     setTimeout(() => { try { [voiceIn, lp, trem, dl, fb, dlp, echo, pan].forEach((n) => n.disconnect()); } catch { /* already gone */ } }, (T + 4) * 1000);
     E.music?.duck(T + 0.4); // the soundtrack sits under the voice
     this.speaking = (this._lastTime ?? 0) + T;
-    this._showText(line.text || line.say, dur);
+    if (caption) this._showText(line.text || line.say, dur);
     this.onSpeak?.(line, p0);
     return dur;
   }

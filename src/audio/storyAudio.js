@@ -80,7 +80,7 @@ export class StoryAudio {
     }
   }
 
-  dialogue(cue, position) {
+  dialogue(cue, position, { phone = false } = {}) {
     const media = cue.media;
     const buffer = media && this.dialogueBuffers?.get(media.file);
     const ctx = this.E.ctx;
@@ -88,7 +88,7 @@ export class StoryAudio {
     const duration = Math.min(media.end, buffer.duration) - media.start;
     if (duration <= 0) return null;
     const pos = position();
-    const pan = this.E.panner(pos.x, pos.y, pos.z, 2.6);
+    const pan = phone ? null : this.E.panner(pos.x, pos.y, pos.z, 2.6);
     const gain = ctx.createGain();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
@@ -101,12 +101,13 @@ export class StoryAudio {
     gain.gain.linearRampToValueAtTime(1, now + fade);
     gain.gain.setValueAtTime(1, now + duration - fade);
     gain.gain.linearRampToValueAtTime(0, now + duration);
-    source.connect(gain).connect(analyser).connect(pan).connect(this.out);
+    source.connect(gain).connect(analyser).connect(pan ?? this.holdIn);
+    pan?.connect(this.out);
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
       analyser.disconnect();
-      pan.disconnect();
+      pan?.disconnect();
     };
     source.start(now, media.start, duration);
     this.E.music?.duck(duration + .3);
@@ -114,10 +115,12 @@ export class StoryAudio {
       duration,
       clock: () => ctx.currentTime - now,
       update() {
-        const p = position();
-        pan.positionX.value = p.x;
-        pan.positionY.value = p.y;
-        pan.positionZ.value = p.z;
+        if (pan) {
+          const p = position();
+          pan.positionX.value = p.x;
+          pan.positionY.value = p.y;
+          pan.positionZ.value = p.z;
+        }
         analyser.getFloatTimeDomainData(samples);
         let energy = 0;
         for (const value of samples) energy += value * value;

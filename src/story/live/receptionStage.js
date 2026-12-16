@@ -6,7 +6,10 @@ import { signPlane, signTexture } from '../paint.js';
 import { directHand } from '../../characters/rig.js';
 import { SceneDirector } from './director.js';
 import { receptionBeats } from './receptionScene.js';
+import { riskBeats } from './riskScene.js';
+import { buildRiskBlocking } from './riskStage.js';
 import manifest from './dialogueManifest.json';
+import riskCues from './riskDialogue.json';
 
 const C = SL.counter;
 const top = FLOOR + 1.065;
@@ -30,7 +33,7 @@ function paper(text, width, height, color, ink) {
   return mesh;
 }
 
-export function buildReceptionStage(parent, moss, sound) {
+export function buildReceptionStage(parent, moss, sound, reception, effects) {
   const stage = new THREE.Group();
   stage.name = 'live-reception';
   // Props and rig attachments must stay independent of the static architecture batches.
@@ -79,7 +82,8 @@ export function buildReceptionStage(parent, moss, sound) {
   const actors = { Moss: moss, Keaten: keaten };
   const hands = new Map();
   const cues = Object.values(manifest.cues);
-  let attention, elapsedIdle = 0, lastCue = null;
+  const riskAudio = Object.values(riskCues);
+  let attention, elapsedIdle = 0, lastCue = null, riskMode = false;
 
   function setProp(prop, mark, angle = -Math.PI / 2) {
     stage.add(prop);
@@ -235,45 +239,85 @@ export function buildReceptionStage(parent, moss, sound) {
   caption.append(words, placeholder);
   document.body.append(caption);
 
+  function dialogue({ id }) {
+    const cue = manifest.cues[id] ?? riskCues[id];
+    const actor = actors[cue.speaker];
+    const position = () => actor ? actor.head.getWorldPosition(V()) : reception.phonePos.clone().add(S);
+    const audio = sound.dialogue(cue, position, { phone: !actor });
+    const duration = audio?.duration ?? cue.seconds;
+    lastCue = position;
+    const subtitles = cue.subtitles;
+    let piece = 0;
+    words.textContent = subtitles?.[0].text ?? cue.text;
+    placeholder.hidden = !!audio;
+    if (actor) {
+      actor.talk(duration);
+      actor.talkLevel = audio ? 0 : undefined;
+    }
+    return {
+      duration,
+      clock: audio?.clock,
+      update(_, elapsed) {
+        if (audio && actor) actor.talkLevel = audio.update();
+        while (subtitles?.[piece + 1]?.at <= elapsed) {
+          words.textContent = subtitles[++piece].text;
+        }
+      },
+      finish() {
+        audio?.stop();
+        caption.hidden = true;
+        if (actor) { actor.talkT = 0; actor.talkLevel = undefined; }
+        lastCue = null;
+      },
+    };
+  }
   const director = new SceneDirector({
     id: 'motors-reception-v1',
     beats: receptionBeats,
     eligible: ({ inLobby }) => inLobby,
     restore,
-    actions: {
-      blocking: ({ name }) => block[name](),
-      dialogue({ id }) {
-        const cue = manifest.cues[id];
-        const actor = actors[cue.speaker];
-        const audio = sound.dialogue(cue, () => actor.head.getWorldPosition(V()));
-        const duration = audio?.duration ?? cue.seconds;
-        lastCue = cue;
-        const subtitles = cue.subtitles;
-        let piece = 0;
-        words.textContent = subtitles?.[0].text ?? cue.text;
-        placeholder.hidden = !!audio;
-        actor.talk(duration);
-        actor.talkLevel = audio ? 0 : undefined;
-        return {
-          duration,
-          clock: audio?.clock,
-          update(_, elapsed) {
-            if (audio) actor.talkLevel = audio.update();
-            while (subtitles?.[piece + 1]?.at <= elapsed) {
-              words.textContent = subtitles[++piece].text;
-            }
-          },
-          finish() { audio?.stop(); caption.hidden = true; actor.talkT = 0; actor.talkLevel = undefined; lastCue = null; },
-        };
-      },
+    actions: { blocking: ({ name }) => block[name](), dialogue },
+  });
+  const risk = buildRiskBlocking({ parent: stage, actors, reception, effects, mossMark, keatenMark, face });
+  const riskDirector = new SceneDirector({
+    id: 'motors-risk-management-v1',
+    beats: riskBeats,
+    eligible: ({ inLobby }) => inLobby && director.hasCompleted,
+    restore(checkpoint) {
+      if (!riskMode) return;
+      restore('complete');
+      risk.reset(checkpoint);
     },
+    actions: { blocking: ({ name }) => risk.blocking[name](), dialogue },
   });
 
   function update(dt, { player, camera, inLobby, reading, entered }) {
+    if (entered && inLobby && director.hasCompleted &&
+        (riskMode || player.distanceToSquared(welcomeMark) < 55 || player.distanceToSquared(SL.hrDesk) < 36)) {
+      sound.prepareDialogue(riskAudio);
+    }
+    if (riskMode) {
+      riskDirector.update(dt, { player, inLobby: inLobby && !reading });
+      const atThreshold = Math.abs(player.x - 9.5) < 4 && player.z > -42 && player.z <= SL.rz0;
+      if (!inLobby && !atThreshold && !riskDirector.running) {
+        caption.hidden = true;
+        return;
+      }
+      risk.update(dt, { player, camera });
+      const air = risk.airCaption;
+      caption.hidden = reading || (!lastCue && !air) || (lastCue
+        ? camera.position.distanceTo(lastCue()) > 14
+        : (!inLobby && camera.position.distanceTo(air.at.clone().add(S)) > 14));
+      if (air && !lastCue) {
+        words.textContent = air.text;
+        placeholder.hidden = true;
+      }
+      return;
+    }
     if (reading) director.suspend();
     hands.clear();
     director.update(dt, { player, inLobby });
-    caption.hidden = !lastCue || !inLobby || reading || camera.position.distanceTo(actors[lastCue.speaker].head.getWorldPosition(V())) > 13;
+    caption.hidden = !lastCue || !inLobby || reading || camera.position.distanceTo(lastCue()) > 13;
     if (!inLobby && !director.running) return;
     elapsedIdle += dt;
     const lookAside = moss.flinchT >= 0 || (moss.pose === 'stand' && !director.running && player.distanceToSquared(moss.group.position) < 2.25);
@@ -296,10 +340,38 @@ export function buildReceptionStage(parent, moss, sound) {
     camera.getWorldDirection(look);
     to.copy(dossierMark).add(S).sub(camera.position);
     if (to.lengthSq() < 7 && to.normalize().dot(look) > .7) return 'read dossier';
-    if (director.running) return '';
+    if (director.running || riskDirector.running) return '';
+    if (director.hasCompleted) {
+      if (player.distanceToSquared(dossierMark) < 2) return 'replay reception';
+      const anchor = riskDirector.checkpoint === 'tomorrow' || riskDirector.checkpoint === 'humane-realizations'
+        ? SL.hrDesk : welcomeMark;
+      if (anchor.distanceToSquared(player) < 10) {
+        return riskDirector.complete ? 'replay Risk Management'
+          : riskDirector.checkpoint === 'converter' ? 'watch Risk Management' : 'resume Risk Management';
+      }
+    }
     if (player.distanceToSquared(welcomeMark) > 12 && player.distanceToSquared(moss.group.position) > 6) return '';
     return director.complete ? 'replay reception' : director.checkpoint === 'merchandise' ? 'watch reception' : 'resume reception';
   }
 
-  return { director, keaten, hint, update };
+  function start(label, inLobby) {
+    if (label.endsWith('Risk Management')) {
+      riskMode = true;
+      return riskDirector.start({ inLobby }, { replay: label.startsWith('replay') });
+    }
+    riskMode = false;
+    risk.deactivate();
+    return director.start({ inLobby }, { replay: label === 'replay reception' });
+  }
+  function leave() {
+    director.suspend();
+    riskDirector.suspend();
+    if (riskMode) {
+      risk.deactivate();
+      riskMode = false;
+      restore(director.checkpoint);
+    }
+    caption.hidden = true;
+  }
+  return { director, riskDirector, keaten, hint, update, start, leave, get phone() { return riskMode && risk.phone; } };
 }

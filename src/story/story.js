@@ -32,9 +32,16 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
   const speech = new SpeechLayer(root);
   const dale = new Dale({ root, collision, speech });
   const sAudio = new StoryAudio(audio);
-  const live = buildReceptionStage(reception.group, exterior.moss, sAudio);
-  let legacyArmed = false;
   const W = (v) => v.clone().add(S);
+  const live = buildReceptionStage(reception.group, exterior.moss, sAudio, reception, {
+    trees: () => exterior.treePoint(),
+    wind(word, p) {
+      const line = voice.lines.find(entry => entry.say === word);
+      if (line && cameraRef) voice.speak(line, cameraRef, W(p), { caption: false });
+    },
+    grind() { exterior.grind(2.1); sAudio.grind(W(exterior.grinderAt), 2.1); },
+    crash: p => sAudio.chairCrash(W(p)),
+  });
   const yk = new Yesterkeat({ ticker: back.ticker, audio: sAudio, speakersWorld: back.speakerPos.map(W) });
 
   // the light pool: a fixed number of point lights that hop to the fixtures nearest the camera
@@ -87,7 +94,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       scene.environment = saved.env; scene.environmentIntensity = saved.envI; renderer.toneMappingExposure = saved.exp; scene.background = saved.bg; post.uniforms.uVignette.value = saved.vig;
       if (post.bloom) { post.bloom.strength = saved.bs; post.bloom.threshold = saved.bt; post.bloom.radius = saved.br; }
       if (L.moon.castShadow) { Object.assign(L.moon.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 20, far: 320 }); L.moon.shadow.camera.updateProjectionMatrix(); }
-      live.director.suspend();
+      live.leave();
       sAudio.update(0, { on: false });
     }
   }
@@ -124,8 +131,6 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
     const lobby = inLobby(pl);
     const stageAction = live.hint(pl, cameraRef, lobby);
     if (stageAction) return stageAction;
-    if (lobby && live.director.hasCompleted && !live.director.running && !legacyArmed &&
-        near(pl, SL.hrDesk, 2.55) && pl.z > SL.hrDesk.z) return 'approach HR';
     if (near(pl, SL.lectern, 2.2) && !reception.sealed) return 'valet';
     if (near(pl, back.exitDoor, 1.8)) return 'exit';
     if (near(pl, back.freedomDoor, 1.9)) return 'try door';
@@ -135,13 +140,9 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
   function interact(pl, simTime) {
     const h = hintFor(pl);
     if (h === 'read dossier') return 'dossier';
-    if (['watch reception', 'resume reception', 'replay reception'].includes(h)) {
-      live.director.start({ inLobby: inLobby(pl) }, { replay: h === 'replay reception' });
+    if (h.endsWith('reception') || h.endsWith('Risk Management')) {
+      live.start(h, inLobby(pl));
       return 'reception';
-    }
-    if (h === 'approach HR') {
-      legacyArmed = true;
-      return 'hr';
     }
     if (h === 'valet' || h === 'exit') return 'out';
     if (h === 'try door') {
@@ -163,7 +164,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
     setActive,
     get fogDensity() { return state.fog ?? -0.0016; },
     reset() {
-      legacyArmed = false;
+      live.leave();
       live.keaten.group.visible = true;
       reception.reset(); back.reset(); dale.reset(); yk.reset(); speech.clear();
       state.deskAnnounced = false; state.zone = 'outdoor'; state.w = { outdoor: 1, inside: 0, backrooms: 0 }; state.entered = 0;
@@ -179,9 +180,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       sky.position.copy(camera.position);
       lighting(dt);
       exterior.update(dt, t, camLocal);
-      live.keaten.group.visible = !legacyArmed || live.director.running;
-      reception.update(dt, t, pl, camLocal, legacyArmed);
-      if (live.director.running) reception.keaten.group.visible = false;
+      reception.keaten.group.visible = false;
       live.update(dt, { player: pl, camera, inLobby: inLobby(pl), reading, entered: entered && !busy });
       const shift = back.update(dt, t, pl, camLocal, [dale.p]);
       if (shift && !busy) { player.position.x += shift; player.applyCamera(0); dale.shift(shift, pl); }
@@ -194,11 +193,13 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       yk.update(dt, t, { active: entered && inBack && state.entered > 5, nearestSpeakers: () => back.speakerPos.map((p) => ({ p, d: p.distanceToSquared(camLocal) })).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => W(o.p)) });
       lightPool(dt, camLocal);
       // the angle grinder in the cottonwoods: now and then, when you are outside
-      state.grindNext = (state.grindNext ?? 8) - dt;
-      if (state.grindNext <= 0) { const dur = 1.5 + Math.random() * 3; exterior.grind(dur); sAudio.grind(W(exterior.grinderAt), dur); state.grindNext = 14 + Math.random() * 22; }
+      if (!live.riskDirector.running) {
+        state.grindNext = (state.grindNext ?? 8) - dt;
+        if (state.grindNext <= 0) { const dur = 1.5 + Math.random() * 3; exterior.grind(dur); sAudio.grind(W(exterior.grinderAt), dur); state.grindNext = 14 + Math.random() * 22; }
+      }
       // flickering tube nearby -> stutter in the hum
       let flick = 0; for (const f of back.flicker) { const d = f.p.distanceTo(camLocal); if (d < 5 && !f.on) flick = Math.max(flick, 1 - d / 5); }
-      sAudio.update(dt, { on: true, ...state.w, phone: legacyArmed ? W(reception.phonePos) : null, flicker: flick, camera });
+      sAudio.update(dt, { on: true, ...state.w, phone: live.phone ? W(reception.phonePos) : null, flicker: flick, camera });
     },
   };
   return api;
