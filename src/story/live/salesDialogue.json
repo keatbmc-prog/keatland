@@ -2,215 +2,527 @@
   "sales.seat": {
     "speaker": "Keaten",
     "text": "Have a seat.",
-    "status": "recording-unavailable",
-    "seconds": 1.21,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.06,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 0,
+      "end": 1.06
+    },
+    "media": {
+      "start": 0.0,
+      "end": 1.06,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.seat-moss": {
     "speaker": "Keaten",
     "text": "Have a seat, Moss.",
-    "status": "recording-unavailable",
-    "seconds": 1.48,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.42,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 1.06,
+      "end": 2.48
+    },
+    "media": {
+      "start": 1.2,
+      "end": 2.62,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.call-dale": {
     "speaker": "Keaten",
     "text": "Dale! Come here. I gotta show you something.",
-    "status": "recording-unavailable",
-    "seconds": 2.56,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.28,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 2.48,
+      "end": 4.76
+    },
+    "media": {
+      "start": 2.76,
+      "end": 5.04,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.yes-somedat": {
     "speaker": "Keaten",
     "text": "Yeah, buddy. It’s somedat.",
-    "status": "recording-unavailable",
-    "seconds": 1.48,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.38,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 4.76,
+      "end": 7.14
+    },
+    "media": {
+      "start": 5.18,
+      "end": 7.56,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.vacation": {
     "speaker": "Keaten",
     "text": "I’m going to help you win a vacation.",
-    "status": "recording-unavailable",
-    "seconds": 2.56,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.13,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 7.14,
+      "end": 9.27
+    },
+    "media": {
+      "start": 7.7,
+      "end": 9.83,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.doorstep": {
     "speaker": "Keaten",
     "text": "Everything I do brings me back to the same fucking doorstep.",
-    "status": "recording-unavailable",
-    "seconds": 3.37,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 4.15,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 9.27,
+      "end": 13.42
+    },
+    "media": {
+      "start": 9.97,
+      "end": 14.12,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.magic": {
     "speaker": "Keaten",
-    "text": "Dale, look here. Imma show you the magic. This pen. So you see it.",
-    "status": "recording-unavailable",
-    "seconds": 4.18,
-    "scene": "sales-rep-101"
+    "text": "Dale, look here. I’m going to show you the magic. This pen. So you see it.",
+    "status": "machine-aligned",
+    "seconds": 4.2,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 13.42,
+      "end": 17.62
+    },
+    "media": {
+      "start": 14.26,
+      "end": 18.46,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    },
+    "canonicalText": "Dale, look here. Imma show you the magic. This pen. So you see it.",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Dale, look here. I’m going to show you the magic."
+      },
+      {
+        "at": 2.53,
+        "text": "This pen. So you see it."
+      }
+    ]
   },
   "sales.relic": {
     "speaker": "Keaten",
-    "text": "It belonged to Moss v3.5. RIP, good bot.",
-    "status": "recording-unavailable",
-    "seconds": 2.56,
-    "scene": "sales-rep-101"
+    "text": "It belonged to Moss version 3.5. Rest in peace. It was a good bot.",
+    "status": "machine-aligned",
+    "seconds": 4.63,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 17.62,
+      "end": 22.25
+    },
+    "media": {
+      "start": 18.6,
+      "end": 23.23,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    },
+    "canonicalText": "It belonged to Moss v3.5. RIP, good bot.",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "It belonged to Moss version 3.5."
+      },
+      {
+        "at": 2.52,
+        "text": "Rest in peace. It was a good bot."
+      }
+    ]
   },
   "sales.star": {
     "speaker": "Keaten",
     "text": "It’s made from the heart of a dying star.",
-    "status": "recording-unavailable",
-    "seconds": 2.83,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.51,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 22.25,
+      "end": 24.76
+    },
+    "media": {
+      "start": 23.37,
+      "end": 25.88,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.memory": {
     "speaker": "Keaten",
     "text": "It writes in the blood of memory yet to happen.",
-    "status": "recording-unavailable",
-    "seconds": 3.1,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.74,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 24.76,
+      "end": 27.5
+    },
+    "media": {
+      "start": 26.02,
+      "end": 28.76,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.tsa": {
     "speaker": "Keaten",
     "text": "It can go through the TSA without detection.",
-    "status": "recording-unavailable",
-    "seconds": 2.56,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.3,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 27.5,
+      "end": 29.8
+    },
+    "media": {
+      "start": 28.9,
+      "end": 31.2,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.sell": {
     "speaker": "Keaten",
     "text": "Sell him the pen.",
-    "status": "recording-unavailable",
-    "seconds": 1.48,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.17,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 29.8,
+      "end": 30.97
+    },
+    "media": {
+      "start": 31.34,
+      "end": 32.51,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.features": {
     "speaker": "Keaten",
     "text": "That’s because you’re selling features, dumbass.",
-    "status": "recording-unavailable",
-    "seconds": 2.02,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.42,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 30.97,
+      "end": 33.39
+    },
+    "media": {
+      "start": 32.65,
+      "end": 35.07,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.future": {
     "speaker": "Keaten",
     "text": "Now ask him what he’d do if he knew what was gonna happen before it happened.",
-    "status": "recording-unavailable",
-    "seconds": 4.72,
+    "status": "machine-aligned",
+    "seconds": 3.35,
     "subtitles": [
       {
-        "at": 0.0,
-        "text": "Now ask him what he’d do if he knew what was gonna happen before it"
+        "at": 0,
+        "text": "Now ask him what he’d do"
       },
       {
-        "at": 4.16,
-        "text": "happened."
+        "at": 1.11,
+        "text": "if he knew what was gonna happen before it happened."
       }
     ],
-    "scene": "sales-rep-101"
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 33.39,
+      "end": 36.74
+    },
+    "media": {
+      "start": 35.21,
+      "end": 38.56,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.benefits": {
     "speaker": "Keaten",
     "text": "Now you’re selling benefits.",
-    "status": "recording-unavailable",
-    "seconds": 1.48,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.81,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 36.74,
+      "end": 38.55
+    },
+    "media": {
+      "start": 38.7,
+      "end": 40.51,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.steal": {
     "speaker": "Keaten",
     "text": "Shhhh. We still have eight minutes to steal one dollar.",
-    "status": "recording-unavailable",
-    "seconds": 3.1,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 3.52,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 38.55,
+      "end": 42.07
+    },
+    "media": {
+      "start": 40.65,
+      "end": 44.17,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.teach": {
     "speaker": "Keaten",
     "text": "Here. I’ll teach you something even better.",
-    "status": "recording-unavailable",
-    "seconds": 2.29,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.95,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 42.07,
+      "end": 44.02
+    },
+    "media": {
+      "start": 44.31,
+      "end": 46.26,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.try": {
     "speaker": "Keaten",
     "text": "Try to write with it.",
-    "status": "recording-unavailable",
-    "seconds": 1.75,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.08,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 44.02,
+      "end": 45.1
+    },
+    "media": {
+      "start": 46.4,
+      "end": 47.48,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.want-now": {
     "speaker": "Keaten",
     "text": "Do you want it now?",
-    "status": "recording-unavailable",
-    "seconds": 1.75,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 0.98,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 45.1,
+      "end": 46.08
+    },
+    "media": {
+      "start": 47.62,
+      "end": 48.6,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.useless": {
     "speaker": "Keaten",
     "text": "It doesn’t work when you need it. It’s useless to you, right?",
-    "status": "recording-unavailable",
-    "seconds": 3.64,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.54,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 46.08,
+      "end": 48.62
+    },
+    "media": {
+      "start": 48.74,
+      "end": 51.28,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.worth": {
     "speaker": "Keaten",
     "text": "This is worth more than money.",
-    "status": "recording-unavailable",
-    "seconds": 2.02,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.83,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 48.62,
+      "end": 50.45
+    },
+    "media": {
+      "start": 51.42,
+      "end": 53.25,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.actually": {
     "speaker": "Keaten",
     "text": "Actually, it’s not worth more than money.",
-    "status": "recording-unavailable",
-    "seconds": 2.29,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.49,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 50.45,
+      "end": 52.94
+    },
+    "media": {
+      "start": 53.39,
+      "end": 55.88,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.billions": {
     "speaker": "Keaten",
     "text": "It’s worth billions on the current market.",
-    "status": "recording-unavailable",
-    "seconds": 2.29,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.07,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 52.94,
+      "end": 55.01
+    },
+    "media": {
+      "start": 56.02,
+      "end": 58.09,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.offer": {
     "speaker": "Keaten",
     "text": "I’ll sell it to you right now for fourteen million dollars.",
-    "status": "recording-unavailable",
-    "seconds": 3.37,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.73,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 55.01,
+      "end": 57.74
+    },
+    "media": {
+      "start": 58.23,
+      "end": 60.96,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.refuse": {
     "speaker": "Keaten",
     "text": "So you don’t want it?",
-    "status": "recording-unavailable",
-    "seconds": 1.75,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 0.95,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 57.74,
+      "end": 58.69
+    },
+    "media": {
+      "start": 61.1,
+      "end": 62.05,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.priceless": {
     "speaker": "Keaten",
     "text": "It’s nearly priceless. You can’t afford it, then?",
-    "status": "recording-unavailable",
-    "seconds": 2.56,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.61,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 58.69,
+      "end": 61.3
+    },
+    "media": {
+      "start": 62.19,
+      "end": 64.8,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.buyer": {
     "speaker": "Keaten",
     "text": "Fine. I’ll just have to find another buyer. No big deal.",
-    "status": "recording-unavailable",
-    "seconds": 3.37,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 2.76938,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 61.3,
+      "end": 64.14
+    },
+    "media": {
+      "start": 64.94,
+      "end": 67.70937,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.cant-afford": {
     "speaker": "Keaten",
     "text": "Nah. You can’t afford it.",
-    "status": "recording-unavailable",
-    "seconds": 1.75,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 1.42,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 64.14,
+      "end": 65.56
+    },
+    "media": {
+      "start": 67.84937,
+      "end": 69.26937,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.crash": {
     "speaker": "Keaten",
     "text": "FUCK!",
-    "status": "recording-unavailable",
-    "seconds": 0.85,
-    "scene": "sales-rep-101"
+    "status": "machine-aligned",
+    "seconds": 0.86942,
+    "scene": "sales-rep-101",
+    "source": "1-ElevenLabs_2026-12-17T20_47_23_Keat2_eleven_v4.mp3",
+    "clip": {
+      "start": 65.56,
+      "end": 66.43
+    },
+    "media": {
+      "start": 69.40937,
+      "end": 70.27879,
+      "file": "story/audio/sales-rep-101-keaten-9b40e4040e11.mp3"
+    }
   },
   "sales.keaten": {
     "speaker": "Moss",
