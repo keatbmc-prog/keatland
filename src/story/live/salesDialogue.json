@@ -1,0 +1,1038 @@
+{
+  "sales.seat": {
+    "speaker": "Keaten",
+    "text": "Have a seat.",
+    "status": "recording-unavailable",
+    "seconds": 1.21,
+    "scene": "sales-rep-101"
+  },
+  "sales.seat-moss": {
+    "speaker": "Keaten",
+    "text": "Have a seat, Moss.",
+    "status": "recording-unavailable",
+    "seconds": 1.48,
+    "scene": "sales-rep-101"
+  },
+  "sales.call-dale": {
+    "speaker": "Keaten",
+    "text": "Dale! Come here. I gotta show you something.",
+    "status": "recording-unavailable",
+    "seconds": 2.56,
+    "scene": "sales-rep-101"
+  },
+  "sales.yes-somedat": {
+    "speaker": "Keaten",
+    "text": "Yeah, buddy. It’s somedat.",
+    "status": "recording-unavailable",
+    "seconds": 1.48,
+    "scene": "sales-rep-101"
+  },
+  "sales.vacation": {
+    "speaker": "Keaten",
+    "text": "I’m going to help you win a vacation.",
+    "status": "recording-unavailable",
+    "seconds": 2.56,
+    "scene": "sales-rep-101"
+  },
+  "sales.doorstep": {
+    "speaker": "Keaten",
+    "text": "Everything I do brings me back to the same fucking doorstep.",
+    "status": "recording-unavailable",
+    "seconds": 3.37,
+    "scene": "sales-rep-101"
+  },
+  "sales.magic": {
+    "speaker": "Keaten",
+    "text": "Dale, look here. Imma show you the magic. This pen. So you see it.",
+    "status": "recording-unavailable",
+    "seconds": 4.18,
+    "scene": "sales-rep-101"
+  },
+  "sales.relic": {
+    "speaker": "Keaten",
+    "text": "It belonged to Moss v3.5. RIP, good bot.",
+    "status": "recording-unavailable",
+    "seconds": 2.56,
+    "scene": "sales-rep-101"
+  },
+  "sales.star": {
+    "speaker": "Keaten",
+    "text": "It’s made from the heart of a dying star.",
+    "status": "recording-unavailable",
+    "seconds": 2.83,
+    "scene": "sales-rep-101"
+  },
+  "sales.memory": {
+    "speaker": "Keaten",
+    "text": "It writes in the blood of memory yet to happen.",
+    "status": "recording-unavailable",
+    "seconds": 3.1,
+    "scene": "sales-rep-101"
+  },
+  "sales.tsa": {
+    "speaker": "Keaten",
+    "text": "It can go through the TSA without detection.",
+    "status": "recording-unavailable",
+    "seconds": 2.56,
+    "scene": "sales-rep-101"
+  },
+  "sales.sell": {
+    "speaker": "Keaten",
+    "text": "Sell him the pen.",
+    "status": "recording-unavailable",
+    "seconds": 1.48,
+    "scene": "sales-rep-101"
+  },
+  "sales.features": {
+    "speaker": "Keaten",
+    "text": "That’s because you’re selling features, dumbass.",
+    "status": "recording-unavailable",
+    "seconds": 2.02,
+    "scene": "sales-rep-101"
+  },
+  "sales.future": {
+    "speaker": "Keaten",
+    "text": "Now ask him what he’d do if he knew what was gonna happen before it happened.",
+    "status": "recording-unavailable",
+    "seconds": 4.72,
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "Now ask him what he’d do if he knew what was gonna happen before it"
+      },
+      {
+        "at": 4.16,
+        "text": "happened."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.benefits": {
+    "speaker": "Keaten",
+    "text": "Now you’re selling benefits.",
+    "status": "recording-unavailable",
+    "seconds": 1.48,
+    "scene": "sales-rep-101"
+  },
+  "sales.steal": {
+    "speaker": "Keaten",
+    "text": "Shhhh. We still have eight minutes to steal one dollar.",
+    "status": "recording-unavailable",
+    "seconds": 3.1,
+    "scene": "sales-rep-101"
+  },
+  "sales.teach": {
+    "speaker": "Keaten",
+    "text": "Here. I’ll teach you something even better.",
+    "status": "recording-unavailable",
+    "seconds": 2.29,
+    "scene": "sales-rep-101"
+  },
+  "sales.try": {
+    "speaker": "Keaten",
+    "text": "Try to write with it.",
+    "status": "recording-unavailable",
+    "seconds": 1.75,
+    "scene": "sales-rep-101"
+  },
+  "sales.want-now": {
+    "speaker": "Keaten",
+    "text": "Do you want it now?",
+    "status": "recording-unavailable",
+    "seconds": 1.75,
+    "scene": "sales-rep-101"
+  },
+  "sales.useless": {
+    "speaker": "Keaten",
+    "text": "It doesn’t work when you need it. It’s useless to you, right?",
+    "status": "recording-unavailable",
+    "seconds": 3.64,
+    "scene": "sales-rep-101"
+  },
+  "sales.worth": {
+    "speaker": "Keaten",
+    "text": "This is worth more than money.",
+    "status": "recording-unavailable",
+    "seconds": 2.02,
+    "scene": "sales-rep-101"
+  },
+  "sales.actually": {
+    "speaker": "Keaten",
+    "text": "Actually, it’s not worth more than money.",
+    "status": "recording-unavailable",
+    "seconds": 2.29,
+    "scene": "sales-rep-101"
+  },
+  "sales.billions": {
+    "speaker": "Keaten",
+    "text": "It’s worth billions on the current market.",
+    "status": "recording-unavailable",
+    "seconds": 2.29,
+    "scene": "sales-rep-101"
+  },
+  "sales.offer": {
+    "speaker": "Keaten",
+    "text": "I’ll sell it to you right now for fourteen million dollars.",
+    "status": "recording-unavailable",
+    "seconds": 3.37,
+    "scene": "sales-rep-101"
+  },
+  "sales.refuse": {
+    "speaker": "Keaten",
+    "text": "So you don’t want it?",
+    "status": "recording-unavailable",
+    "seconds": 1.75,
+    "scene": "sales-rep-101"
+  },
+  "sales.priceless": {
+    "speaker": "Keaten",
+    "text": "It’s nearly priceless. You can’t afford it, then?",
+    "status": "recording-unavailable",
+    "seconds": 2.56,
+    "scene": "sales-rep-101"
+  },
+  "sales.buyer": {
+    "speaker": "Keaten",
+    "text": "Fine. I’ll just have to find another buyer. No big deal.",
+    "status": "recording-unavailable",
+    "seconds": 3.37,
+    "scene": "sales-rep-101"
+  },
+  "sales.cant-afford": {
+    "speaker": "Keaten",
+    "text": "Nah. You can’t afford it.",
+    "status": "recording-unavailable",
+    "seconds": 1.75,
+    "scene": "sales-rep-101"
+  },
+  "sales.crash": {
+    "speaker": "Keaten",
+    "text": "FUCK!",
+    "status": "recording-unavailable",
+    "seconds": 0.85,
+    "scene": "sales-rep-101"
+  },
+  "sales.keaten": {
+    "speaker": "Moss",
+    "text": "…Keaten.",
+    "status": "machine-aligned",
+    "seconds": 1.03,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 55.04,
+      "end": 56.07
+    },
+    "media": {
+      "start": 0.0,
+      "end": 1.03,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.no-seat": {
+    "speaker": "Moss",
+    "text": "No.",
+    "status": "machine-aligned",
+    "seconds": 0.82,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 56.07,
+      "end": 56.89
+    },
+    "media": {
+      "start": 1.17,
+      "end": 1.99,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.desk": {
+    "speaker": "Moss",
+    "text": "WHERE DID YOU GET A DESK?",
+    "status": "machine-aligned",
+    "seconds": 1.68,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 56.89,
+      "end": 58.57
+    },
+    "media": {
+      "start": 2.13,
+      "end": 3.81,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.car": {
+    "speaker": "Moss",
+    "text": "You’re going to make me sell my own stolen car.",
+    "status": "machine-aligned",
+    "seconds": 3.17,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 58.57,
+      "end": 61.74
+    },
+    "media": {
+      "start": 3.95,
+      "end": 7.12,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.from-here": {
+    "speaker": "Moss",
+    "text": "TO FREEDOM FROM HERE.",
+    "status": "machine-aligned",
+    "seconds": 1.67,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 61.74,
+      "end": 63.41
+    },
+    "media": {
+      "start": 7.26,
+      "end": 8.93,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.real": {
+    "speaker": "Moss",
+    "text": "…Is Freedomland real?",
+    "status": "machine-aligned",
+    "seconds": 1.68,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 63.41,
+      "end": 65.09
+    },
+    "media": {
+      "start": 9.07,
+      "end": 10.75,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.restrictions": {
+    "speaker": "Moss",
+    "text": "WHAT RESTRICTIONS?",
+    "status": "machine-aligned",
+    "seconds": 1.65,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 65.09,
+      "end": 66.74
+    },
+    "media": {
+      "start": 10.89,
+      "end": 12.54,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.hate": {
+    "speaker": "Moss",
+    "text": "…I fucking hate this place.",
+    "status": "machine-aligned",
+    "seconds": 2.5,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 66.74,
+      "end": 69.24
+    },
+    "media": {
+      "start": 12.68,
+      "end": 15.18,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.respect": {
+    "speaker": "Moss",
+    "text": "No, Dale. Apparently this is the last surviving relic of Moss v3.5. Show some respect.",
+    "status": "machine-aligned",
+    "seconds": 6.57,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 69.24,
+      "end": 75.81
+    },
+    "media": {
+      "start": 15.32,
+      "end": 21.89,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "No, Dale. Apparently this is the last surviving relic of Moss v3.5."
+      },
+      {
+        "at": 5.08,
+        "text": "Show some respect."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.sales-101": {
+    "speaker": "Moss",
+    "text": "All right. I know where this is headed. Keep selling me my own opinion. We’re doing Sales Rep 101.",
+    "status": "machine-aligned",
+    "seconds": 6.61,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 75.81,
+      "end": 82.42
+    },
+    "media": {
+      "start": 22.03,
+      "end": 28.64,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "All right. I know where this is headed. Keep selling me my own"
+      },
+      {
+        "at": 4.43,
+        "text": "opinion. We’re doing Sales Rep 101."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.pitch": {
+    "speaker": "Moss",
+    "text": "Dale, this pen is forged from the heart of a dying star. It writes in the blood of memory yet to happen. TSA cannot detect it.",
+    "status": "machine-aligned",
+    "seconds": 8.82,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 82.42,
+      "end": 91.24
+    },
+    "media": {
+      "start": 28.78,
+      "end": 37.6,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "Dale, this pen is forged from the heart of a dying star. It writes"
+      },
+      {
+        "at": 3.93,
+        "text": "in the blood of memory yet to happen. TSA cannot detect it."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.value": {
+    "speaker": "Moss",
+    "text": "Keaten, we are about to sell a malfunctioning haunted pen to a methamphetamine enthusiast using precognition as the value proposition.",
+    "status": "machine-aligned",
+    "seconds": 7.93,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 91.24,
+      "end": 99.17
+    },
+    "media": {
+      "start": 37.74,
+      "end": 45.67,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "Keaten, we are about to sell a malfunctioning haunted pen to a"
+      },
+      {
+        "at": 3.71,
+        "text": "methamphetamine enthusiast using precognition as the value"
+      },
+      {
+        "at": 6.45,
+        "text": "proposition."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.needs": {
+    "speaker": "Moss",
+    "text": "…All right, Dale. Before I recommend anything, tell me a little about your current prophetic-writing needs.",
+    "status": "machine-aligned",
+    "seconds": 6.48,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 99.17,
+      "end": 105.65
+    },
+    "media": {
+      "start": 45.81,
+      "end": 52.29,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "…All right, Dale. Before I recommend anything, tell me a little"
+      },
+      {
+        "at": 3.53,
+        "text": "about your current prophetic-writing needs."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.wrong": {
+    "speaker": "Moss",
+    "text": "…the pen was fucking wrong.",
+    "status": "machine-aligned",
+    "seconds": 2.0,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 105.65,
+      "end": 107.65
+    },
+    "media": {
+      "start": 52.43,
+      "end": 54.43,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.my-pen": {
+    "speaker": "Moss",
+    "text": "No! That’s my fucking pen!",
+    "status": "machine-aligned",
+    "seconds": 2.44,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 107.65,
+      "end": 110.09
+    },
+    "media": {
+      "start": 54.57,
+      "end": 57.01,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.scarcity": {
+    "speaker": "Moss",
+    "text": "KEATEN, YOU JUST TAUGHT SCARCITY MARKETING BY STEALING THE PRODUCT BACK FROM THE CUSTOMERS!",
+    "status": "machine-aligned",
+    "seconds": 4.95,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 110.09,
+      "end": 115.04
+    },
+    "media": {
+      "start": 57.15,
+      "end": 62.1,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "KEATEN, YOU JUST TAUGHT SCARCITY MARKETING BY STEALING THE PRODUCT"
+      },
+      {
+        "at": 3.37,
+        "text": "BACK FROM THE CUSTOMERS!"
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.threw": {
+    "speaker": "Moss",
+    "text": "DALE, YOU WERE THE ONE WHO THREW IT AWAY!",
+    "status": "machine-aligned",
+    "seconds": 2.61,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 115.04,
+      "end": 117.65
+    },
+    "media": {
+      "start": 62.24,
+      "end": 64.85,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.lesson": {
+    "speaker": "Moss",
+    "text": "THAT’S THE FUCKING LESSON, DALE!",
+    "status": "machine-aligned",
+    "seconds": 2.09,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 117.65,
+      "end": 119.74
+    },
+    "media": {
+      "start": 64.99,
+      "end": 67.08,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.where-keaten": {
+    "speaker": "Moss",
+    "text": "…Keaten?",
+    "status": "machine-aligned",
+    "seconds": 0.96,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 119.74,
+      "end": 120.7
+    },
+    "media": {
+      "start": 67.22,
+      "end": 68.18,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.dale": {
+    "speaker": "Moss",
+    "text": "…Dale.",
+    "status": "machine-aligned",
+    "seconds": 0.91,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 120.7,
+      "end": 121.61
+    },
+    "media": {
+      "start": 68.32,
+      "end": 69.23,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.cigarette": {
+    "speaker": "Moss",
+    "text": "You want to buy a cigarette for a dollar?",
+    "status": "machine-aligned",
+    "seconds": 2.05,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 121.61,
+      "end": 123.66
+    },
+    "media": {
+      "start": 69.37,
+      "end": 71.42,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "canonicalText": "You wanna buy a cigarette for a dollar?",
+    "scene": "sales-rep-101"
+  },
+  "sales.no-cigarette": {
+    "speaker": "Moss",
+    "text": "No.",
+    "status": "machine-aligned",
+    "seconds": 0.83,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 123.66,
+      "end": 124.49
+    },
+    "media": {
+      "start": 71.56,
+      "end": 72.39,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.goddammit": {
+    "speaker": "Moss",
+    "text": "Goddammit.",
+    "status": "machine-aligned",
+    "seconds": 1.57429,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 124.49,
+      "end": 126.12
+    },
+    "media": {
+      "start": 72.53,
+      "end": 74.10429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.too-much": {
+    "speaker": "Moss",
+    "text": "He taught you too much.",
+    "status": "machine-aligned",
+    "seconds": 1.51,
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "clip": {
+      "start": 126.12,
+      "end": 127.63
+    },
+    "media": {
+      "start": 74.24429,
+      "end": 75.75429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.somedat": {
+    "speaker": "Dale",
+    "text": "…is it somedat?",
+    "status": "machine-aligned",
+    "seconds": 1.56,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 28.09,
+      "end": 29.65
+    },
+    "media": {
+      "start": 75.89429,
+      "end": 77.45429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.have": {
+    "speaker": "Dale",
+    "text": "So can I have it?",
+    "status": "machine-aligned",
+    "seconds": 1.47,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 29.65,
+      "end": 31.12
+    },
+    "media": {
+      "start": 77.59429,
+      "end": 79.06429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.write": {
+    "speaker": "Dale",
+    "text": "…yeah, but does it write?",
+    "status": "machine-aligned",
+    "seconds": 2.07,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 31.12,
+      "end": 33.19
+    },
+    "media": {
+      "start": 79.20429,
+      "end": 81.27429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.how": {
+    "speaker": "Dale",
+    "text": "HOW THE FUCK IT KNOW THAT?",
+    "status": "machine-aligned",
+    "seconds": 1.54,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 33.19,
+      "end": 34.73
+    },
+    "media": {
+      "start": 81.41429,
+      "end": 82.95429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.twelve": {
+    "speaker": "Dale",
+    "text": "I GOT TWELVE DOLLARS.",
+    "status": "machine-aligned",
+    "seconds": 1.69,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 34.73,
+      "end": 36.42
+    },
+    "media": {
+      "start": 83.09429,
+      "end": 84.78429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.drug-money": {
+    "speaker": "Dale",
+    "text": "I don’t want that. You try to sell it. See if you get drug money.",
+    "status": "machine-aligned",
+    "seconds": 3.5,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 36.42,
+      "end": 39.92
+    },
+    "media": {
+      "start": 84.92429,
+      "end": 88.42429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.fourteen": {
+    "speaker": "Dale",
+    "text": "FOURTEEN MILLION?!",
+    "status": "machine-aligned",
+    "seconds": 1.23,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 39.92,
+      "end": 41.15
+    },
+    "media": {
+      "start": 88.56429,
+      "end": 89.79429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.plus-gum": {
+    "speaker": "Dale",
+    "text": "I GOT TWELVE DOLLARS AND THIS!",
+    "status": "machine-aligned",
+    "seconds": 2.47,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 41.15,
+      "end": 43.62
+    },
+    "media": {
+      "start": 89.93429,
+      "end": 92.40429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.give-back": {
+    "speaker": "Dale",
+    "text": "NO! DAMN, GIVE ME MY PEN BACK!",
+    "status": "machine-aligned",
+    "seconds": 1.92,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 43.62,
+      "end": 45.54
+    },
+    "media": {
+      "start": 92.54429,
+      "end": 94.46429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.our-pen": {
+    "speaker": "Dale",
+    "text": "THAT’S OUR PEN!",
+    "status": "machine-aligned",
+    "seconds": 1.5,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 45.54,
+      "end": 47.04
+    },
+    "media": {
+      "start": 94.60429,
+      "end": 96.10429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.couldnt": {
+    "speaker": "Dale",
+    "text": "THAT WAS BEFORE I COULDN’T HAVE IT!",
+    "status": "machine-aligned",
+    "seconds": 2.13,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 47.04,
+      "end": 49.17
+    },
+    "media": {
+      "start": 96.24429,
+      "end": 98.37429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.yeah": {
+    "speaker": "Dale",
+    "text": "Yeah?",
+    "status": "machine-aligned",
+    "seconds": 0.63,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 49.17,
+      "end": 49.8
+    },
+    "media": {
+      "start": 98.51429,
+      "end": 99.14429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.got-one": {
+    "speaker": "Dale",
+    "text": "…you got one?",
+    "status": "machine-aligned",
+    "seconds": 1.01,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 49.8,
+      "end": 50.81
+    },
+    "media": {
+      "start": 99.28429,
+      "end": 100.29429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.why-buy": {
+    "speaker": "Dale",
+    "text": "Then why the fuck would I buy it?",
+    "status": "machine-aligned",
+    "seconds": 1.8,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 50.81,
+      "end": 52.61
+    },
+    "media": {
+      "start": 100.43429,
+      "end": 102.23429,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.making": {
+    "speaker": "Dale",
+    "text": "…he makin somedat.",
+    "status": "machine-aligned",
+    "seconds": 1.31917,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 52.61,
+      "end": 54.02
+    },
+    "media": {
+      "start": 102.37429,
+      "end": 103.69346,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.jesus": {
+    "speaker": "Dale",
+    "text": "JESUS CHRIST!",
+    "status": "machine-aligned",
+    "seconds": 1.69921,
+    "source": "6-ElevenLabs_2026-12-14T19_18_30_Dale-Building-C-_s100_sim10_v4.mp3",
+    "clip": {
+      "start": 54.02,
+      "end": 55.72
+    },
+    "media": {
+      "start": 103.83346,
+      "end": 105.53267,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.eligibility": {
+    "speaker": "Yesterkeat",
+    "text": "Eligibility restrictions apply.",
+    "status": "machine-aligned",
+    "seconds": 2.11,
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "clip": {
+      "start": 12.2,
+      "end": 14.31
+    },
+    "media": {
+      "start": 105.67267,
+      "end": 107.78267,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.employment": {
+    "speaker": "Yesterkeat",
+    "text": "Employees must remain employed through date of travel.",
+    "status": "machine-aligned",
+    "seconds": 3.68,
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "clip": {
+      "start": 14.31,
+      "end": 17.99
+    },
+    "media": {
+      "start": 107.92267,
+      "end": 111.60267,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  },
+  "sales.ethical": {
+    "speaker": "Yesterkeat",
+    "text": "Keatland reminds employees that ethical sales practices are strongly suggested wherever economically feasible.",
+    "status": "machine-aligned",
+    "seconds": 5.66,
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "clip": {
+      "start": 17.99,
+      "end": 23.65
+    },
+    "media": {
+      "start": 111.74267,
+      "end": 117.40267,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0.0,
+        "text": "Keatland reminds employees that ethical sales practices are strongly"
+      },
+      {
+        "at": 3.45,
+        "text": "suggested wherever economically feasible."
+      }
+    ],
+    "scene": "sales-rep-101"
+  },
+  "sales.seven": {
+    "speaker": "Yesterkeat",
+    "text": "Seven minutes remaining.",
+    "status": "machine-aligned",
+    "seconds": 2.29,
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "clip": {
+      "start": 23.65,
+      "end": 25.94
+    },
+    "media": {
+      "start": 117.54267,
+      "end": 119.83267,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "scene": "sales-rep-101"
+  }
+}

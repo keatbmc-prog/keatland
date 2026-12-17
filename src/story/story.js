@@ -47,7 +47,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
   const backroomsUnlocked = () => (live.riskDirector.hasCompleted || part3.director.hasCompleted) &&
     !live.riskDirector.running && !live.director.running;
   const part3 = buildBackroomsStage({
-    back, dale, moss: exterior.moss, keaten: live.keaten, sound: sAudio, captionSurface: live.captionSurface,
+    back, dale, moss: exterior.moss, keaten: live.keaten, sound: sAudio, captionSurface: live.captionSurface, collision,
     unlocked: backroomsUnlocked,
     wind(p) {
       const line = voice.lines.find(entry => entry.say === 'projects');
@@ -140,16 +140,16 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
 
   // ------------------------------------------------------------- interactions
   const near = (pl, p, r) => Math.hypot(pl.x - p.x, pl.z - p.z) < r;
-  const sceneHintFor = pl => part3.hint(pl) || (!part3.director.running && live.sceneHint(pl, inLobby(pl))) || '';
+  const sceneHintFor = pl => part3.hint(pl) || (!part3.running && live.sceneHint(pl, inLobby(pl))) || '';
   function startScene(pl, label) {
     if (!label || label !== sceneHintFor(pl)) return false;
-    if (label.endsWith('Backrooms')) return part3.start(label, { player: pl, camera: cameraRef });
+    if ((label.endsWith('Backrooms') || label.endsWith('Sales Rep 101'))) return part3.start(label, { player: pl, camera: cameraRef });
     part3.leave();
     return live.start(label, inLobby(pl));
   }
   function hintFor(pl) {
     const lobby = inLobby(pl);
-    const stageAction = part3.hint(pl) || (!part3.director.running && live.hint(pl, cameraRef, lobby));
+    const stageAction = part3.hint(pl) || (!part3.running && live.hint(pl, cameraRef, lobby));
     if (stageAction) return stageAction;
     if (near(pl, SL.lectern, 2.2) && !reception.sealed) return 'valet';
     if (near(pl, back.exitDoor, 1.8)) return 'exit';

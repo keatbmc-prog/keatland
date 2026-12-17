@@ -5,6 +5,7 @@ import { S, SL, FLOOR } from '../layout.js';
 import { signTexture } from '../paint.js';
 import { buildLiveDialogue } from './dialogue.js';
 import { SceneDirector } from './director.js';
+import { buildSalesStage } from './salesStage.js';
 import { backroomsBeats } from './backroomsScene.js';
 import cues from './backroomsDialogue.json';
 
@@ -49,7 +50,7 @@ function aim(actor, target) {
   actor.lookAt = point?.head ? point.head.getWorldPosition(V()) : point?.clone().add(S);
 }
 
-export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unlocked, captionSurface }) {
+export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unlocked, captionSurface, collision }) {
   const actor = { Moss: moss, Keaten: keaten, Dale: dale.fig };
   const guides = new Map();
   const chasePath = path(chaseWay[0], chaseWay.slice(1));
@@ -293,6 +294,10 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     actions: { dialogue: speech.dialogue, blocking: ({ name }) => blocking[name]() },
   });
 
+  const sales = buildSalesStage({
+    back, dale, moss, keaten, sound, captionSurface, collision,
+    unlocked: () => unlocked() && director.complete && !director.running,
+  });
   const anchor = () => director.checkpoint === 'building-c' ? tileStop
     : director.checkpoint === 'pursuit' ? meeting : entrance;
   const inEntryHall = player =>
@@ -301,10 +306,17 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
   const atCheckpoint = player => Math.abs(player.y - FLOOR) < 2.5 &&
     (anchor() === entrance ? inEntryHall(player) : player.distanceToSquared(anchor()) < 20);
   function hint(player) {
+    const salesHint = sales.hint(player);
+    if (salesHint || sales.director.running) return salesHint;
     if (!unlocked() || director.running || !atCheckpoint(player)) return '';
     return director.complete ? 'replay Backrooms' : director.checkpoint === 'middle-rooms' ? 'watch Backrooms' : 'resume Backrooms';
   }
   function guide(player) {
+    if (director.complete && !sales.director.running && !sales.director.complete &&
+      !atCheckpoint(player) && !sales.hint(player) && back.inBackrooms(player)) {
+      return sales.director.checkpoint === 'freedomland' ? 'Resume Sales Rep 101 at the Freedomland door' :
+        'Sales Rep 101 starts where Dale overshot in the corridor';
+    }
     if (!unlocked() || director.running || atCheckpoint(player) || (active && director.complete)) return '';
     if (director.checkpoint === 'building-c') return 'Resume Backrooms at the fallen ceiling tile';
     if (director.checkpoint === 'pursuit') return 'Resume Backrooms by the branches near Accounting';
@@ -312,12 +324,16 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
   }
   function start(label, context) {
     if (label !== hint(context.player)) return false;
+    if (label.endsWith('Sales Rep 101')) return sales.start(label, context);
+    sales.leave();
     active = true;
     return director.start({ ...context, entry: true }, { replay: director.complete });
   }
   function leave() {
+    const owned = active || sales.active;
+    sales.leave();
     director.suspend();
-    if (active) {
+    if (owned) {
       dale.group.visible = true;
       dale.badge.material.map = oldBadge;
       dale.cig.position.copy(oldCig.position);
@@ -339,6 +355,8 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
       back.setTile(initial ? 'up' : 'down');
       back.setIntrusion(director.complete || director.checkpoint === 'pursuit' ? 1 : 0);
     }
+    sales.update(dt, context);
+    if (sales.active) return;
     if (unlocked() && (active || atCheckpoint(player) || player.distanceToSquared(anchor()) < 95)) sound.prepareDialogue(media);
     const entering = entered && !reading && unlocked() && !director.running &&
       !director.hasCompleted && director.checkpoint === 'middle-rooms' &&
@@ -385,5 +403,7 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     speech.present(camera, { hidden: reading, air, distance: 20 });
   }
 
-  return { director, hint, guide, start, update, leave, get ownsCast() { return active; } };
+  return { director, salesDirector: sales.director, hint, guide, start, update, leave,
+    get running() { return director.running || sales.director.running; },
+    get ownsCast() { return active || sales.active; } };
 }
