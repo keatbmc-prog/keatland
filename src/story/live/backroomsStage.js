@@ -67,6 +67,7 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     sourceFor: (_, context) => nearestPA(context.camera),
   });
   const media = Object.values(cues).flatMap(cue => [cue, ...(cue.additionalVoices ?? [])]);
+  const audioFiles = [...new Set(media.map(cue => cue.media?.file).filter(Boolean))];
   const idle = (who, p, yaw = Math.PI) => {
     who.group.position.copy(p);
     who.group.rotation.y = yaw;
@@ -74,7 +75,7 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     who.talkT = 0;
   };
 
-  let active = false, prepared = false, air = null;
+  let active = false, prepared = false, air = null, entryWait = 0;
   let chasing = false, overshooting = false, distance = 0;
   let daleSight = false;
   const wheelGrip = V();
@@ -294,9 +295,20 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
 
   const anchor = () => director.checkpoint === 'building-c' ? tileStop
     : director.checkpoint === 'pursuit' ? meeting : entrance;
+  const inEntryHall = player =>
+    player.x >= SL.corridor[0] && player.x <= SL.corridor[1] &&
+    player.z <= SL.rz0 + .8 && player.z > -46;
+  const atCheckpoint = player => Math.abs(player.y - FLOOR) < 2.5 &&
+    (anchor() === entrance ? inEntryHall(player) : player.distanceToSquared(anchor()) < 20);
   function hint(player) {
-    if (!unlocked() || director.running || Math.abs(player.y - FLOOR) > 2.5 || player.distanceToSquared(anchor()) > 11) return '';
+    if (!unlocked() || director.running || !atCheckpoint(player)) return '';
     return director.complete ? 'replay Backrooms' : director.checkpoint === 'middle-rooms' ? 'watch Backrooms' : 'resume Backrooms';
+  }
+  function guide(player) {
+    if (!unlocked() || director.running || atCheckpoint(player) || (active && director.complete)) return '';
+    if (director.checkpoint === 'building-c') return 'Resume Backrooms at the fallen ceiling tile';
+    if (director.checkpoint === 'pursuit') return 'Resume Backrooms by the branches near Accounting';
+    return director.complete ? 'Replay Backrooms from the Reception corridor' : 'Backrooms starts at the Reception corridor';
   }
   function start(label, context) {
     if (label !== hint(context.player)) return false;
@@ -314,18 +326,32 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
       back.keaten.group.visible = true;
     }
     prepared = active = false;
+    entryWait = 0;
     speech.clear();
   }
 
   function update(dt, context) {
-    const { player, camera, reading } = context;
+    const { player, camera, reading, entered } = context;
     lastCamera = camera;
-    if (unlocked() && !prepared && !director.hasCompleted) {
+    if (!prepared) {
       prepared = true;
-      back.setTile(director.checkpoint === 'middle-rooms' ? 'up' : 'down');
-      back.setIntrusion(director.checkpoint === 'pursuit' ? 1 : 0);
+      const initial = director.checkpoint === 'middle-rooms';
+      back.setTile(initial ? 'up' : 'down');
+      back.setIntrusion(director.complete || director.checkpoint === 'pursuit' ? 1 : 0);
     }
-    if (unlocked() && (active || player.distanceToSquared(anchor()) < 95)) sound.prepareDialogue(media);
+    if (unlocked() && (active || atCheckpoint(player) || player.distanceToSquared(anchor()) < 95)) sound.prepareDialogue(media);
+    const entering = entered && !reading && unlocked() && !director.running &&
+      !director.hasCompleted && director.checkpoint === 'middle-rooms' &&
+      atCheckpoint(player) && player.z < SL.rz0 - .6;
+    entryWait = entering ? entryWait + dt : 0;
+    if (entered && !reading && unlocked() && !director.running) {
+      if (director.complete && !active && player.distanceToSquared(mossWait) < 144) {
+        active = true;
+        restore('complete');
+      } else if (entering && (entryWait >= 1.8 || audioFiles.every(file => sound.dialogueBuffers?.get(file)))) {
+        start('watch Backrooms', context);
+      }
+    }
     if (!active) return;
     if (director.complete && player.distanceToSquared(moss.group.position) > 530) {
       leave();
@@ -359,5 +385,5 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     speech.present(camera, { hidden: reading, air, distance: 20 });
   }
 
-  return { director, hint, start, update, leave, get ownsCast() { return active; } };
+  return { director, hint, guide, start, update, leave, get ownsCast() { return active; } };
 }

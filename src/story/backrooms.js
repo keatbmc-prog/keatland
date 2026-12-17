@@ -379,7 +379,7 @@ export function buildBackrooms({ root, collision, quality }) {
     },
     /** returns a shift (local x) when the player went through the seam door, else 0 */
     update(dt, t, pl, camLocal, movers = [], staged = false) {
-      keaten.update(dt, camLocal.clone().add(S));
+      if (!staged) keaten.update(dt, camLocal.clone().add(S));
       // fixtures flicker and buzz
       for (const f of flicker) { const on = Math.sin(t * f.rate + f.ph) + Math.sin(t * f.rate * 2.7 + f.ph * 3) > -0.2 || Math.random() < 0.02; f.m.emissiveIntensity = on ? 0.85 : 0.04; f.on = on; }
       // the tile: falls when you walk under its row

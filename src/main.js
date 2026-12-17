@@ -752,7 +752,9 @@ async function boot() {
     aimed = realm === 'gallery' && !transitions.busy ? gallery.pick(camera) : null;
     const act = entered ? currentAction() : null;
     if (act) { lastAction = act; lastActionT = simTime; }
-    const hint = act?.label ?? (entered ? fun.physics.hint?.() : '') ?? ''; // FUN:physics ("hold" / "release" at a prop)
+    const storyGuide = entered && realm === 'story' && !inventory.open && !transitions.busy &&
+      !act && story.guide(player);
+    const hint = act?.label || (entered && fun.physics.hint?.()) || storyGuide || '';
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
     touchUI?.setAction(hint, dt, !!act?.repeat, fun.physics.charging(), fun.physics.chargeProgress());

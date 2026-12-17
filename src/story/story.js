@@ -44,9 +44,11 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
     crash: p => sAudio.chairCrash(W(p)),
   });
   const yk = new Yesterkeat({ ticker: back.ticker, audio: sAudio, speakersWorld: back.speakerPos.map(W) });
+  const backroomsUnlocked = () => (live.riskDirector.hasCompleted || part3.director.hasCompleted) &&
+    !live.riskDirector.running && !live.director.running;
   const part3 = buildBackroomsStage({
     back, dale, moss: exterior.moss, keaten: live.keaten, sound: sAudio, captionSurface: live.captionSurface,
-    unlocked: () => live.riskDirector.hasCompleted && !live.riskDirector.running && !live.director.running,
+    unlocked: backroomsUnlocked,
     wind(p) {
       const line = voice.lines.find(entry => entry.say === 'projects');
       if (line && cameraRef) voice.speak(line, cameraRef, W(p), { caption: false });
@@ -64,18 +66,15 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
   dale.onLine = (text, pos, mood) => sAudio.babble(text, W(pos), { shout: mood !== 'caught' && mood !== 'giveup' && mood !== 'idle' });
   reception.onCollapse = (pos) => { sAudio.chairCrash(W(pos || SL.hrDesk)); setTimeout(() => { const l = voice.lines.find((x) => x.say === 'growth'); if (l && realmOn) voice.speak(l, cameraRef, W(exterior.treePoint())); }, 1800); };
   back.onTileFall = (pos) => sAudio.tileFall(W(pos).setY(S.y + FLOOR + 2.8), W(pos));
-  // the voice in the trees: outside it comes from the cottonwoods; in the back, from the tree
-  // pushing through the wall; and Dale hears it too
+  // Outside the voice comes from the cottonwoods. In the Backrooms it comes from the intruding tree.
   voice.placer = (zone) => {
     if (zone !== 'story') return null;
     if (state.zone === 'backrooms') return W(V(16.6, 3.5, SL.branchZ + (Math.random() - 0.5) * 6));
     return W(exterior.treePoint());
   };
-  const prevOnSpeak = voice.onSpeak;
-  voice.onSpeak = (line, p) => { prevOnSpeak?.(line, p); if (realmOn && state.zone === 'backrooms' && !part3.ownsCast) dale.heardVoice(state.pl); };
 
   // ------------------------------------------------------------- zones + lighting
-  const state = { zone: 'outdoor', w: { outdoor: 1, inside: 0, backrooms: 0 }, pl: V(), deskAnnounced: false, entered: 0, worksT: 0 };
+  const state = { zone: 'outdoor', w: { outdoor: 1, inside: 0, backrooms: 0 }, pl: V(), worksT: 0 };
   const inReception = (p) => p.x > SL.rx0 && p.x < SL.rx1 && p.z > SL.rz0 && p.z < SL.rz1 + 0.2;
   const inLobby = (p) => inReception(p) && p.y < FLOOR + SL.ceil;
   const zoneOf = (p) => {
@@ -165,7 +164,6 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       sAudio.rattle(W(back.freedomDoor).setY(S.y + 1.1));
       speech.say(SIGNS.locked, V(SL.freedomDoorX - 0.4, FLOOR + 1.2, (SL.loop.z0 + SL.loop.z1) / 2), { style: { color: '#f2efe6' } });
       yk.countdown(simTime);
-      if (!part3.ownsCast && dale.p.distanceTo(pl) < 8) setTimeout(() => dale.say(['Some doors only open from Tomorrow.', 'It do that.'], 'idle'), 2500);
       return 'door';
     }
     if (h === 'enter') return 'works'; // the Catecholamine Works: through the steel door (transitions.worksIn)
@@ -184,9 +182,18 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       live.leave();
       live.keaten.group.visible = true;
       reception.reset(); back.reset(); dale.reset(); yk.reset(); speech.clear();
-      state.deskAnnounced = false; state.zone = 'outdoor'; state.w = { outdoor: 1, inside: 0, backrooms: 0 }; state.entered = 0;
+      state.zone = 'outdoor'; state.w = { outdoor: 1, inside: 0, backrooms: 0 };
     },
     hint(player) { return realmOn ? hintFor(player.position.clone().sub(S)) : ''; },
+    guide(player) {
+      const local = player.position.clone().sub(S);
+      const inThreshold = local.z <= SL.rz0 + .8 && local.z > -37 &&
+        local.x >= SL.corridor[0] && local.x <= SL.corridor[1];
+      if (!realmOn || (!inThreshold && !back.inBackrooms(local))) return '';
+      if (backroomsUnlocked()) return part3.guide(local);
+      if (live.director.running || live.riskDirector.running) return '';
+      return live.director.hasCompleted ? 'Finish Risk Management in Reception' : 'Start Reception at the front counter';
+    },
     interact(player, simTime) { return interact(player.position.clone().sub(S), simTime); },
     /** per frame while the realm is on */
     update(dt, t, player, camera, { entered = true, busy = false, reading = false } = {}) {
@@ -199,22 +206,15 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       exterior.update(dt, t, camLocal);
       reception.keaten.group.visible = false;
       if (!part3.ownsCast) live.update(dt, { player: pl, camera, inLobby: inLobby(pl), reading, entered: entered && !busy });
-      part3.update(dt, { player: pl, camera, reading });
-      const awaitingIntroduction = live.riskDirector.hasCompleted && !part3.director.hasCompleted;
-      const staged = awaitingIntroduction || part3.ownsCast;
-      const movers = part3.ownsCast ? [dale.p, live.keaten.group.position, exterior.moss.group.position] : [dale.p];
-      const shift = back.update(dt, t, pl, camLocal, movers, staged);
-      if (shift && !busy) { player.position.x += shift; player.applyCamera(0); if (!part3.ownsCast) dale.shift(shift, pl); }
-      if (!part3.ownsCast) {
-        dale.group.visible = !awaitingIntroduction;
-        dale.update(dt, t, pl, camera.position, !awaitingIntroduction && (entered && back.deep(pl) || (dale.mode === 'chase' && state.zone === 'backrooms')));
-      }
+      part3.update(dt, { player: pl, camera, reading, entered: entered && !busy });
+      if (!part3.ownsCast) dale.group.visible = false;
+      back.keaten.group.visible = false;
+      const movers = part3.ownsCast ? [dale.p, live.keaten.group.position, exterior.moss.group.position] : [];
+      const shift = back.update(dt, t, pl, camLocal, movers, true);
+      if (shift && !busy) { player.position.x += shift; player.applyCamera(0); }
       speech.update(dt);
-      // the brochure desk: Yesterkeat's small print
-      if (!staged && !state.deskAnnounced && near(pl, SL.desk, 3.2)) { state.deskAnnounced = true; yk.announce('eligibility'); yk.announce('employed'); }
-      const inBack = state.zone === 'backrooms';
-      if (inBack) state.entered += dt;
-      yk.update(dt, t, { active: !staged && entered && inBack && state.entered > 5, nearestSpeakers: () => back.speakerPos.map((p) => ({ p, d: p.distanceToSquared(camLocal) })).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => W(o.p)) });
+      // The live director owns the unsolicited PA. The lock can still request its countdown.
+      yk.update(dt, t, { active: false, nearestSpeakers: () => back.speakerPos.map((p) => ({ p, d: p.distanceToSquared(camLocal) })).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => W(o.p)) });
       lightPool(dt, camLocal);
       // the angle grinder in the cottonwoods: now and then, when you are outside
       if (!live.riskDirector.running) {
