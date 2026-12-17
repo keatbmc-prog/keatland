@@ -752,12 +752,14 @@ async function boot() {
     aimed = realm === 'gallery' && !transitions.busy ? gallery.pick(camera) : null;
     const act = entered ? currentAction() : null;
     if (act) { lastAction = act; lastActionT = simTime; }
-    const storyGuide = entered && realm === 'story' && !inventory.open && !transitions.busy &&
-      !act && story.guide(player);
-    const hint = act?.label || (entered && fun.physics.hint?.()) || storyGuide || '';
+    const actionHint = act?.label || (entered && fun.physics.hint?.()) || '';
+    const storyGuide = !actionHint && entered && realm === 'story' && !inventory.open &&
+      !transitions.busy && story.guide(player);
+    const hint = actionHint || storyGuide;
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
-    touchUI?.setAction(hint, dt, !!act?.repeat, fun.physics.charging(), fun.physics.chargeProgress());
+    hintEl.classList.toggle('story-guide', !!storyGuide);
+    touchUI?.setAction(actionHint, dt, !!act?.repeat, fun.physics.charging(), fun.physics.chargeProgress());
     // hold E on something that keeps working while you hold it (the blower's crank): a stroke every 0.4 s (the phone's X does the same in touch.js)
     if (keyEHeld && act?.repeat && !touchMode) { keyERep -= dt; if (keyERep <= 0) { keyERep = 0.4; actionsFired++; act.run(); } } else keyERep = 0.4;
     const inStory = realm === 'story' || realm === 'works';

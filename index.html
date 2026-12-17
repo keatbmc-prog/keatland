@@ -58,6 +58,9 @@
     #hint { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); font-family: 'Special Elite', monospace; color: #bfe9f0; font-size: 13px; letter-spacing: .25em; opacity: 0; transition: opacity .8s; pointer-events: none; text-shadow: 0 0 10px rgba(127,214,200,.6); z-index: 1; }
     #hint b { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border: 1px solid rgba(191,233,240,.45); border-radius: 50%; margin-right: 10px; font-weight: normal; }
     #hint.on { opacity: .75; }
+    #hint.story-guide { width: min(85vw, 32rem); text-align: center; letter-spacing: .06em; line-height: 1.4; }
+    #hint.story-guide b { display: none; }
+    body.touch #hint.story-guide { display: block; }
     /* the voice: barely-there letters that surface and dissolve back into the leaves */
     #voice-text { position: fixed; font-family: 'Special Elite', monospace; font-size: 22px; letter-spacing: .6em; color: #cfeec0; opacity: 0; pointer-events: none; z-index: 1; white-space: nowrap; text-shadow: 0 0 14px rgba(140,255,170,.45); filter: blur(3px); }
     #voice-text.on { animation: voice-dissolve 6s ease-in-out forwards; }
