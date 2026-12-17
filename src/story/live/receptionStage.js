@@ -300,6 +300,10 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     camera.getWorldDirection(look);
     to.copy(dossierMark).add(S).sub(camera.position);
     if (to.lengthSq() < 7 && to.normalize().dot(look) > .7) return 'read dossier';
+    return sceneHint(player, inLobby);
+  }
+  function sceneHint(player, inLobby) {
+    if (!inLobby) return '';
     if (director.running || riskDirector.running) return '';
     if (director.hasCompleted) {
       if (player.distanceToSquared(dossierMark) < 2) return 'replay reception';
@@ -333,5 +337,5 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     }
     speech.clear();
   }
-  return { director, riskDirector, keaten, hint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
+  return { director, riskDirector, keaten, hint, sceneHint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
 }

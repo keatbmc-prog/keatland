@@ -140,6 +140,13 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
 
   // ------------------------------------------------------------- interactions
   const near = (pl, p, r) => Math.hypot(pl.x - p.x, pl.z - p.z) < r;
+  const sceneHintFor = pl => part3.hint(pl) || (!part3.director.running && live.sceneHint(pl, inLobby(pl))) || '';
+  function startScene(pl, label) {
+    if (!label || label !== sceneHintFor(pl)) return false;
+    if (label.endsWith('Backrooms')) return part3.start(label, { player: pl, camera: cameraRef });
+    part3.leave();
+    return live.start(label, inLobby(pl));
+  }
   function hintFor(pl) {
     const lobby = inLobby(pl);
     const stageAction = part3.hint(pl) || (!part3.director.running && live.hint(pl, cameraRef, lobby));
@@ -153,12 +160,7 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
   function interact(pl, simTime) {
     const h = hintFor(pl);
     if (h === 'read dossier') return 'dossier';
-    if (h.endsWith('Backrooms') && part3.start(h, { player: pl, camera: cameraRef })) return 'backrooms';
-    if (h.endsWith('reception') || h.endsWith('Risk Management')) {
-      part3.leave();
-      live.start(h, inLobby(pl));
-      return 'reception';
-    }
+    if (/^(watch|resume|replay) /.test(h) && startScene(pl, h)) return 'scene';
     if (h === 'valet' || h === 'exit') return 'out';
     if (h === 'try door') {
       sAudio.rattle(W(back.freedomDoor).setY(S.y + 1.1));
@@ -185,6 +187,8 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
       state.zone = 'outdoor'; state.w = { outdoor: 1, inside: 0, backrooms: 0 };
     },
     hint(player) { return realmOn ? hintFor(player.position.clone().sub(S)) : ''; },
+    sceneHint(player) { return realmOn ? sceneHintFor(player.position.clone().sub(S)) : ''; },
+    startScene(player, label) { return realmOn && startScene(player.position.clone().sub(S), label); },
     guide(player) {
       const local = player.position.clone().sub(S);
       const inThreshold = local.z <= SL.rz0 + .8 && local.z > -37 &&

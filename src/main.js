@@ -72,6 +72,7 @@ const status = document.getElementById('enter-status');
 const enterEl = document.getElementById('enter');
 const hintEl = document.getElementById('hint');
 const hintText = document.getElementById('hint-text');
+const sceneButton = document.getElementById('scene-action');
 const voiceText = document.getElementById('voice-text');
 
 async function boot() {
@@ -433,7 +434,8 @@ async function boot() {
       if (!label) return null;
       const travel = label === 'valet' || label === 'exit' || label === 'enter';
       if (!travel && label !== 'read dossier' && fun.physics.canGrab?.()) return null;
-      return { label, travel, touchStyle: STORY_TOUCH[label] ?? 'poke', run: () => {
+      const scene = /^(watch|resume|replay) /.test(label);
+      return { label, travel, scene, touchStyle: STORY_TOUCH[label] ?? 'poke', run: () => {
         const result = story.interact(player, simTime);
         if (result === 'out') storyOut();
         else if (result === 'works') worksIn();
@@ -456,6 +458,16 @@ async function boot() {
     return null;
   };
   let lastAction = null, lastActionT = -9, actionsFired = 0;
+  let sceneButtonLabel = '';
+  const mobileSceneLabel = () => touchMode && entered && realm === 'story' && player.enabled &&
+    !inventory.open && !transitions.busy && fun.triggersOK() ? story.sceneHint(player) : '';
+  if (touchMode) sceneButton.addEventListener('click', () => {
+    if (!sceneButtonLabel || mobileSceneLabel() !== sceneButtonLabel) return;
+    if (!story.startScene(player, sceneButtonLabel)) return;
+    actionsFired++;
+    sceneButtonLabel = '';
+    sceneButton.hidden = true;
+  });
   // you can slap (or poke) anything: with nothing usable in reach the hand still goes out, at whatever is
   // in front of you - a slap at a wall or the floor, a poke at something small, either at thin air
   const gestureAt = () => {
@@ -489,11 +501,13 @@ async function boot() {
   player.onInteract = () => {
     if (inventory.open || transitions.busy || !player.enabled) return;
     let a = currentAction();
+    if (touchMode && a?.scene) { actionsFired++; a.run(); return; }
+    const recentAction = lastAction && !(touchMode && lastAction.scene) && simTime - lastActionT < 0.45 ? lastAction : null;
     // FUN:physics: the main hand empty, the other hand holding (the tongs), nothing to use here: the other hand lets go of its work
-    if (!a && !(lastAction && simTime - lastActionT < 0.45) && fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; }
+    if (!a && !recentAction && fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; }
     if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
-    if (!a && lastAction && simTime - lastActionT < 0.45) a = lastAction;
+    a ??= recentAction;
     if (a) { fp.reach(a.label, a.touchStyle); actionsFired++; a.run(); return; }
     const g = gestureAt(), rt = reactionAt();
     // a reactive thing in front of you (Moss's face, a hooded congregant) is a slap by intent; nothing it does changes the world
@@ -752,6 +766,12 @@ async function boot() {
     aimed = realm === 'gallery' && !transitions.busy ? gallery.pick(camera) : null;
     const act = entered ? currentAction() : null;
     if (act) { lastAction = act; lastActionT = simTime; }
+    const playLabel = mobileSceneLabel();
+    if (playLabel !== sceneButtonLabel) {
+      sceneButtonLabel = playLabel;
+      sceneButton.hidden = !playLabel;
+      if (playLabel) sceneButton.textContent = playLabel[0].toUpperCase() + playLabel.slice(1);
+    }
     const actionHint = act?.label || (entered && fun.physics.hint?.()) || '';
     const storyGuide = !actionHint && entered && realm === 'story' && !inventory.open &&
       !transitions.busy && story.guide(player);
