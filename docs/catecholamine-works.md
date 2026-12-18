@@ -8,23 +8,6 @@ The Revised Hybrid supplies dialogue and sequence. Sleep Teachings 0085–0087 i
 
 ## Audio audit
 
-Thirteen of 27 cues use the existing recordings. Twelve are from Moss Block 3. Dale’s repeated “Hey” uses a matching same-word excerpt from the supplied My Dale take. Its surrounding dialogue belongs to the Backrooms and Sales Rep 101. The final Moss line excludes the recorded “Dale” pickup and uses the manuscript’s WONK-ASS spelling. Earlier Keaten blocks cover other scenes. The Wonka Calm and Wonka Enthusiastic recordings named earlier were unavailable in this checkout and the accessible attachments. No worker take was found. Audio cuts and source filenames are in the [cue manifest](../src/zones/works/openingDialogue.json).
+All 27 cues use recorded dialogue. The new Keaten, Dale and gantry worker takes cover the 14 cues that previously used subtitle placeholders. Dale’s two “I was just seein what it did” lines use separate deliveries from his Works recording. The longer manufacturing line is captioned in three timed phrases.
 
-The remaining 14 cues use subtitle placeholders. The priority takes are Keaten’s welcome and manufacturing explanation, Dale’s valve denials and final question, and the worker’s bypass warning.
-
-| Speaker | Cue |
-|---|---|
-| Keaten | WELCOME TO THE CATECHOLAMINE WORKS. |
-| Keaten | Everything here is locally sourced. |
-| Keaten | Tyrosine. |
-| Dale | I ain’t touching it. |
-| Dale | I was just seein what it did. |
-| Keaten | Here at Keatland Neurochemical Industries, we transform humble amino acids into motivation, vigilance, and cardiovascular consequences. |
-| Keaten | Precisely. |
-| Dale | What? |
-| Dale | I ain’t doin nothin. |
-| Dale | I was just seein what it did. |
-| Worker | MR. KEAT! SOMEBODY OPENED THE NOREPINEPHRINE BYPASS! |
-| Dale | …I ain’t do that. |
-| Dale | Hey. |
-| Dale | Y’all feel like we should be doing somethin? |
+The first audio sprite still supplies the 12 excerpts from Moss Block 3 and Dale’s repeated “Hey” from the My Dale take. The final Moss line excludes the recorded “Dale” pickup and uses the manuscript’s WONK-ASS spelling. Source filenames, clip boundaries and timing are in the [cue manifest](../src/zones/works/openingDialogue.json).

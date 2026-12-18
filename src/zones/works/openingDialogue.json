@@ -3,15 +3,35 @@
     "speaker": "Keaten",
     "text": "WELCOME TO THE CATECHOLAMINE WORKS.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 1.79
+    "status": "machine-aligned",
+    "seconds": 2.66,
+    "source": "2-17_Keaten_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 0,
+      "end": 2.66
+    },
+    "media": {
+      "start": 0.0,
+      "end": 2.66,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.local": {
     "speaker": "Keaten",
     "text": "Everything here is locally sourced.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 1.79
+    "status": "machine-aligned",
+    "seconds": 2.13,
+    "source": "2-17_Keaten_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 2.78,
+      "end": 4.91
+    },
+    "media": {
+      "start": 2.78,
+      "end": 4.91,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.where": {
     "speaker": "Moss",
@@ -34,8 +54,18 @@
     "speaker": "Keaten",
     "text": "Tyrosine.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 0.98
+    "status": "machine-aligned",
+    "seconds": 0.9,
+    "source": "2-17_Keaten_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 5.04,
+      "end": 5.94
+    },
+    "media": {
+      "start": 5.03,
+      "end": 5.93,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.dont-touch": {
     "speaker": "Moss",
@@ -58,8 +88,18 @@
     "speaker": "Dale",
     "text": "I ain’t touching it.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 1.52
+    "status": "machine-aligned",
+    "seconds": 1.2,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 0.04,
+      "end": 1.24
+    },
+    "media": {
+      "start": 15.82246,
+      "end": 17.02246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.holding": {
     "speaker": "Moss",
@@ -82,8 +122,18 @@
     "speaker": "Dale",
     "text": "I was just seein what it did.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 2.33
+    "status": "machine-aligned",
+    "seconds": 1.68,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 1.33,
+      "end": 3.01
+    },
+    "media": {
+      "start": 17.14246,
+      "end": 18.82246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.is-touching": {
     "speaker": "Moss",
@@ -106,22 +156,32 @@
     "speaker": "Keaten",
     "text": "Here at Keatland Neurochemical Industries, we transform humble amino acids into motivation, vigilance, and cardiovascular consequences.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 4.76,
+    "status": "machine-aligned",
+    "seconds": 8.42246,
     "subtitles": [
       {
         "at": 0,
         "text": "Here at Keatland Neurochemical Industries,"
       },
       {
-        "at": 1.95,
+        "at": 2.51,
         "text": "we transform humble amino acids into motivation,"
       },
       {
-        "at": 3.55,
+        "at": 5.49,
         "text": "vigilance, and cardiovascular consequences."
       }
-    ]
+    ],
+    "source": "2-17_Keaten_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 6.04,
+      "end": 14.52
+    },
+    "media": {
+      "start": 6.05,
+      "end": 14.47246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.punctuation": {
     "speaker": "Moss",
@@ -144,8 +204,18 @@
     "speaker": "Keaten",
     "text": "Precisely.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 0.98
+    "status": "machine-aligned",
+    "seconds": 1.11,
+    "source": "2-17_Keaten_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 14.58,
+      "end": 15.69
+    },
+    "media": {
+      "start": 14.59246,
+      "end": 15.70246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.dale": {
     "speaker": "Moss",
@@ -168,8 +238,18 @@
     "speaker": "Dale",
     "text": "What?",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 0.98
+    "status": "machine-aligned",
+    "seconds": 0.69,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 3.2,
+      "end": 3.89
+    },
+    "media": {
+      "start": 18.94246,
+      "end": 19.63246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.off": {
     "speaker": "Moss",
@@ -192,8 +272,18 @@
     "speaker": "Dale",
     "text": "I ain’t doin nothin.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 1.52
+    "status": "machine-aligned",
+    "seconds": 1.48,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 4.02,
+      "end": 5.5
+    },
+    "media": {
+      "start": 19.75246,
+      "end": 21.23246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.caught": {
     "speaker": "Moss",
@@ -216,8 +306,18 @@
     "speaker": "Dale",
     "text": "I was just seein what it did.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 2.33
+    "status": "machine-aligned",
+    "seconds": 1.75,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 5.68,
+      "end": 7.43
+    },
+    "media": {
+      "start": 21.35246,
+      "end": 23.10246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.back": {
     "speaker": "Moss",
@@ -240,22 +340,52 @@
     "speaker": "Worker",
     "text": "MR. KEAT! SOMEBODY OPENED THE NOREPINEPHRINE BYPASS!",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 2.33
+    "status": "machine-aligned",
+    "seconds": 3.42429,
+    "source": "1-19_Worker_Bypass_Warning.mp3.mp3",
+    "clip": {
+      "start": 0,
+      "end": 3.45
+    },
+    "media": {
+      "start": 27.78,
+      "end": 31.20429,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.denial": {
     "speaker": "Dale",
     "text": "…I ain’t do that.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 1.52
+    "status": "machine-aligned",
+    "seconds": 1.39,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 7.61,
+      "end": 9.0
+    },
+    "media": {
+      "start": 23.22246,
+      "end": 24.61246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.hey": {
     "speaker": "Dale",
     "text": "Hey.",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 0.98
+    "status": "machine-aligned",
+    "seconds": 0.76754,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 9.2,
+      "end": 9.99
+    },
+    "media": {
+      "start": 24.73246,
+      "end": 25.5,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.dont": {
     "speaker": "Moss",
@@ -313,8 +443,18 @@
     "speaker": "Dale",
     "text": "Y’all feel like we should be doing somethin?",
     "scene": "works-opening",
-    "status": "recording-unavailable",
-    "seconds": 2.6
+    "status": "machine-aligned",
+    "seconds": 2.04,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 10.21,
+      "end": 12.25
+    },
+    "media": {
+      "start": 25.62,
+      "end": 27.66,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    }
   },
   "works.wonk-ass": {
     "speaker": "Moss",
