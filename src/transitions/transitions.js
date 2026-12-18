@@ -385,106 +385,20 @@ export class Transitions {
     return true;
   }
 
-  // ---------------------------------------------------------------- the Catecholamine Works
-  // In: you walk up to the steel double door in the Backrooms; it swings open into light so bright it
-  // whites everything out - and you are standing in a doorway high in the north wall of the factory,
-  // looking out over the vats; then down the spiral staircase behind Keaten's cane, onto the floor.
+  // A short threshold fade joins two separate realms at their floor-level doors.
   worksIn({ story, works, setRealm }) {
+    const threshold = story.back.worksDoor.clone().add(story.root.position);
     if (this.active) return;
-    const cam = this.camera; this.player.enabled = false;
-    const S0 = cam.position.clone(), Q0 = cam.quaternion.clone();
-    const doorW = story.back.worksDoor.clone().add(story.root.position); // world, in front of the door (corridor side)
-    const front = doorW.clone().setY(doorW.y + 1.7).add(new THREE.Vector3(0, 0, -0.8));
-    const into = front.clone().add(new THREE.Vector3(0, 0, 1.6));
-    const qDoor = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0, 'YXZ'));
-    const ST = works.stair, Wo = works.root.position;
-    const door = works.door.clone(); // world: the doorway high in the north wall
-    const landing = door.clone().add(new THREE.Vector3(0, 1.7, 1.2)), edge = new THREE.Vector3(ST.c.x, ST.y0, ST.c.z - ST.r - 0.6).add(Wo).add(new THREE.Vector3(0, 1.7, 0));
-    const nTurn = ST.turns * Math.PI * 2;
-    const stairAt = (u) => { const a = ST.aTop - u * nTurn, y = ST.y0 * (1 - u); return { a, p: new THREE.Vector3(ST.c.x + Math.cos(a) * ST.r * 0.6, y, ST.c.z + Math.sin(a) * ST.r * 0.6).add(Wo) }; };
-    const endPos = works.arrival.pos.clone(), endYaw = works.arrival.yaw;
-    const endEye = endPos.clone().setY(endPos.y + 1.7);
-    const A = 1.3, B = 3.2, C = 6.2, Dd = 15.5, DUR = 17.5;
-    const leaves = story.back.worksLeaves || [];
-    let swapped = false, opened = false, lastStep = -1;
-    const K = works.cast.keaten;
-    this.active = {
-      name: 'works-in', dur: DUR,
-      step: (t) => {
-        const P = this.post.uniforms;
-        if (t < A) { const k = ease(t / A); cam.position.lerpVectors(S0, front, k); cam.quaternion.copy(Q0).slerp(qDoor, k); return; }
-        if (t < B) {
-          const u = (t - A) / (B - A);
-          if (!opened) { opened = true; story.sAudio.doorSwing(doorW.clone().setY(doorW.y + 1.2)); this.audio?.whoosh(3, true); }
-          leaves.forEach((l) => { l.hinge.rotation.y = l.s * ease(Math.min(1, u * 1.6)) * Math.PI * 0.45; });
-          cam.position.lerpVectors(front, into, ease(u)); cam.quaternion.copy(qDoor);
-          P.uFlash.value = Math.pow(u, 1.6) * 1.6; P.uChroma.value = 0.002 * u;
-          return;
-        }
-        if (!swapped) { swapped = true; leaves.forEach((l) => { l.hinge.rotation.y = 0; }); setRealm('works'); works.reset(); }
-        if (t < C) { // the doorway: the hall opens out below you
-          const u = (t - B) / (C - B), k = ease(u);
-          const p = landing.clone().lerp(edge, k); cam.position.copy(p);
-          const look = new THREE.Vector3(Wo.x - 2, Wo.y + 3 + 6 * (1 - k), Wo.z + 8);
-          cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(p, look, new THREE.Vector3(0, 1, 0)));
-          P.uFlash.value = 1.6 * Math.pow(Math.max(0, 1 - u * 1.4), 2);
-          K.visible = true; const ks = stairAt(Math.min(1, 0.02 + u * 0.05)); K.place(ks.p.clone().sub(Wo), -ks.a + Math.PI); K.fig.pose = 'walk'; K.fig.speed = 1;
-          return;
-        }
-        if (t < Dd) { // down the spiral behind Keaten
-          const u = (t - C) / (Dd - C), k = u; // constant pace on the steps
-          const s = stairAt(k), ahead = stairAt(Math.min(1, k + 0.035));
-          const p = s.p.clone().setY(s.p.y + 1.7 + Math.abs(Math.sin(k * 120)) * 0.03); cam.position.copy(p);
-          const ka = stairAt(Math.min(1, k + 0.07)); K.place(ka.p.clone().sub(Wo), Math.atan2(ahead.p.x - s.p.x, ahead.p.z - s.p.z)); K.fig.pose = 'walk'; K.fig.speed = 1;
-          const look = ahead.p.clone().setY(ahead.p.y + 1.2).lerp(new THREE.Vector3(Wo.x, Wo.y + 1, Wo.z + 6), 0.35);
-          cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(p, look, new THREE.Vector3(0, 1, 0)));
-          const stepI = Math.floor(k * 60); if (stepI !== lastStep) { lastStep = stepI; if (stepI % 2 === 0) works.wAudio.tch(K.fig.group.getWorldPosition(new THREE.Vector3()), 0.18); }
-          return;
-        }
-        const u = Math.min(1, (t - Dd) / (DUR - Dd)), k = ease(u);
-        const s = stairAt(1); const p0 = s.p.clone().setY(s.p.y + 1.7);
-        const p = p0.lerp(endEye, k); cam.position.copy(p);
-        const dir = new THREE.Vector3(-Math.sin(endYaw), 0, -Math.cos(endYaw));
-        const look = p.clone().addScaledVector(dir, 10); look.y -= 0.6 * (1 - k);
-        cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(p, look, new THREE.Vector3(0, 1, 0)));
-      },
-      end: () => { this.player.teleport(endPos, endYaw, 0); works.start(); },
-    };
-    this.t = 0;
+    story.sAudio.doorSwing(threshold.setY(threshold.y+1.2));
+    this.fadeTo({
+      setRealm, realm:'works', pos:works.arrival.pos, yaw:works.arrival.yaw,
+      after:() => works.start(), dur:.72,
+    });
   }
-  // Out: back up the spiral at a clip, into the white doorway, and out into the Backrooms corridor.
-  worksOut({ story, works, setRealm }) {
-    if (this.active) return;
-    const cam = this.camera; this.player.enabled = false;
-    const S0 = cam.position.clone(), Q0 = cam.quaternion.clone();
-    const ST = works.stair, Wo = works.root.position, nTurn = ST.turns * Math.PI * 2;
-    const stairAt = (u) => { const a = ST.aTop - u * nTurn, y = ST.y0 * (1 - u); return new THREE.Vector3(ST.c.x + Math.cos(a) * ST.r * 0.6, y + 1.7, ST.c.z + Math.sin(a) * ST.r * 0.6).add(Wo); };
-    const doorW = story.back.worksDoor.clone().add(story.root.position);
-    const endPos = doorW.clone().add(new THREE.Vector3(0, 0, -0.4)), endYaw = -Math.PI / 2; // facing on down the corridor
-    const A = 0.8, B = 5.2, DUR = 7.2;
-    let swapped = false;
-    this.audio?.whoosh(2, true);
-    this.active = {
-      name: 'works-out', dur: DUR,
-      step: (t) => {
-        const P = this.post.uniforms;
-        if (t < A) { const k = ease(t / A); cam.position.lerpVectors(S0, stairAt(1), k); cam.quaternion.copy(Q0); return; }
-        if (t < B) {
-          const u = (t - A) / (B - A), k = ease(u);
-          const p = stairAt(1 - k), q = stairAt(Math.max(0, 1 - k - 0.05)); cam.position.copy(p);
-          cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(p, q.setY(q.y + 0.4), new THREE.Vector3(0, 1, 0)));
-          P.uFlash.value = Math.pow(Math.max(0, (u - 0.7) / 0.3), 2) * 1.6;
-          return;
-        }
-        if (!swapped) { swapped = true; setRealm('story'); }
-        const v = Math.min(1, (t - B) / (DUR - B));
-        const p = endPos.clone().setY(endPos.y + 1.7).add(new THREE.Vector3(0, 0, 0.6 * (1 - ease(v)))); cam.position.copy(p);
-        cam.quaternion.setFromEuler(new THREE.Euler(0, endYaw, 0, 'YXZ'));
-        P.uFlash.value = 1.6 * Math.pow(Math.max(0, 1 - v * 1.6), 2);
-      },
-      end: () => { this.player.teleport(endPos, endYaw, 0); },
-    };
-    this.t = 0;
+
+  worksOut({ story, setRealm }) {
+    const threshold = story.back.worksDoor.clone().add(story.root.position).add(new THREE.Vector3(0,0,-.55));
+    this.fadeTo({setRealm,realm:'story',pos:threshold,yaw:-Math.PI/2,dur:.65});
   }
 
   /** Short fade used by the toad directory. `prepare` (build a zone, reset it) runs while the

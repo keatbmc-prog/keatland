@@ -331,7 +331,7 @@ async function boot() {
     registerSlot('character:keatenBackrooms', story.back.keaten.group, [story.back.keaten.body]);
     registerSlot('character:dale', story.dale.fig.group, [story.dale.fig.body]);
     // --- the Catecholamine Works: through the steel door in the Backrooms (story Parts Four to Six)
-    works = buildWorks({ scene, renderer, post, quality, collision, audio, voice, lights: { moon, hemi, rimLight }, transitions, player, camera });
+    works = buildWorks({ scene, renderer, post, quality, collision, audio, lights: { moon, hemi, rimLight }, captionSurface:story.live.captionSurface });
     works.setActive(false); works.root.visible = false;
     // the story realm's art direction (toon shading, rims, alive props, eyes, speaker critters)
     { const F = works.factory; mergeStaticHall(F?.group, [F?.barricade, F?.wheel, F?.gauge, ...(F?.plates || []).map((p) => p.m)]); }
@@ -339,6 +339,7 @@ async function boot() {
     mergeStaticHall(story.reception?.group, [], 'story:reception-batch');
     mergeStaticHall(story.back?.group, [], 'story:backrooms-batch');
     fun?.physics.registerScenery(story.root, 'story');
+    fun?.physics.registerScenery(works.root, 'works');
     for (const zone of [story, works]) {
       const surfaces = [];
       zone.root.traverse(o => {
@@ -357,7 +358,6 @@ async function boot() {
     registerSlot('character:daleWorks', works.cast.dale.fig.group, [works.cast.dale.fig.body]);
     registerSlot('character:worker', works.cast.worker.fig.group, [works.cast.worker.fig.body]);
     registerSlot('prop:drainStopper', works.factory.plug);
-    registerSlot('prop:execChair', works.cast.office);
     registerSlot('prop:cjpPanel', works.factory.cjp);
     if (lazy) applyOverrides('./');
     return story;
@@ -421,7 +421,7 @@ async function boot() {
     // touchStyle: how the hand touches it (fpBody.reach): 'poke' small things, 'slap' big things and
     // creatures, null = either, at random
     if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', travel: true, touchStyle: 'poke', run: depart };
-    if (notes.has(JOURNAL) && !(realm === 'works' && works.director.gate === 'pull')) {
+    if (notes.has(JOURNAL)) {
       const specimens = specimensHere();
       if (specimens.length) {
         const observation = specimenAction(specimens, camera, collision, (entry) => inventory.show('specimen', entry));
@@ -444,7 +444,13 @@ async function boot() {
     }
     if (realm === 'jungle') return nearPortal(jungle.exitPortal, 5) ? { label: 'return', travel: true, touchStyle: 'slap', run: jungleOut } : null;
     if (realm === 'encounters') return enc.action(player);
-    if (realm === 'works') { const h = works.hint(player); return h ? { label: h, travel: h === 'upstairs', touchStyle: null, run: () => { if (works.interact(player) === 'out') worksOut(); } } : null; } // the pull gate, the stair out: either
+    if (realm === 'works') {
+      const label = works.hint(player);
+      if (!label) return null;
+      const scene = /^(watch|resume|replay) /.test(label);
+      if (scene && fun.physics.canGrab?.()) return null;
+      return { label, scene, travel:!scene, touchStyle:'poke', run:() => { if (works.interact(player,camera) === 'out') worksOut(); } };
+    }
     if (realm === 'smithy') return smithy?.action(smithyOut) ?? null; // the crank, the grinder switch, the bell, the stock drum, the way back
     if (realm === 'cemetery') return null; // nothing to use up there (the hand still reaches: a slap, a poke)
     if (p.distanceTo(L.below.door) < 3.5) return { label: 'enter the garden', travel: true, touchStyle: 'poke', run: gardenIn };
@@ -459,11 +465,14 @@ async function boot() {
   };
   let lastAction = null, lastActionT = -9, actionsFired = 0;
   let sceneButtonLabel = '';
-  const mobileSceneLabel = () => touchMode && entered && realm === 'story' && player.enabled &&
-    !inventory.open && !transitions.busy && fun.triggersOK() ? story.sceneHint(player) : '';
+  const mobileSceneLabel = () => {
+    if (!touchMode || !entered || !player.enabled || inventory.open || transitions.busy || !fun.triggersOK()) return '';
+    if (realm === 'story') return story.sceneHint(player);
+    return realm === 'works' ? works.sceneHint(player) : '';
+  };
   if (touchMode) sceneButton.addEventListener('click', () => {
     if (!sceneButtonLabel || mobileSceneLabel() !== sceneButtonLabel) return;
-    if (!story.startScene(player, sceneButtonLabel)) return;
+    if (!(realm === 'works' ? works.startScene(player,sceneButtonLabel,camera) : story.startScene(player,sceneButtonLabel))) return;
     actionsFired++;
     sceneButtonLabel = '';
     sceneButton.hidden = true;
@@ -567,6 +576,7 @@ async function boot() {
   });
   player.onTeleport = () => { lastAction = null; fun.onTeleport(); };
   fun.physics.registerScenery(story?.root, 'story');
+  fun.physics.registerScenery(works?.root, 'works');
   fun.physics.registerScenery(enc?.root, 'encounters');
   // --- the Smithy (src/smithy/): built the first time the lever at the sword is pulled; in and out through the heat
   const ensureSmithy = () => {
@@ -665,7 +675,7 @@ async function boot() {
   if (jungle) { setRealm('jungle'); swarm.mesh.visible = true; renderer.compile(scene, camera); swarm.mesh.visible = false; }
   if (story) { setRealm('story'); renderer.compile(scene, camera); }
   if (enc) { setRealm('encounters'); renderer.compile(scene, camera); }
-  if (works) { setRealm('works'); works.hold.group.visible = true; works.flood.surface.visible = true; renderer.compile(scene, camera); works.hold.group.visible = false; works.flood.surface.visible = false; }
+  if (works) { setRealm('works'); renderer.compile(scene, camera); }
   if (cemetery) {
     // compile the cave's programs with what exists of it now (the stone is grown later, same materials);
     // the cemetery is the starting realm
@@ -717,7 +727,7 @@ async function boot() {
     hubPortal.update(dt, t);
     entrance.update(dt, t);
     if (realm === 'story') story.update(dt, t, player, camera, { entered, busy: transitions.busy, reading: inventory.open });
-    if (realm === 'works') works.update(dt, t, player, camera, { busy: transitions.busy });
+    if (realm === 'works') works.update(dt, t, player, camera, { busy:transitions.busy, reading:inventory.open });
     enc?.update(dt, t, player, camera, { busy: transitions.busy });
     hubLog.update(dt, t);
     storyStyle?.update(dt, t, camera, realm);
@@ -728,7 +738,7 @@ async function boot() {
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
     if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery' && realm !== 'smithy' && realm !== 'garden') {
-      voice.update(t, realm, camera, { ambient: realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.running) });
+      voice.update(t, realm, camera, { ambient: realm === 'works' ? !works.director.running && !works.factory.alarm : realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.running) });
     }
     flock.update(dt, t, ctx);
     if (realm === 'hub') hubCast.update(dt);
@@ -747,7 +757,7 @@ async function boot() {
       if (realm === 'gallery') { if (gallery.touchingExit(p)) portalOut(); }
       else if (realm === 'jungle') { if (throughPortal(jungle.exitPortal)) jungleOut(); }
       else if (realm === 'story') { /* the way out is the lectern or the EXIT door (interact) */ }
-      else if (realm === 'works') { /* the way out is the foot of the spiral stair (interact) */ }
+      else if (realm === 'works') { /* return through the floor-level entrance */ }
       else if (realm === 'encounters') {
         if (throughPortal(enc.departure.portal)) depart();
         else if (enc.throughExit(p)) encOut();
@@ -773,8 +783,8 @@ async function boot() {
       if (playLabel) sceneButton.textContent = playLabel[0].toUpperCase() + playLabel.slice(1);
     }
     const actionHint = act?.label || (entered && fun.physics.hint?.()) || '';
-    const storyGuide = !actionHint && entered && realm === 'story' && !inventory.open &&
-      !transitions.busy && story.guide(player);
+    const storyGuide = !actionHint && entered && !inventory.open && !transitions.busy &&
+      (realm === 'story' ? story.guide(player) : realm === 'works' && works.guide(player));
     const hint = actionHint || storyGuide;
     if (hint) hintText.textContent = hint;
     hintEl.classList.toggle('on', !!hint);
@@ -972,8 +982,8 @@ async function boot() {
     smithyGo(x, z, yaw = 0, pitch = 0) { ensureSmithy(); if (realm !== 'smithy') setRealm('smithy'); lastAction = null; player.teleport(new THREE.Vector3(SMITHY_AT.x + x, SMITHY_AT.y, SMITHY_AT.z + z), yaw, pitch); },
     /** teleport inside the Encounters woods, local coords (src/zones/encounters/layout.js) */
     encGo(x, z, yaw = 0, pitch = 0) { ensureEnc(); if (realm !== 'encounters') setRealm('encounters'); player.teleport(new THREE.Vector3(900 + x, -300 + 4, z), yaw, pitch); },
-    /** teleport inside the Works, local coords (src/zones/works/layout.js); `label` jumps the scene there */
-    worksGo(x, z, yaw = 0, pitch = 0, label = null) { ensureStory(); if (realm !== 'works') { setRealm('works'); works.reset(); } if (label) works.jump(label); player.teleport(new THREE.Vector3(x, 0, z).add(WORKS_ORIGIN).setY(WORKS_ORIGIN.y + 4), yaw, pitch); },
+    /** Teleport inside the Works in factory-local coordinates. */
+    worksGo(x, z, yaw = 0, pitch = 0) { ensureStory(); if (realm !== 'works') { setRealm('works'); works.start(); } player.teleport(new THREE.Vector3(x, 0, z).add(WORKS_ORIGIN).setY(WORKS_ORIGIN.y + 4), yaw, pitch); },
     storyGo(x, z, yaw = 0, pitch = 0) { ensureStory(); if (realm !== 'story') { setRealm('story'); story.reset(); } player.teleport(new THREE.Vector3(x, 0, z).add(STORY_ORIGIN).setY(STORY_ORIGIN.y + 5), yaw, pitch); },
     get jungle() { return ensureJungle(); }, get stalker() { ensureJungle(); return stalker; }, voice, hubPortal, jungleIn() { jungleIn(); }, jungleOut() { jungleOut(); },
     voiceSay(say) { const l = say ? voice.lines.find((x) => x.say === say) : voice._pick(realm); voice.speak(l, camera); return l?.text; },

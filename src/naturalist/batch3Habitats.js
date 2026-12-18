@@ -75,7 +75,7 @@ export function receptionFieldGuide(root, trees) {
 
 export function worksFieldGuide(root) {
   // Damp packing wood on the far side of the spiral foot, beneath the first turn.
-  const wood = V(24.31, 0.12, -35.82);
+  const wood = V(-12.5, 0.12, -5.18);
   woodFragment(root, wood, { length: 0.57, radius: 0.15, yaw: 1.77, slope: 0.035 });
   return [placeBatch3Specimen(root, 'orange-bracket', wood.clone().add(V(0.10, 0.01, 0.01)),
     { yaw: Math.PI / 2, scale: 0.82 })];

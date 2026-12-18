@@ -161,7 +161,7 @@ export function restyleStory({ scene, story, works, collision, quality, keep = [
 
   // sweep after dressing so the new pieces get zone rims too (already-toon materials are skipped)
   sweep(story.root, (p) => zoneOfStory(p));
-  sweep(works.root, () => 'works');
+  // The Works keeps its machined metal and fixed stair geometry.
 
   // the walls' warp at head height round the player (see CollisionWorld.wallShift): sampled at a few
   // heights between the shoulders and the top of the head, keeping the strongest push
@@ -174,7 +174,7 @@ export function restyleStory({ scene, story, works, collision, quality, keep = [
   return {
     lot, backrooms: br, works: wg, stats,
     /** the wall shift for a realm (null when the architecture does not bend) */
-    wallShift(realm) { return !useWarp ? null : realm === 'story' ? wallShift(storyWarp) : realm === 'works' ? wallShift(worksWarp) : null; },
+    wallShift(realm) { return !useWarp ? null : realm === 'story' ? wallShift(storyWarp) : null; },
     update(dt, t, camera, realm) {
       TOON.time.value = t;
       PA.talk = Math.max(0, PA.talk - dt);
