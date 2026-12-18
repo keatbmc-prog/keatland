@@ -24,6 +24,10 @@ export function wordPhonemes(word, { shout = false, long = 0 } = {}) {
   return out;
 }
 
+// For large interiors. Linear distance gain levels off at two thirds beyond 48 m;
+// HRTF still uses the actor's full position, including height.
+export const ROOM_DIALOGUE = Object.freeze({ distanceModel:'linear', refDistance:8, rolloffFactor:1/3, maxDistance:48, gain:.88 });
+
 export class StoryAudio {
   constructor(engine) { this.E = engine; this.ready = false; this.lvl = { wind: 0, buzz: 0, hold: 0, out: 0 }; this.nextHawk = 30; this.paQueue = Promise.resolve(); }
 
@@ -88,7 +92,13 @@ export class StoryAudio {
     const duration = Math.min(media.end, buffer.duration) - media.start;
     if (duration <= 0) return null;
     const pos = position();
-    const pan = phone ? null : this.E.panner(pos.x, pos.y, pos.z, pa ? 6 : 2.6);
+    const profile = !phone && !pa ? this.dialogueProfile : null;
+    const pan = phone ? null : this.E.panner(pos.x, pos.y, pos.z, profile?.refDistance ?? (pa ? 6 : 2.6));
+    if (profile) {
+      pan.distanceModel = profile.distanceModel;
+      pan.rolloffFactor = profile.rolloffFactor;
+      pan.maxDistance = profile.maxDistance;
+    }
     const filter = pa && ctx.createBiquadFilter();
     const gain = ctx.createGain();
     const analyser = ctx.createAnalyser();
@@ -157,7 +167,7 @@ export class StoryAudio {
   _burst(pos, { dur = 0.5, f = 600, q = 0.8, gain = 0.8, thump = 0, ref = 3 } = {}) {
     if (!this.E.ctx || !this.ready) return;
     const E = this.E, ctx = E.ctx, t = ctx.currentTime;
-    const pan = E.panner(pos.x, pos.y, pos.z, ref); pan.connect(this.out);
+    const pan = E.panner(pos.x, pos.y, pos.z, ref); pan.connect(this.effectsOut ?? this.out);
     const s = ctx.createBufferSource(); s.buffer = E.noiseBuf; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
     const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(bp).connect(g).connect(pan); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);

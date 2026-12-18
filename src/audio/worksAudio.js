@@ -7,20 +7,23 @@
 //   KRRRUNK of the plug, the TINK, the WHOOOOSH, the KRRRAAANG and THOOM of the bolts, the KONK
 //   of the valves, the MMMNNNGGG of the system settling, tch-tch gears, the ding, the CLANK
 //   behind the FREEDOMLAND door, a slurp, a ceiling coming down, and a guitar phrase in the tide.
-import { StoryAudio } from './storyAudio.js';
+import { StoryAudio, ROOM_DIALOGUE } from './storyAudio.js';
 
 export class WorksAudio extends StoryAudio {
   constructor(engine, { vats = [], conveyor = null, beacons = [], drain = null, toWorld }) {
     super(engine);
+    this.dialogueProfile = ROOM_DIALOGUE;
     Object.assign(this, { vatsL: vats, conveyorL: conveyor, beaconsL: beacons, drainL: drain, W: toWorld });
     this.lv = { power: 1, alarm: 0, flood: 0, vortex: 0, front: null };
   }
   _init() {
     super._init();
     const E = this.E, ctx = E.ctx;
+    this.effectsOut = ctx.createGain();
+    this.effectsOut.connect(this.out);
     this.room.buffer = E.impulse(3.4, 2.2); this.roomWet.gain.value = 0.45;
     // machinery: a low drone per vat (two partials + filtered rumble), slowly beating against each other
-    this.machG = ctx.createGain(); this.machG.gain.value = 0; this.machG.connect(this.out);
+    this.machG = ctx.createGain(); this.machG.gain.value = 0; this.machG.connect(this.effectsOut);
     this.vatVoices = this.vatsL.map((v, i) => {
       const p = this.W(v); const pan = E.panner(p.x, p.y + 3, p.z, 6); pan.rolloffFactor = 0.9; pan.connect(this.machG);
       const g = ctx.createGain(); g.gain.value = 0.5; g.connect(pan);
@@ -34,7 +37,7 @@ export class WorksAudio extends StoryAudio {
     const cv = this.W(this.conveyorL); this.cvPan = E.panner(cv.x, cv.y + 1, cv.z, 4); this.cvPan.connect(this.machG);
     this.nextClink = 0; this.nextHiss = 2; this.nextBubble = 1;
     // siren: two beacons, a swept sawtooth through a horn-ish bandpass
-    this.sirenG = ctx.createGain(); this.sirenG.gain.value = 0; this.sirenG.connect(this.out);
+    this.sirenG = ctx.createGain(); this.sirenG.gain.value = 0; this.sirenG.connect(this.effectsOut);
     { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 320; this.sirenO = o; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.4; const sh = ctx.createWaveShaper(); const c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 3); } sh.curve = c;
       const g = ctx.createGain(); g.gain.value = 0.18; o.connect(bp).connect(sh).connect(g);
       this.beaconsL.slice(0, 3).forEach((b) => { const p = this.W(b); const pn = E.panner(p.x, p.y, p.z, 8); pn.rolloffFactor = 0.6; g.connect(pn).connect(this.sirenG); });
@@ -45,7 +48,7 @@ export class WorksAudio extends StoryAudio {
     { const s = E.noiseSrc(); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; const g = ctx.createGain(); g.gain.value = 1.0; s.connect(lp).connect(g).connect(this.roarG);
       const s2 = E.noiseSrc(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7; const g2 = ctx.createGain(); g2.gain.value = 0.35; s2.connect(bp).connect(g2).connect(this.roarG);
       const o = ctx.createOscillator(); o.frequency.value = 32; const og = ctx.createGain(); og.gain.value = 0.6; o.connect(og).connect(this.roarG); o.start(); }
-    this.churnG = ctx.createGain(); this.churnG.gain.value = 0; this.churnG.connect(this.out);
+    this.churnG = ctx.createGain(); this.churnG.gain.value = 0; this.churnG.connect(this.effectsOut);
     { const s = E.noiseSrc(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.5; const lfo = ctx.createOscillator(); lfo.frequency.value = 0.3; const lg = ctx.createGain(); lg.gain.value = 250; lfo.connect(lg).connect(bp.frequency); lfo.start(); s.connect(bp).connect(this.churnG); }
     this.nextDebris = 0;
     // the drain vortex: gurgle (LFO'd lowpass) + a rising whoosh at the drain
@@ -58,7 +61,7 @@ export class WorksAudio extends StoryAudio {
   // ------------------------------------------------------------------ one-shots (pos = world)
   _tone(pos, { f = 200, f2 = null, type = 'sine', dur = 0.5, gain = 0.4, ref = 4, q = 0, filt = null, attack = 0.005 } = {}) {
     if (!this.ready) return; const ctx = this.E.ctx, t = ctx.currentTime;
-    const pan = this.E.panner(pos.x, pos.y, pos.z, ref); pan.connect(this.out);
+    const pan = this.E.panner(pos.x, pos.y, pos.z, ref); pan.connect(this.effectsOut);
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
     const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     let n = o; if (filt) { const b = ctx.createBiquadFilter(); b.type = filt; b.frequency.value = q || 1000; b.Q.value = 2; n = o.connect(b); }
@@ -67,6 +70,10 @@ export class WorksAudio extends StoryAudio {
   }
   /** metal: a few inharmonic partials */
   _metal(pos, { f = 300, dur = 1.2, gain = 0.4, ref = 5 } = {}) { for (const [m, a] of [[1, 1], [2.76, 0.5], [5.4, 0.3], [8.93, 0.15]]) this._tone(pos, { f: f * m, dur: dur / Math.sqrt(m), gain: gain * a, ref }); }
+  gantryKnock(pos) {
+    this._metal(pos, { f:510, dur:.7, gain:.56, ref:10 });
+    this._burst(pos, { dur:.14, f:2300, q:2, gain:.24, ref:10 });
+  }
   squeak(pos) { this._tone(pos, { f: 900 + Math.random() * 400, f2: 1400, type: 'sawtooth', dur: 0.45, gain: 0.08, filt: 'bandpass', q: 1800, attack: 0.08 }); }
   tink(pos) { this._metal(pos, { f: 1250, dur: 0.6, gain: 0.25, ref: 3 }); }
   krunk(pos) { this._burst(pos, { dur: 0.9, f: 220, q: 0.6, gain: 0.9, thump: 1, ref: 6 }); this._tone(pos, { f: 70, f2: 40, type: 'sawtooth', dur: 1.0, gain: 0.3, filt: 'lowpass', q: 300 }); }
@@ -96,13 +103,14 @@ export class WorksAudio extends StoryAudio {
   /** WOOOOOOOOP: on/off */
   setAlarm(v) { this.lv.alarm = v; }
 
-  update(dt, { on = false, camera = null, power = 1, alarm = 0, flood = 0, front = null, vortex = 0, frontRun = 0 } = {}) {
+  update(dt, { on = false, camera = null, power = 1, alarm = 0, flood = 0, front = null, vortex = 0, frontRun = 0, speaking = false } = {}) {
     if (!this.E.ctx) return;
     if (!this.ready) { if (!on) return; this._init(); }
     const ctx = this.E.ctx, t = ctx.currentTime;
     this.out.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.5 : 0.15);
+    this.effectsOut.gain.setTargetAtTime(on && speaking ? .27 : 1, t, speaking ? .045 : .28);
     if (!on) return;
-    this.windG.gain.setTargetAtTime(0, t, 0.3); this.buzzG.gain.setTargetAtTime(0.12 * power, t, 0.5); this.holdG.gain.setTargetAtTime(0, t, 0.3);
+    this.windG.gain.setTargetAtTime(0, t, 0.3); this.buzzG.gain.setTargetAtTime(0.12 * power * (speaking ? .27 : 1), t, speaking ? .045 : .28); this.holdG.gain.setTargetAtTime(0, t, 0.3);
     this.machG.gain.setTargetAtTime(0.55 * power, t, power < 0.5 ? 1.5 : 0.5);
     // siren sweep: up for 1.1 s, down, repeat
     this.sirenT += dt; const ph = (this.sirenT % 1.6) / 1.6; this.sirenO.frequency.setTargetAtTime(alarm > 0 ? (ph < 0.7 ? 300 + ph / 0.7 * 620 : 920 - (ph - 0.7) / 0.3 * 600) : 300, t, 0.03);

@@ -10,7 +10,8 @@ const step = (seconds, blocking, id) => ({
 
 export const worksBeats = [
   beat('gantry', [
-    step(1.7), step(0, 'welcome', 'welcome'), step(3, 'descend'),
+    step(.7), step(3.9, 'reveal'), step(0, 'welcome', 'welcome'),
+    step(.65, 'hold-welcome'), step(3, 'descend'),
     step(0, 'source', 'local'), step(.5), step(0, 'question', 'where'),
     step(0, 'floor'), step(0, 'tyrosine', 'tyrosine'),
     step(0, 'notice-dale', 'dont-touch'), step(0, 'grab-wheel', 'aint-touching'),

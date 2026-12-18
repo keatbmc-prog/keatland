@@ -117,7 +117,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     update(dt,t,player,camera,{busy = false, reading = false} = {}) {
       lighting(dt,t,camera);
       // Keep the machinery and workers running even when the live dialogue is waiting.
-      wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm});
+      wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm,speaking:opening.speaking});
       opening.update(dt,t,{camera,player:local(player),busy,reading});
       factory.update(dt,t);
     },

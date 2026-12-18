@@ -1,4 +1,4 @@
-import { MathUtils, Mesh, Group, CylinderGeometry, BoxGeometry, MeshStandardMaterial } from 'three';
+import { MathUtils, Mesh, Group, CylinderGeometry, BoxGeometry, MeshStandardMaterial, SpotLight } from 'three';
 import { directHand } from '../../characters/rig.js';
 import { Figure } from '../../story/figures.js';
 import { V } from '../../story/kit.js';
@@ -51,9 +51,16 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
   haft.position.y = -.35; blade.position.y = -.89; shovel.add(haft, blade);
   crew[0].fig.hold(shovel,'R',V(0,-.086,.02));
 
+  const keyLight = new SpotLight(0xffdb9a,0,12,.24,.72,1.55);
+  keyLight.name = 'Gantry reveal';
+  keyLight.position.copy(gantry).add(V(2,4,-3.6));
+  keyLight.target.position.copy(gantry).add(V(0,1.18,0));
+  root.add(keyLight, keyLight.target);
+
   const actors = [k,m,d,w,...crew];
   const speech = buildLiveDialogue({ sound:audio, cues, surface, actors:{Keaten:k.fig,Moss:m.fig,Dale:d.fig,Worker:w.fig} });
   let grip = false, wheelAngle = 0, alarmAge = 0, armGesture, hands = [];
+  let revealLight = 0;
   let descent, inspectionTime = 0, welcomeWait = null, focusHold, alarmRunning = false;
   const stage = (actor, p) => {
     actor.place(p);
@@ -96,6 +103,7 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
     hands.length = 0;
     armGesture = descent = focusHold = null;
     inspectionTime = 0;
+    revealLight = keyLight.intensity = 0;
     const initial = checkpoint === 'gantry', done = checkpoint === 'complete';
     stage(k, initial ? gantry : done ? V(4.2,0,6.2) : keatenLine);
     stage(m, initial ? mossEntry : done ? V(3.5,0,7.02) : mossLine);
@@ -109,8 +117,8 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
     hat.visible = initial || done;
     cane.rotation.set(0,0,0);
     focus(k, initial ? mossEntry : done ? intake : lineLook);
-    focus(m, initial ? k : done ? intake : d);
-    focus(d, initial ? k : done ? intake : valveCenter);
+    focus(m, initial ? V(2,1,-10) : done ? intake : d);
+    focus(d, initial ? m : done ? intake : valveCenter);
     focus(w, done ? valveCenter : V(8.3,WL.catwalkY,WL.bridgeZ+1));
     grip = !initial;
     setValve(done ? 3.25 : checkpoint === 'bypass' ? Math.PI / 2 : 0);
@@ -145,12 +153,28 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
   }
 
   const blocking = {
+    reveal() {
+      audio.gantryKnock(gantry.clone().add(V(0,.22,0)).add(WORKS));
+      focus(m,k);
+      return timed(3.9,(_,t) => {
+        revealLight = 255 * ease((t-.18)/.9);
+        if (t > .62) focus(d,k);
+        if (t > .56 && t < 2.65) {
+          const point = body(m,-.34,1.7,.49);
+          point.y += .24;
+          hand(m,1,point,Math.sin(Math.PI*(t-.56)/2.09)*.83);
+        }
+        if (t > 1.5) armGesture = 'welcome';
+      });
+    },
     welcome() {
       armGesture = 'welcome';
-      audio.tch(gantry.clone().add(WORKS), .28);
-      return { finish() { armGesture = null; } };
+      return {};
     },
+    'hold-welcome'() { armGesture = 'welcome'; },
     descend() {
+      armGesture = null;
+      revealLight = 0;
       go(k, [V(-8.8,WL.catwalkY,WL.bridgeZ),V(-11,WL.catwalkY,WL.bridgeZ),spiralPoint(0)], 2.95, () => {
         descent = { u:0 };
         k.fig.lookAt = null;
@@ -238,7 +262,7 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
 
   const director = new SceneDirector({
     id:'motors-works-opening-v1', beats:worksBeats, restore,
-    eligible:({player,reading}) => !reading && near(player,anchor(),director.checkpoint === 'gantry' ? 12 : 15),
+    eligible:({reading}) => !reading,
     actions:{ dialogue:speech.dialogue, blocking:({name}) => blocking[name]() },
   });
   const anchor = () => director.checkpoint === 'line' ? V(3,0,8.3) :
@@ -275,6 +299,7 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
     }
     hands = [];
     if (!busy) director.update(dt,context);
+    keyLight.intensity = MathUtils.damp(keyLight.intensity,revealLight,4.5,dt);
     guideAlongStairs(dt);
     if (inspectionTime > 0) {
       inspectionTime = Math.max(0,inspectionTime-dt);
@@ -319,8 +344,8 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
       }
     }
     for (const {actor,side,target,weight} of hands) directHand(actor.fig.rig,side,target,weight);
-    speech.present(camera,{hidden:busy || reading,distance:30});
+    speech.present(camera,{hidden:busy || reading,distance:64});
   }
 
-  return { cast:{...cast,moss:m,crew},director, enter, leave, start, update, hint };
+  return { cast:{...cast,moss:m,crew},director, enter, leave, start, update, hint, get speaking() { return speech.speaking; } };
 }

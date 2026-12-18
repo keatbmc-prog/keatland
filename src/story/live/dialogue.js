@@ -60,6 +60,7 @@ export function buildLiveDialogue({ sound, cues, actors, actorFor, sourceFor, su
   }
   return {
     dialogue,
+    get speaking() { return lastCue !== null; },
     clear() { lastCue = null; caption.hidden = true; },
     present(camera, { hidden = false, air = null, distance = 14 } = {}) {
       const position = lastCue?.() ?? air?.at;
