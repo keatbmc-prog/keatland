@@ -108,9 +108,9 @@ export function buildJungle({ scene, mats, quality, collision }) {
   // ---------------------------------------------------------------- leaves
   const T = leafTextures();
   const kinds = {
-    broad: { geo: leafGeometry({ w: 0.62, h: 1.6, droop: 0.4, cup: 0.3 }), map: T.broad, em: T.broadE, mats: [] },
-    monstera: { geo: leafGeometry({ w: 1.05, h: 1.5, droop: 0.35, cup: 0.22 }), map: T.monstera, em: T.monsteraE, mats: [] },
-    frond: { geo: leafGeometry({ w: 0.7, h: 1.9, droop: 0.6, cup: 0.1 }), map: T.frond, em: T.frondE, mats: [] },
+    broad: { geo: leafGeometry({ w: 0.62, h: 1.6, droop: 0.4, cup: 0.3, sw: 2, sh: 4 }), map: T.broad, em: T.broadE, mats: [] },
+    monstera: { geo: leafGeometry({ w: 1.05, h: 1.5, droop: 0.35, cup: 0.22, sw: 2, sh: 4 }), map: T.monstera, em: T.monsteraE, mats: [] },
+    frond: { geo: leafGeometry({ w: 0.7, h: 1.9, droop: 0.6, cup: 0.1, sw: 2, sh: 4 }), map: T.frond, em: T.frondE, mats: [] },
   };
   const coverCell = 2, coverN = 44, cover = new Float32Array(coverN * coverN);
   const cIdx = (x, z) => { const i = Math.floor((x - J.x + 44) / coverCell), k = Math.floor((z - J.z + 44) / coverCell); return i < 0 || k < 0 || i >= coverN || k >= coverN ? -1 : k * coverN + i; };
@@ -164,20 +164,28 @@ export function buildJungle({ scene, mats, quality, collision }) {
     const s = 0.25 + rng() * 0.35;
     m4.compose(V(x, hAt(x, z) + 0.03, z), q, V(s, s, s)); litterMats.push(m4.clone());
   }
+  // cheaper blades for leaves seen from far / flat on the floor (canopy overhead, litter underfoot)
+  const canopyGeo = leafGeometry({ w: 1.05, h: 1.5, droop: 0.35, cup: 0.22, sw: 1, sh: 2 });
+  const litterGeo = leafGeometry({ w: 0.62, h: 1.6, droop: 0.4, cup: 0.3, sw: 1, sh: 1 });
+  // one mesh per leaf set (splitting into spatial cells raised draw calls more than culling saved);
+  // compute the real instance bounds so frustum culling can be on without leaves popping out
   const leafMeshes = [];
+  const addLeaves = (geo, mat, list, setup) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((m, i) => mesh.setMatrixAt(i, m)); setup(mesh);
+    mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1.5; // sway / player push margin
+    mesh.frustumCulled = true; root.add(mesh); leafMeshes.push(mesh);
+    return mesh;
+  };
   for (const K of Object.values(kinds)) {
-    const mesh = new THREE.InstancedMesh(K.geo, foliageMaterial({ map: K.map, emissiveMap: K.em, emissive: 0x2aff8a, emissiveIntensity: 0.14 }), K.mats.length);
-    K.mats.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.receiveShadow = true; mesh.frustumCulled = false;
-    root.add(mesh); leafMeshes.push(mesh);
+    addLeaves(K.geo, foliageMaterial({ map: K.map, emissiveMap: K.em, emissive: 0x2aff8a, emissiveIntensity: 0.14 }), K.mats, (mesh) => { mesh.receiveShadow = true; });
   }
-  const canopy = new THREE.InstancedMesh(kinds.monstera.geo, foliageMaterial({ map: T.monstera, emissiveMap: T.monsteraE, emissive: 0x2aff8a, emissiveIntensity: 0.05, push: 0, sway: 2.5 }), canopyMats.length);
-  canopyMats.forEach((m, i) => canopy.setMatrixAt(i, m)); canopy.castShadow = true; canopy.frustumCulled = false; root.add(canopy);
-  const litter = new THREE.InstancedMesh(kinds.broad.geo, foliageMaterial({ map: T.broad, emissiveMap: T.broadE, emissive: 0x2aff8a, emissiveIntensity: 0.05, push: 0, sway: 0 }), litterMats.length);
-  litterMats.forEach((m, i) => litter.setMatrixAt(i, m)); litter.receiveShadow = true; litter.frustumCulled = false; root.add(litter);
+  addLeaves(canopyGeo, foliageMaterial({ map: T.monstera, emissiveMap: T.monsteraE, emissive: 0x2aff8a, emissiveIntensity: 0.05, push: 0, sway: 2.5 }), canopyMats, (mesh) => { mesh.castShadow = true; });
+  addLeaves(litterGeo, foliageMaterial({ map: T.broad, emissiveMap: T.broadE, emissive: 0x2aff8a, emissiveIntensity: 0.05, push: 0, sway: 0 }), litterMats, (mesh) => { mesh.receiveShadow = true; });
   // dark masses up in the crowns so no sky shows through
   const crowns = [];
   for (const t of trunks) if (rng() < 0.7) { const b = blobGeometry(4 + rng() * 5, { detail: 2, noise: 0.5, seed: rng() * 50, squash: [1.2, 0.5, 1.2] }); b.translate(t.x, J.y + 24 + rng() * 8, t.z); crowns.push(b); }
-  const crownMesh = new THREE.Mesh(merge(crowns), organicMaterial({ color: 0x0b140b, color2: 0x030503, veinAmount: 0, roughness: 1, rim: 0.05 })); crownMesh.castShadow = true; root.add(crownMesh);
+  const crownMesh = new THREE.Mesh(merge(crowns), organicMaterial({ color: 0x0b140b, color2: 0x030503, veinAmount: 0, roughness: 1, rim: 0.05 })); crownMesh.castShadow = false; root.add(crownMesh); // hidden behind the canopy, which casts the dappled shadows
 
   // ---------------------------------------------------------------- light and air
   for (let i = 0; i < 9; i++) {

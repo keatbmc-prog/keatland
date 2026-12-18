@@ -95,8 +95,8 @@ export function leafTextures() {
 }
 
 /** A leaf blade: base at the origin, growing +Y, curved (droop) and cupped. */
-export function leafGeometry({ w = 0.6, h = 1.4, droop = 0.35, cup = 0.25 } = {}) {
-  const g = new THREE.PlaneGeometry(w, h, 4, 10);
+export function leafGeometry({ w = 0.6, h = 1.4, droop = 0.35, cup = 0.25, sw = 4, sh = 10 } = {}) {
+  const g = new THREE.PlaneGeometry(w, h, sw, sh);
   g.translate(0, h / 2, 0);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
