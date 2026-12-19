@@ -2,7 +2,7 @@
 //  - floodMaterial: the norepinephrine project tide. A MeshStandardMaterial patched so the surface
 //    is displaced on the GPU (a breaking front that sweeps in from the big doors, chop, a spiral
 //    funnel at the drain) and coloured from advected cell noise: sand, broken glass that sparkles,
-//    soaked wood, rusted scrap, trash, all in a murky amber liquor that glows a little at the crest.
+//    soaked wood, rusted scrap, trash, over a compacted bed of sand and scrap.
 //    The same height function lives in JS (floodHeight) so debris, rafts and swimmers ride it.
 //  - columnMaterial: glass reaction columns with liquid, rising bubbles and a meniscus.
 //  - shaftMaterial: soft additive light beams from the high windows, with drifting dust density.
@@ -21,19 +21,22 @@ float klWave(vec2 p, float t){
   return (0.12*sin(0.35*p.x + 1.3*t) + 0.10*sin(0.28*p.y - 1.1*t + 0.1*p.x) + 0.06*sin(0.9*(p.x+p.y) + 2.1*t) + 0.04*sin(1.7*p.x - 0.8*p.y + 2.9*t)) * uChop;
 }
 float klFloodH(vec2 p, float t){
-  float m = 1.0 - smoothstep(uFront - 5.0, uFront + 1.0, p.x);
-  float crest = 1.7 * exp(-pow((p.x - (uFront - 2.5)) / 2.4, 2.0)) * uSurge;
+  float edge = uFront + 1.1*sin(p.y*.46+t*1.7)*uSurge;
+  float m = 1.0 - smoothstep(edge - 3.1, edge + .35, p.x);
+  float crest = (1.55+.45*sin(p.y*1.2+t*3.2)) * exp(-pow((p.x-(edge-1.65))/1.9,2.0))*uSurge;
   float r = length(p - uDrain);
   float dip = uVortex * (4.2 / (r*r*0.12 + 1.0));
   float h = uLevel + klWave(p, t) * (0.4 + 0.6*clamp(uLevel+0.2, 0.0, 1.0)) + crest - dip;
-  return mix(-0.9, h, m);
+  return mix(-0.9, h, m * smoothstep(2.0,5.0,length(p-vec2(5.,-22.))));
 }`;
 
 /** JS mirror of klFloodH (no noise in it, so it matches exactly). */
 export function floodHeight(x, z, t) {
   const F = FLOOD;
-  const mm = 1 - THREE.MathUtils.smoothstep(x, F.uFront.value - 5.0, F.uFront.value + 1.0);
-  const crest = 1.7 * Math.exp(-(((x - (F.uFront.value - 2.5)) / 2.4) ** 2)) * F.uSurge.value;
+  const edge = F.uFront.value + 1.1*Math.sin(z*.46+t*1.7)*F.uSurge.value;
+  const mm = (1 - THREE.MathUtils.smoothstep(x,edge-3.1,edge+.35)) *
+    THREE.MathUtils.smoothstep(Math.hypot(x-5,z+22),2,5);
+  const crest = (1.55+.45*Math.sin(z*1.2+t*3.2)) * Math.exp(-(((x-(edge-1.65))/1.9)**2))*F.uSurge.value;
   const r = Math.hypot(x - F.uDrain.value.x, z - F.uDrain.value.y);
   const dip = F.uVortex.value * (4.2 / (r * r * 0.12 + 1));
   const w = (0.12 * Math.sin(0.35 * x + 1.3 * t) + 0.10 * Math.sin(0.28 * z - 1.1 * t + 0.1 * x) + 0.06 * Math.sin(0.9 * (x + z) + 2.1 * t) + 0.04 * Math.sin(1.7 * x - 0.8 * z + 2.9 * t)) * F.uChop.value;
@@ -44,7 +47,7 @@ export function floodHeight(x, z, t) {
 export const floodAt = (x) => x < FLOOD.uFront.value - 1.0;
 
 export function floodMaterial({ cheap = false } = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: 0x8a6a40, roughness: 0.35, metalness: 0.1, envMapIntensity: 0.3 }); // glossy goo (low env so it stays saturated, not pastel)
+  const m = new THREE.MeshStandardMaterial({ color: 0x8a6a40, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.12 }); // glossy goo (low env so it stays saturated, not pastel)
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, FLOOD, { uTime: U.time });
     sh.vertexShader = sh.vertexShader
@@ -78,15 +81,15 @@ export function floodMaterial({ cheap = false } = {}) {
           q.x -= uTime * 0.9 * (1.0 - uVortex);
           float n1 = kl_snoise(vec3(q * 0.22, uTime * 0.05));
           float n2 = kl_snoise(vec3(q * 0.9 + 4.0, uTime * 0.11));
-          vec2 c = klCell(q * 0.55 + n1 * 0.4);
+          vec2 c = klCell(q * 1.34 + n1 * 0.72);
           #ifdef KL_CHEAP
           vec2 c2 = vec2(1.0, 0.0); // phones: no broken-glass glints (saves a 9-tap cell pass)
           #else
           vec2 c2 = klCell(q * 1.6 + 7.0);
           #endif
-          vec3 murk = mix(vec3(0.0, 0.085, 0.075), vec3(0.07, 0.30, 0.0), 0.5 + 0.5 * n1);      // deep teal-to-acid goo
-          murk = mix(murk, vec3(0.34, 0.0, 0.20), smoothstep(0.35, 0.7, n2) * 0.65);            // magenta swirls
-          vec3 col = murk; float rough = 0.25; float metal = 0.0;
+          vec3 murk = mix(vec3(0.16, 0.095, 0.05), vec3(0.53, 0.34, 0.16), 0.5 + 0.5 * n1);      // deep teal-to-acid goo
+          murk = mix(murk, vec3(0.29, 0.13, 0.19), smoothstep(0.35, 0.7, n2) * 0.26);            // magenta swirls
+          vec3 col = murk; float rough = 0.91; float metal = 0.0;
           // things in it: patches of sand, soaked wood, rusted scrap, trash colours
           float chunk = (1.0 - smoothstep(0.18, 0.42, c.x)) * smoothstep(-0.2, 0.5, n2);
           vec3 thing = c.y < 0.3 ? vec3(1.0, 0.62, 0.22)                                 // sand (candy orange)
@@ -96,7 +99,9 @@ export function floodMaterial({ cheap = false } = {}) {
                      : c.y < 0.82 ? vec3(0.62, 0.12, 0.08)                               // red plastic
                      : c.y < 0.9 ? vec3(0.12, 0.28, 0.55)                                // blue tarp
                      : vec3(0.85, 0.8, 0.62);                                            // paper
-          col = mix(col, thing, chunk * 0.85);
+          col = mix(col, thing, 0.24 + chunk * 0.60);
+          float grit = klHash2(floor(q * 11.5)).x;
+          col *= (0.41 + 0.20*n1 + 0.16*n2 + 0.15*grit);
           rough = mix(rough, c.y < 0.3 ? 0.95 : c.y < 0.65 ? 0.8 : 0.45, chunk);
           metal = (c.y > 0.65 && c.y < 0.75) ? chunk * 0.8 : 0.0;
           // broken glass: tiny bright facets
@@ -105,12 +110,12 @@ export function floodMaterial({ cheap = false } = {}) {
           // foam at the breaking crest and in the funnel
           float crest = exp(-pow((p.x - (uFront - 2.5)) / 2.0, 2.0)) * uSurge;
           float foam = clamp(crest * (0.6 + 0.6 * n2) + uVortex * (1.0 - smoothstep(1.0, 5.0, r)) * (0.5 + 0.5 * sin(atan(dp.y, dp.x) * 6.0 - uTime * 8.0 + r * 2.0)), 0.0, 1.0);
-          col = mix(col, vec3(0.45, 0.9, 0.25), foam * 0.55); rough = mix(rough, 0.7, foam);
+          col = mix(col, vec3(0.68, 0.46, 0.26), foam * 0.3); rough = mix(rough, 0.7, foam);
           // the funnel throat goes dark
           col = mix(col, vec3(0.10, 0.02, 0.16), uVortex * (1.0 - smoothstep(0.4, 3.0, r)) * 0.8);
           diffuseColor.rgb = col;
           roughnessFactor = rough;
-          totalEmissiveRadiance += (vec3(0.18, 0.7, 0.05) * crest * 0.45 + vec3(0.0, 0.03, 0.025) + vec3(0.12, 0.0, 0.07) * smoothstep(0.5, 0.75, n2)) * uGlow * (0.6 + 0.4 * n1);
+          totalEmissiveRadiance += (vec3(0.08, 0.04, 0.015) * crest * 0.2 + vec3(0.01, 0.008, 0.005) + vec3(0.12, 0.0, 0.07) * smoothstep(0.5, 0.75, n2)) * uGlow * (0.6 + 0.4 * n1);
           vKlMetal = metal;
         }`)
       .replace('#include <lights_physical_fragment>', 'metalnessFactor = max(metalnessFactor, vKlMetal);\n#include <lights_physical_fragment>');

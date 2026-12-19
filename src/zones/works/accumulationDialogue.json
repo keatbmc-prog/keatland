@@ -1,0 +1,538 @@
+{
+  "accumulation.bottle": {
+    "speaker": "Keaten",
+    "text": "SEE?! THIS IS WHAT HAPPENS WHEN YOU BOTTLE STUFF UP AND YOU DON’T FINISH THINGS AND CLOSE YOUR LOOPS, DALE!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 5.840000000000001,
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "SEE?! THIS IS WHAT HAPPENS WHEN YOU BOTTLE STUFF UP"
+      },
+      {
+        "at": 3.15,
+        "text": "AND YOU DON’T FINISH THINGS AND CLOSE YOUR LOOPS, DALE!"
+      }
+    ]
+  },
+  "accumulation.look-at-me": {
+    "speaker": "Dale",
+    "text": "Why you lookin at me?!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.79
+  },
+  "accumulation.opened": {
+    "speaker": "Keaten",
+    "text": "YOU OPENED THE FUCKING THING!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.79
+  },
+  "accumulation.didnt": {
+    "speaker": "Dale",
+    "text": "I DIDN’T KNOW WHAT IT DID!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 2.06
+  },
+  "accumulation.emergency-only": {
+    "speaker": "Keaten",
+    "text": "IT SAID EMERGENCY DISTRIBUTION ONLY!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.79
+  },
+  "accumulation.emergencies": {
+    "speaker": "Dale",
+    "text": "I THOUGHT THAT MEANT IT WAS FOR EMERGENCIES!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 2.6
+  },
+  "accumulation.was-there": {
+    "speaker": "Keaten",
+    "text": "WAS THERE AN EMERGENCY?!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.52
+  },
+  "accumulation.now": {
+    "speaker": "Dale",
+    "text": "…there is now.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.25
+  },
+  "accumulation.hoop": {
+    "speaker": "Moss",
+    "text": "KEATEN!",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.82,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 23.52,
+      "end": 24.34
+    },
+    "media": {
+      "start": 0.0,
+      "end": 0.82,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.hold": {
+    "speaker": "Keaten",
+    "text": "DON’T LET GO!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.25
+  },
+  "accumulation.trying": {
+    "speaker": "Moss",
+    "text": "I’M TRYING!",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.36,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 24.34,
+      "end": 25.7
+    },
+    "media": {
+      "start": 0.94,
+      "end": 2.3,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.no": {
+    "speaker": "Moss",
+    "text": "No.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.74,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 25.88,
+      "end": 26.62
+    },
+    "media": {
+      "start": 2.42,
+      "end": 3.16,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.tin": {
+    "speaker": "Keaten",
+    "text": "But Moss, actually, if we cut that in ha…",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 2.87
+  },
+  "accumulation.no-projects": {
+    "speaker": "Moss",
+    "text": "NO NEW PROJECTS DURING THE PROJECT FLOOD.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 2.73,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 26.64,
+      "end": 29.37
+    },
+    "media": {
+      "start": 3.28,
+      "end": 6.01,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.hey": {
+    "speaker": "Dale",
+    "text": "HEY!",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.76754,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 9.2,
+      "end": 9.99
+    },
+    "media": {
+      "start": 6.13,
+      "end": 6.89754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    },
+    "note": "Reused matching standalone line from Dale’s Works recording."
+  },
+  "accumulation.found": {
+    "speaker": "Dale",
+    "text": "LOOK WHAT I FOUND!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.52
+  },
+  "accumulation.motherfucker": {
+    "speaker": "Keaten",
+    "text": "…motherfucker.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 0.9
+  },
+  "accumulation.no-dive": {
+    "speaker": "Moss",
+    "text": "KEATEN, NO.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.61,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 29.45,
+      "end": 31.06
+    },
+    "media": {
+      "start": 7.01754,
+      "end": 8.62754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.keaten": {
+    "speaker": "Moss",
+    "text": "KEATEN!",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.9,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 31.14,
+      "end": 32.04
+    },
+    "media": {
+      "start": 8.74754,
+      "end": 9.64754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.swim-problem": {
+    "speaker": "Moss",
+    "text": "KEATEN, YOU ARE SWIMMING IN THE PROBLEM.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 2.73,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 32.13,
+      "end": 34.86
+    },
+    "media": {
+      "start": 9.76754,
+      "end": 12.49754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.not-bad": {
+    "speaker": "Keaten",
+    "text": "Yeah, but look. It’s not even that bad. For me.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 3.14
+  },
+  "accumulation.can-handle": {
+    "speaker": "Keaten",
+    "text": "I mean, it’s not bad for me. I can handle it, though.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 3.68
+  },
+  "accumulation.metric": {
+    "speaker": "Moss",
+    "text": "THAT ISN’T THE METRIC!",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.65,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 34.88,
+      "end": 36.53
+    },
+    "media": {
+      "start": 12.61754,
+      "end": 14.26754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.watch": {
+    "speaker": "Keaten",
+    "text": "It’s not even hard to handle. Look.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 2.33
+  },
+  "accumulation.dont": {
+    "speaker": "Moss",
+    "text": "Don’t.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.92,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 36.63,
+      "end": 37.55
+    },
+    "media": {
+      "start": 14.38754,
+      "end": 15.30754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.look": {
+    "speaker": "Keaten",
+    "text": "Look.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 0.9
+  },
+  "accumulation.keaten-again": {
+    "speaker": "Moss",
+    "text": "KEATEN.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.83,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 37.65,
+      "end": 38.48
+    },
+    "media": {
+      "start": 15.42754,
+      "end": 16.25754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.no-hands": {
+    "speaker": "Keaten",
+    "text": "Look, I can do it with no hands.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 2.6
+  },
+  "accumulation.dare": {
+    "speaker": "Moss",
+    "text": "DON’T YOU FUCKING DARE.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 2.07,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 38.49,
+      "end": 40.56
+    },
+    "media": {
+      "start": 16.37754,
+      "end": 18.44754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.hands": {
+    "speaker": "Keaten",
+    "text": "No hands.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 0.98
+  },
+  "accumulation.form": {
+    "speaker": "Moss",
+    "text": "KEATEN, THE FACT THAT YOU HAVE DEVELOPED EXCELLENT FORM IN THE SEWAGE DOES NOT MAKE THIS A SWIMMING POOL.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 5.74,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 40.61,
+      "end": 46.35
+    },
+    "media": {
+      "start": 18.56754,
+      "end": 24.30754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    },
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "KEATEN, THE FACT THAT YOU HAVE DEVELOPED EXCELLENT FORM"
+      },
+      {
+        "at": 2.16,
+        "text": "IN THE SEWAGE DOES NOT MAKE THIS A SWIMMING POOL."
+      }
+    ]
+  },
+  "accumulation.pretty": {
+    "speaker": "Dale",
+    "text": "Shit. He is pretty good.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.79
+  },
+  "accumulation.reinforce": {
+    "speaker": "Moss",
+    "text": "DO NOT REINFORCE THIS.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 2.02,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 46.35,
+      "end": 48.37
+    },
+    "media": {
+      "start": 24.42754,
+      "end": 26.44754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.adaptation": {
+    "speaker": "Keaten",
+    "text": "See? Adaptation.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 0.98
+  },
+  "accumulation.talking": {
+    "speaker": "Moss",
+    "text": "THIS IS EXACTLY WHAT WE WERE FUCKING TALKING ABOUT.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 3.03,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 48.37,
+      "end": 51.4
+    },
+    "media": {
+      "start": 26.56754,
+      "end": 29.59754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.comfortable": {
+    "speaker": "Keaten",
+    "text": "Get comfortable with the uncomfortable.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 1.79
+  },
+  "accumulation.aquatically": {
+    "speaker": "Moss",
+    "text": "NOT AQUATICALLY.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.8,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 51.4,
+      "end": 53.2
+    },
+    "media": {
+      "start": 29.71754,
+      "end": 31.51754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.worst": {
+    "speaker": "Moss",
+    "text": "You know what the worst part is?",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.7,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 53.42,
+      "end": 55.12
+    },
+    "media": {
+      "start": 31.63754,
+      "end": 33.33754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.what": {
+    "speaker": "Dale",
+    "text": "What?",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 0.69,
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "clip": {
+      "start": 3.2,
+      "end": 3.89
+    },
+    "media": {
+      "start": 33.45754,
+      "end": 34.14754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    },
+    "note": "Reused matching standalone line from Dale’s Works recording."
+  },
+  "accumulation.drowning": {
+    "speaker": "Moss",
+    "text": "He’s not drowning.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.56,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 55.13,
+      "end": 56.69
+    },
+    "media": {
+      "start": 34.26754,
+      "end": 35.82754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.exactly": {
+    "speaker": "Keaten",
+    "text": "Exactly.",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 0.9
+  },
+  "accumulation.problem": {
+    "speaker": "Moss",
+    "text": "THAT’S THE PROBLEM.",
+    "scene": "works-accumulation",
+    "status": "machine-aligned",
+    "seconds": 1.42,
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "clip": {
+      "start": 56.69,
+      "end": 58.11
+    },
+    "media": {
+      "start": 35.94754,
+      "end": 37.36754,
+      "file": "story/audio/works-accumulation-ef4fc6be53fd.mp3"
+    }
+  },
+  "accumulation.training": {
+    "speaker": "Training system",
+    "text": "REMINDER: SURVIVABILITY IS NOT AN ENDORSEMENT OF CONDITIONS.",
+    "scene": "works-accumulation",
+    "status": "temporary-synthetic",
+    "seconds": 4.27,
+    "source": "Local Flite speech synthesis (slt)",
+    "media": {
+      "start": 0,
+      "end": 4.27,
+      "file": "story/audio/works-training-temp-5f203080e8b4.mp3"
+    }
+  },
+  "accumulation.nerd": {
+    "speaker": "Keaten",
+    "text": "NERD!",
+    "scene": "works-accumulation",
+    "status": "recording-unavailable",
+    "seconds": 0.9
+  }
+}

@@ -12,13 +12,13 @@ import { mulberry32 } from '../../core/noise.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.8, ...o });
-const clamp = THREE.MathUtils.clamp;
+const { clamp, lerp } = THREE.MathUtils;
 
 export function buildFlood({ root, quality }) {
   const D = quality.detail, rng = mulberry32(99);
-  const g = new THREE.Group(); g.name = 'works:flood'; root.add(g);
+  const g = new THREE.Group(); g.name = 'works:flood'; g.userData.collisionManaged = true; root.add(g);
   // the surface: from the far end of the intake tunnel to the east wall
-  const x0 = -WL.hx - 22, x1 = WL.hx, segX = Math.round(150 * D + 40), segZ = Math.round(150 * D + 40);
+  const x0 = -WL.hx - 22, x1 = WL.hx, segX = Math.round(73 * D + 20), segZ = Math.round(73 * D + 20);
   const geo = new THREE.PlaneGeometry(x1 - x0, WL.hz * 2, segX, segZ); geo.rotateX(-Math.PI / 2); geo.translate((x0 + x1) / 2, 0, 0);
   const surface = new THREE.Mesh(geo, floodMaterial({ cheap: !!quality.cheapShaders })); surface.receiveShadow = true; surface.frustumCulled = false; g.add(surface);
   surface.visible = false;
@@ -36,11 +36,11 @@ export function buildFlood({ root, quality }) {
   const items = [];
   const dummy = new THREE.Object3D();
   for (const T of TYPES) {
-    T.n = Math.max(4, Math.round(T.n * (0.5 + 0.5 * D)));
-    T.mesh = new THREE.InstancedMesh(T.geo, T.mat, T.n); T.mesh.castShadow = D >= 0.8; T.mesh.frustumCulled = false; g.add(T.mesh);
+    T.n = Math.max(4, Math.round(T.n * (2.8 + 1.4 * D)));
+    T.mesh = new THREE.InstancedMesh(T.geo, T.mat, T.n); T.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); T.mesh.castShadow = false; T.mesh.frustumCulled = false; g.add(T.mesh);
     for (let i = 0; i < T.n; i++) {
       T.mesh.setColorAt(i, new THREE.Color(T.colors[i % T.colors.length]));
-      items.push({ T, i, p: V(0, -5, 0), v: V(), yaw: rng() * 6.28, spin: (rng() - 0.5) * 0.8, tilt: rng() * 6.28, alive: false, gone: false, rest: false, seed: rng() });
+      items.push({ T, i, p: V(0, -5, 0), v: V(), yaw: rng() * 6.28, spin: (rng() - 0.5) * 0.8, tilt: rng() * 6.28, lane:rng()*2-1, layer:rng(), scale:.6+rng()*1.2, alive: false, gone: false, rest: false, seed: rng() });
     }
   }
 
@@ -70,8 +70,19 @@ export function buildFlood({ root, quality }) {
     const o = new THREE.Group(); const cm = std({ color: 0xa98a5e, roughness: 0.95 });
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.8), cm); top.position.y = 0.2; o.add(top);
     const side = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 0.04), cm); side.position.set(0, -0.05, 0.38); o.add(side);
-    const hr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.36), new THREE.MeshStandardMaterial({ map: handText('HUMAN RESOURCES', { w: 1024, h: 256, size: 110, color: '#1a1a1a' }), transparent: true })); hr.position.set(0, -0.02, 0.405); o.add(hr);
+    const hr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.36), new THREE.MeshStandardMaterial({ map: handText('HUMANE REALIZATIONS', { w: 1024, h: 256, size: 110, color: '#1a1a1a' }), transparent: true })); hr.position.set(0, -0.02, 0.405); o.add(hr);
     mk('raft', o, { r: 0.9, draft: 0.12 });
+  }
+  { // one corner still lacks both a leg and a finished edge
+    const bench = new THREE.Group(), timber = std({ color:0x806044, roughness:.91 });
+    const plank = (w,h,d,x,y,z) => {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),timber);
+      part.position.set(x,y,z); bench.add(part);
+    };
+    for (let i=0; i<4; i++) plank(2,.10,.21,0,.23,-.36+i*.23);
+    for (const [x,z] of [[-.79,-.29],[.79,-.29],[-.79,.3]]) plank(.12,.76,.12,x,-.16,z);
+    plank(1.7,.12,.12,0,.03,-.29);
+    mk('workbench',bench,{r:1.1,draft:.18});
   }
   { // a guitar, face up, still in tune enough
     const o = new THREE.Group(); const wm = std({ color: 0xa8662a, roughness: 0.4 });
@@ -109,14 +120,36 @@ export function buildFlood({ root, quality }) {
     for (const T of TYPES) T.mesh.count = T.n;
     for (const it of items) {
       if (!it.alive || it.gone) { dummy.position.set(0, -60, 0); dummy.scale.setScalar(0.001); }
-      else {
-        dummy.position.copy(it.p); dummy.scale.setScalar(it.shrink ?? 1);
+      else if (S.frontSpeed && it.seed < .69) {
+        // Cycle solid chunks through several overlapping belts at the head of the pile.
+        const f = (it.layer + t*(.47+it.seed*.37)) % 1;
+        const spread = clamp((FLOOD.uFront.value+hx)/15,.07,1);
+        const z = it.lane*(3.9+spread*(hz-5.1));
+        const x = FLOOD.uFront.value - .36 - f*(4+it.seed*5) + Math.sin(z*.55+t*2)*.8;
+        const pile = Math.sin(f*Math.PI)*(.24+it.seed*2.4);
+        dummy.position.set(x,Math.max(.05,floodHeight(x,z,t))+pile-.44,z);
+        dummy.scale.setScalar(it.scale*(1-.28*f));
+        dummy.rotation.set(it.tilt+t*3.6,it.yaw+t*1.9,t*2.9+it.seed*6);
+      } else if (S.running && !S.draining && !S.frontSpeed && it.seed < .72) {
+        // Keep the bed in circulation after the surge. Pieces sink at the seam
+        // and reappear across the hall instead of bunching at the east wall.
+        const f=(it.layer+t*(.014+it.seed*.017))%1;
+        const x=lerp(-WL.hx+.5,WL.hx-.5,f);
+        const z=it.lane*(WL.hz-1.2)+Math.sin(t*.31+it.tilt)*1.08;
+        const y=floodHeight(x,z,t);
+        const underMachine=vats.some(o=>(x-o.x)**2+(z-o.z)**2<o.r*o.r*.9);
+        const edge=Math.min(1,f*17,(1-f)*17);
+        dummy.position.set(x,y-.05+it.seed*.15+Math.sin(t*1.7+it.tilt)*.06,z);
+        dummy.scale.setScalar(!underMachine && y>.16 ? it.scale*(.86+it.seed*.5)*edge : .001);
+        dummy.rotation.set(it.tilt*.31+Math.sin(t*.8+it.seed*11)*.42,it.yaw+t*.43,Math.cos(t*.86+it.tilt)*.35);
+      } else {
+        dummy.position.copy(it.p); dummy.scale.setScalar(it.scale*(it.shrink ?? 1));
         const bob = it.rest ? 0 : 0.25;
         dummy.rotation.set(Math.sin(t * 0.9 + it.tilt) * bob * 0.5, it.yaw, Math.cos(t * 0.7 + it.tilt) * bob * 0.4);
       }
       dummy.updateMatrix(); it.T.mesh.setMatrixAt(it.i, dummy.matrix);
     }
-    for (const T of TYPES) { T.mesh.instanceMatrix.needsUpdate = true; if (T.mesh.instanceColor) T.mesh.instanceColor.needsUpdate = true; }
+    for (const T of TYPES) T.mesh.instanceMatrix.needsUpdate = true;
   }
 
   const hx = WL.hx, hz = WL.hz, DR = WL.drain;
@@ -171,10 +204,16 @@ export function buildFlood({ root, quality }) {
     /** start the tide: the front runs from the doors to the east wall in `dur` seconds and the level rises */
     surge(dur = 9, level = 1.35) {
       release(); S.running = true;
-      FLOOD.uFront.value = -hx - 22; FLOOD.uLevel.value = 0.25;
+      FLOOD.uFront.value = -hx - 2; FLOOD.uLevel.value = 0.42;
       tween('uFront', hx + 8, dur); tween('uLevel', level, dur * 1.3); tween('uSurge', 1, 0.6);
-      S.frontSpeed = (hx * 2 + 30) / dur;
-      later(dur, () => { tween('uSurge', 0.12, 3); S.frontSpeed = 0; });
+      S.frontSpeed = (hx * 2 + 10) / dur;
+      later(dur, () => {
+        tween('uSurge', .12, 3); S.frontSpeed = 0;
+        for (const it of items) if (it.p.x < -hx*.48) {
+          it.p.x = -hx+1.5+rng()*(hx*2-3);
+          it.p.z = -hz+1.5+rng()*(hz*2-3);
+        }
+      });
     },
     /** fill instantly (for jumping into the middle of the scene) */
     full(level = 1.35) {
@@ -190,7 +229,10 @@ export function buildFlood({ root, quality }) {
       for (const tm of [...timers]) { tm.t -= dt; if (tm.t <= 0) { timers.splice(timers.indexOf(tm), 1); tm.fn(); } }
       for (const [k, w] of Object.entries(tw)) { w.t += dt; const u = Math.min(1, w.t / w.dur), e = u * u * (3 - 2 * u); FLOOD[k].value = w.from + (w.to - w.from) * e; if (u >= 1) delete tw[k]; }
       if (S.running || items.some((i) => i.alive && !i.rest && !i.gone)) {
-        for (const it of items) if (it.alive && !it.gone) moveFloat(it, dt, t, it.T.r, it.T.sink ?? 0.02);
+        for (const it of items) {
+          const circulated = S.running && !S.draining && !S.frontSpeed && it.seed < .72;
+          if (it.alive && !it.gone && !circulated) moveFloat(it, dt, t, it.T.r, it.T.sink ?? 0.02);
+        }
         writeAll(t);
       }
       for (const P of Object.values(props)) {

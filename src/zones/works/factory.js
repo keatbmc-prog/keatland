@@ -683,7 +683,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     group: g, vats, bottlerObs, pullVatObs, wheel, gauge, setGauge, leaves, doorWall, barricade, freedomLight, plates, plug, plugEye, setChain, chain, grate,
     throat, cjp, cjpValves, button, bezel, keySlot, cjpFront, screens, speakers, lampPos, beacons, columnMats, bottleState, shafts, pit, SUN,
     stationTargets, inspection, samples, showBatch, cancelBatch() { batchAt = null; }, beaconsAt: beaconPos,
-    intakeStrain: 0,
+    intakeStrain: 0, intakeOpen: 0,
     get pressure() { return pressure; },
     get alarm() { return alarm; }, set alarm(v) { alarm = v; },
     get power() { return power; }, set power(v) { power = v; },
@@ -693,7 +693,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
       updateBottles(dt);
       updateSamples(dt);
       for (const [i, {piston,y}] of pistons.entries()) piston.position.y = y + .24 * Math.pow(.5 + .5 * Math.sin(t * 2.6 + i * 2), 3) * power;
-      for (const { hinge, s } of leaves) hinge.rotation.y = s * this.intakeStrain * Math.sin(t * 21 + s) * .017;
+      for (const { hinge, s } of leaves) hinge.rotation.y = -s * this.intakeOpen + s * this.intakeStrain * Math.sin(t * 21 + s) * .017;
       for (const m of columnMats) m.uniforms.uPower.value = power;
       bulbs.material.color.setHex(0xffe0a8).multiplyScalar(0.12 + 0.88 * power); for (const m of shafts) m.uniforms.uK.value = 0.15 + 0.85 * power;
       // alarm beacons spin and the red lights throb

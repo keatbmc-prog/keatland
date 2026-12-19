@@ -5,6 +5,7 @@ import { WorksAudio } from '../../audio/worksAudio.js';
 import { WORKS, WL } from './layout.js';
 import { buildFactory } from './factory.js';
 import { buildWorksOpening } from './openingStage.js';
+import { buildAccumulation } from './accumulationStage.js';
 
 const V = (x,y,z) => new THREE.Vector3(x,y,z);
 const W = v => v.clone().add(WORKS);
@@ -18,6 +19,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     beacons:factory.beaconsAt, drain:WL.drain, toWorld:W,
   });
   const opening = buildWorksOpening({root,factory,audio:wAudio,surface:captionSurface});
+  const accumulation = buildAccumulation({root,quality,collision,factory,cast:opening.cast,audio:wAudio,surface:captionSurface});
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const env = pmrem.fromScene(room,.05).texture;
@@ -66,6 +68,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
         Object.assign(moon.shadow.camera,{ left:-60,right:60,top:60,bottom:-60,near:20,far:320 });
         moon.shadow.camera.updateProjectionMatrix();
       }
+      accumulation.leave();
       opening.leave();
       wAudio.update(0,{on:false});
     }
@@ -90,21 +93,44 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
 
   const local = player => player.position.clone().sub(WORKS);
   const atExit = p => p.y < 2.3 && Math.hypot(p.x-WL.door.x,p.z-WL.door.z) < 2.1;
-  const sceneHint = player => realmOn ? opening.hint(local(player)) : '';
+  const atFloodStage = p => Math.hypot(p.x-4,p.z-5.5) < 13;
+  function floodHint(p) {
+    if (!opening.director.complete || accumulation.director.running || !atFloodStage(p)) return '';
+    if (accumulation.director.complete) return 'replay Accumulation';
+    return (accumulation.director.checkpoint === 'intake' ? 'watch' : 'resume') + ' Accumulation';
+  }
+  const sceneHint = player => {
+    if (!realmOn || accumulation.director.running) return '';
+    return opening.hint(local(player)) || floodHint(local(player));
+  };
   const api = {
-    root, specimens, factory, cast:opening.cast, director:opening.director, wAudio, env, setActive,
+    root, specimens, factory, cast:opening.cast, director:opening.director,
+    accumulationDirector:accumulation.director, wAudio, env, setActive,
     arrival:{pos:W(WL.arrival),yaw:WL.arrivalYaw},
+    get flood() { return accumulation.flood; },
     get fogDensity() { return -.023; },
     get on() { return realmOn; },
-    start:opening.enter,
+    start() {
+      opening.enter();
+      if (!opening.director.complete) return;
+      accumulation.prepare();
+      if (accumulation.director.checkpoint !== 'intake') accumulation.activate();
+    },
     sceneHint,
     guide(player) {
-      if (!realmOn || opening.director.running || sceneHint(player)) return '';
+      if (!realmOn || opening.director.running || accumulation.director.running || sceneHint(player)) return '';
       if (opening.director.checkpoint === 'line') return 'Follow the tour to the bottling line';
       if (opening.director.checkpoint === 'bypass') return 'Rejoin Moss and Dale at the bypass';
+      if (opening.director.complete && !accumulation.director.complete) return 'Watch the intake from the factory floor';
       return '';
     },
-    startScene(player,label,camera) { return realmOn && opening.start(label,{player:local(player),camera}); },
+    startScene(player,label,camera) {
+      if (!realmOn || !label || label!==sceneHint(player)) return false;
+      const p=local(player);
+      if (label===floodHint(p)) return accumulation.start({player,camera},accumulation.director.complete);
+      accumulation.leave();
+      return opening.start(label,{player:p,camera});
+    },
     hint(player) {
       if (!realmOn) return '';
       return atExit(local(player)) ? 'back to the corridor' : sceneHint(player);
@@ -116,9 +142,18 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     },
     update(dt,t,player,camera,{busy = false, reading = false} = {}) {
       lighting(dt,t,camera);
-      // Keep the machinery and workers running even when the live dialogue is waiting.
-      wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm,speaking:opening.speaking});
-      opening.update(dt,t,{camera,player:local(player),busy,reading});
+      const flood = accumulation.flood;
+      const front = flood?.FLOOD.uFront.value;
+      wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm,
+        speaking:accumulation.active ? accumulation.speaking : opening.speaking,
+        flood:flood?.S.running ? .72 : 0,
+        front:front===undefined ? null : W(V(THREE.MathUtils.clamp(front-1,-WL.hx,WL.hx),1.5,0)),
+        frontRun:flood?.S.frontSpeed ? .83 : 0});
+      if (accumulation.active) accumulation.update(dt,t,{camera,player,busy,reading});
+      else {
+        opening.update(dt,t,{camera,player:local(player),busy,reading});
+        if (opening.director.complete) accumulation.prepare();
+      }
       factory.update(dt,t);
     },
   };
