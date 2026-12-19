@@ -49,6 +49,18 @@ export function safePosition(collision, pos, rise = .18, drop = .35) {
   return support.mover ? null : new Vector3(x, floor, z);
 }
 
+function recoveryFooting(collision, pos) {
+  const safe = safePosition(collision, pos, 1.2, 1.5);
+  if (!safe) return null;
+  // A relocated player needs footing around their feet. The analytic floor
+  // can extend slightly past a wall, leaving a narrow strip on its far side.
+  for (const [dx, dz] of [[-.25, 0], [.25, 0], [0, -.25], [0, .25]]) {
+    const floor = collision.groundAt(safe.x + dx, safe.z + dz, safe.y, .45, body);
+    if (floor === null || safe.y - floor > .45) return null;
+  }
+  return safe;
+}
+
 export function restorePosition(collision, saved, anchor) {
   if (saved) {
     const exact = safePosition(collision, saved);
@@ -57,13 +69,14 @@ export function restorePosition(collision, saved, anchor) {
   for (const pos of [saved, anchor]) {
     if (!pos) continue;
     // Try the same column first, then scan outward for a clear capsule.
-    const vertical = safePosition(collision, pos, 1.2, 1.5);
+    const vertical = recoveryFooting(collision, pos);
     if (vertical) return vertical;
+    const towardArrival = Math.atan2(anchor.z - pos.z, anchor.x - pos.x);
     for (const radius of [.55, 1.1, 2.2, 3.5]) {
       for (let i = 0; i < 12; i++) {
-        const angle = i * Math.PI / 6;
+        const angle = towardArrival + i * Math.PI / 6;
         const candidate = pos.clone().add(new Vector3(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
-        const safe = safePosition(collision, candidate, 1.2, 1.5);
+        const safe = recoveryFooting(collision, candidate);
         if (safe) return safe;
       }
     }
