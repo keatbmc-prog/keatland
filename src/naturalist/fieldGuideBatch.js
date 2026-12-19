@@ -7,9 +7,9 @@ export function fieldGuideBatch(prefix, folder, records) {
     ...record,
     id: prefix + record.key,
     category: record.plant ? 'plant' : 'mushroom',
-    photo: folder + '/' + record.key + '.jpg',
-    place: 'North Texas',
-    provisional: true,
+    photo: record.photo === null ? null : folder + '/' + record.key + '.jpg',
+    place: 'place' in record ? record.place : 'North Texas',
+    provisional: record.provisional ?? true,
   }));
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
   const models = new Map();

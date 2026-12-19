@@ -66,6 +66,7 @@ import { Inventory } from './naturalist/inventory.js';
 import { FUNGI, placeFungus } from './naturalist/fungi.js';
 import { BATCH2 } from './naturalist/batch2.js';
 import { BATCH3 } from './naturalist/batch3.js';
+import { BATCH4 } from './naturalist/batch4.js';
 import { hubFieldGuide } from './naturalist/batch3Habitats.js';
 import { specimenAction } from './naturalist/specimens.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
@@ -656,7 +657,7 @@ async function boot() {
       if (relock) canvas.requestPointerLock?.()?.catch?.(() => {});
     },
   });
-  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2, ...BATCH3];
+  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2, ...BATCH3, ...BATCH4];
 
   const hubArrival = { pos: L.spawn, yaw: L.spawnYaw, pitch: .1 };
   const destination = {

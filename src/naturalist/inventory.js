@@ -171,7 +171,7 @@ export class Inventory {
 
   card(parent, entry) {
     const card = node('article');
-    if (entry.photo || !entry.placeholder) {
+    if (entry.photo || (!entry.placeholder && !entry.noPhoto)) {
       const img = node('img');
       img.alt = entry.label;
       img.loading = 'lazy';
@@ -182,9 +182,21 @@ export class Inventory {
     const name = node('h3', entry.label);
     if (entry.scientificName) name.style.fontStyle = 'italic';
     card.append(name);
+    if (entry.binomial) {
+      const latin = node('small', entry.binomial, 'field-binomial');
+      latin.style.fontStyle = 'italic';
+      latin.style.display = 'block';
+      card.append(latin);
+    }
+    if (entry.status) {
+      const status = node('small', entry.status, 'field-status');
+      status.style.display = 'block';
+      card.append(status);
+    }
     if (entry.provisional) card.append(node('small', 'Provisional identification'));
     if (entry.note) card.append(node('p', entry.note));
     if (entry.place || entry.year) card.append(node('small', [entry.place, entry.year].filter(Boolean).join(' · ')));
+    if (entry.observed) card.append(node('small', entry.observed, 'field-observed'));
     parent.append(card);
   }
 }

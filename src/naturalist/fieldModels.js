@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { V, cap, tube, ell, part, mergeParts, mulberry } from '../zones/encounters/kit.js';
+import { V, cap, cone, tube, ell, part, mergeParts, mulberry } from '../zones/encounters/kit.js';
 
 // Radius and rise relative to the cap rim and stem. The points run from underside to crown.
 const PROFILES = {
@@ -157,6 +157,10 @@ function leaf(add, base, direction, width, color, taper = 0.54) {
 
 function plantModel(form, add, random) {
   const green = [0x438044, 0x527944, 0x668b47];
+  if (SEEK_FORMS.includes(form)) {
+    seekPlant(form, add, random);
+    return;
+  }
   if (form === 'rosette') {
     for (let i = 0; i < 12; i++) {
       const a = i * 2.4, l = 0.20 + random() * 0.20;
@@ -270,6 +274,220 @@ function meadowFlower(form, add, random) {
       const brown = new THREE.Color(0x6a3521);
       add(cone, (p, n, color) => color.copy(brown).multiplyScalar(0.89 + 0.18 * Math.cos(p.x * 320) * Math.sin(p.z * 260)));
     }
+  }
+}
+
+const SEEK_FORMS = ['rosinweed', 'senna', 'gentian', 'leastdaisy', 'foxglove', 'ragwort', 'lettuce', 'madder', 'clover', 'medick'];
+
+/** a ring of flat ray petals around a disc, facing up */
+function daisyHead(add, head, { rays, petal, disc, len, tilt = -0.35, discR = 0.03 }) {
+  for (let j = 0; j < rays; j++) {
+    const a = j * TAU / rays;
+    add(ell(head.clone().add(V(Math.cos(a) * len * 0.62, Math.sin(tilt) * -len * 0.1, Math.sin(a) * len * 0.62)),
+      len * 0.5, 1.25, 0.16, 0.36, { seg: 6, rot: [0, -a, tilt] }), petal);
+  }
+  add(ell(head.clone().add(V(0, 0.012, 0)), discR, 1, 0.55, 1, { seg: 8 }), disc);
+}
+
+function seekPlant(form, add, random) {
+  const greens = [0x4b7a3c, 0x5b8a44, 0x3f6d36];
+  const stem = (a, b, r = 0.012, color = 0x557a3c) => add(cap(a, b, r, 5), color);
+
+  if (form === 'rosinweed') {
+    // tall rough stem, large rough lance leaves, yellow sunflower-like heads on the upper branches
+    for (let s = 0; s < 2; s++) {
+      const x = s * 0.22 - 0.1, z = (s ? -0.08 : 0.05), H = s ? 1.02 : 1.32;
+      const top = V(x + 0.03, H, z);
+      stem(V(x, 0, z), top, 0.02, 0x6b7a45);
+      for (let j = 0; j < 6; j++) {
+        const a = j * 2.4 + s, y = 0.12 + j * (H * 0.62) / 6, l = 0.34 - j * 0.035;
+        leaf(add, V(x, y, z), V(Math.cos(a) * l, 0.1 + l * 0.25, Math.sin(a) * l), 0.075, greens[j % 3], 0.4);
+      }
+      const heads = s ? [[0.0, 0.0]] : [[0.0, 0.0], [0.17, 0.06], [-0.14, -0.09]];
+      heads.forEach(([dx, dz], k) => {
+        const h = top.clone().add(V(dx, -k * 0.12, dz));
+        if (k) stem(top.clone().add(V(0, -0.2, 0)), h, 0.009);
+        daisyHead(add, h, { rays: 14, petal: k % 2 ? 0xf0c22a : 0xf5cf3a, disc: 0x8a6a22, len: 0.085, discR: 0.034 });
+      });
+    }
+    return;
+  }
+
+  if (form === 'senna') {
+    // upright stems with pinnate leaves (paired oval leaflets), yellow flower clusters near the top
+    for (let s = 0; s < 3; s++) {
+      const a0 = s * 2.1, x = Math.cos(a0) * 0.08, z = Math.sin(a0) * 0.08, H = 0.95 + random() * 0.25;
+      const top = V(x + Math.cos(a0) * 0.06, H, z + Math.sin(a0) * 0.06);
+      stem(V(x, 0, z), top, 0.013, 0x5a7440);
+      for (let j = 0; j < 4; j++) {
+        const a = a0 + j * 1.9, y = 0.2 + j * 0.17, l = 0.26 - j * 0.03;
+        const base = V(x, y, z), tip = base.clone().add(V(Math.cos(a) * l, 0.07, Math.sin(a) * l));
+        stem(base, tip, 0.005, 0x4f7339);
+        for (let k = 1; k <= 3; k++) for (const side of [-1, 1]) {
+          const p = base.clone().lerp(tip, k * 0.27);
+          add(ell(p.clone().add(V(-Math.sin(a) * side * 0.04, 0.005, Math.cos(a) * side * 0.04)), 0.042, 1.25, 0.16, 0.62,
+            { seg: 6, rot: [0, -a + side * 0.9, 0] }), greens[(j + k) % 3]);
+        }
+        add(ell(tip, 0.04, 1.25, 0.16, 0.62, { seg: 6, rot: [0, -a, 0] }), greens[j % 3]);
+      }
+      for (let k = 0; k < 7; k++) {
+        const a = k * 2.4, rr = k ? 0.055 : 0;
+        add(ell(top.clone().add(V(Math.cos(a) * rr, 0.02 + (k % 3) * 0.03, Math.sin(a) * rr)), 0.032, 1, 0.85, 1, { seg: 6 }),
+          k % 2 ? 0xf2c42c : 0xf6d24a);
+      }
+    }
+    return;
+  }
+
+  if (form === 'gentian') {
+    // slender stems, narrow opposite leaves, large purple bell flowers opening upward
+    for (let s = 0; s < 3; s++) {
+      const a0 = s * 2.1 + 0.4, x = Math.cos(a0) * 0.07, z = Math.sin(a0) * 0.07, H = 0.52 + random() * 0.2;
+      const top = V(x + Math.cos(a0) * 0.04, H, z + Math.sin(a0) * 0.04);
+      stem(V(x, 0, z), top, 0.008, 0x5f8248);
+      for (let j = 0; j < 4; j++) for (const side of [-1, 1]) {
+        const a = a0 + j * 1.57, y = 0.08 + j * 0.1;
+        leaf(add, V(x, y, z), V(Math.cos(a) * side * 0.13, 0.1, Math.sin(a) * side * 0.13), 0.012, greens[j % 3]);
+      }
+      const heads = s === 1 ? [top] : [top, top.clone().add(V(Math.cos(a0 + 1.4) * 0.1, -0.13, Math.sin(a0 + 1.4) * 0.1))];
+      for (const h of heads) {
+        if (h !== top) stem(top.clone().add(V(0, -0.2, 0)), h, 0.006);
+        for (let j = 0; j < 5; j++) {
+          const a = j * TAU / 5 + s;
+          add(ell(h.clone().add(V(Math.cos(a) * 0.045, 0.05, Math.sin(a) * 0.045)), 0.052, 0.62, 1.15, 0.3,
+            { seg: 7, rot: [Math.sin(a) * 0.42, -a, -Math.cos(a) * 0.42] }), j % 2 ? 0x8a4fc4 : 0x7a43b6);
+        }
+        add(ell(h.clone().add(V(0, 0.03, 0)), 0.022, 1, 0.6, 1, { seg: 6 }), 0xefe6c8);
+      }
+    }
+    return;
+  }
+
+  if (form === 'leastdaisy' || form === 'ragwort') {
+    // low branching clumps: tiny white daisies with yellow centres, or yellow ragwort heads
+    const tiny = form === 'leastdaisy';
+    for (let s = 0; s < (tiny ? 7 : 4); s++) {
+      const a0 = s * 2.4, d = tiny ? 0.05 + (s % 3) * 0.05 : 0.04 + (s % 2) * 0.08;
+      const x = Math.cos(a0) * d, z = Math.sin(a0) * d, H = tiny ? 0.1 + random() * 0.08 : 0.34 + random() * 0.16;
+      const top = V(x + Math.cos(a0) * 0.03, H, z + Math.sin(a0) * 0.03);
+      stem(V(x, 0, z), top, tiny ? 0.004 : 0.008, 0x5a8040);
+      for (let j = 0; j < 3; j++) {
+        const a = a0 + j * 2.1;
+        leaf(add, V(x, 0.01 + j * 0.03, z), V(Math.cos(a) * (tiny ? 0.07 : 0.15), 0.03, Math.sin(a) * (tiny ? 0.07 : 0.15)),
+          tiny ? 0.009 : 0.03, greens[j % 3]);
+      }
+      if (tiny) daisyHead(add, top, { rays: 9, petal: 0xf3f1ea, disc: 0xe8c23a, len: 0.034, tilt: -0.2, discR: 0.011 });
+      else {
+        const cluster = [top, top.clone().add(V(0.07, -0.04, 0.03)), top.clone().add(V(-0.06, -0.05, -0.04)), top.clone().add(V(0.01, -0.02, -0.08))];
+        cluster.forEach((h, k) => {
+          if (k) stem(top.clone().add(V(0, -0.1, 0)), h, 0.005);
+          daisyHead(add, h, { rays: 11, petal: k % 2 ? 0xf2c828 : 0xf6d53a, disc: 0xd9a820, len: 0.055, tilt: -0.2, discR: 0.022 });
+        });
+      }
+    }
+    return;
+  }
+
+  if (form === 'foxglove') {
+    // wiry branching stems, stiff narrow leaves, pink bell-shaped flowers along the upper stems
+    for (let s = 0; s < 4; s++) {
+      const a0 = s * 1.6, x = Math.cos(a0) * 0.05, z = Math.sin(a0) * 0.05, H = 0.62 + random() * 0.22;
+      const top = V(x + Math.cos(a0) * 0.12, H, z + Math.sin(a0) * 0.12);
+      stem(V(x, 0, z), top, 0.007, 0x6a7d45);
+      for (let j = 0; j < 5; j++) {
+        const t = 0.12 + j * 0.12, p = V(x, 0, z).lerp(top, t), a = a0 + j * 3.1;
+        leaf(add, p, p.clone().add(V(Math.cos(a) * 0.12, 0.11, Math.sin(a) * 0.12)).sub(p), 0.009, greens[j % 3]);
+      }
+      for (let j = 0; j < 4; j++) {
+        const p = V(x, 0, z).lerp(top, 0.55 + j * 0.14), a = a0 + j * 2.3;
+        const f = p.clone().add(V(Math.cos(a) * 0.035, 0.0, Math.sin(a) * 0.035));
+        add(ell(f, 0.03, 0.85, 1.25, 0.85, { seg: 7, rot: [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9] }), j % 2 ? 0xe58ab4 : 0xdc77a8);
+        add(ell(f.clone().add(V(Math.cos(a) * 0.03, -0.028, Math.sin(a) * 0.03)), 0.02, 1.1, 0.35, 1.1, { seg: 6 }), 0xef9ec2);
+      }
+    }
+    return;
+  }
+
+  if (form === 'lettuce') {
+    // tall single stem, lobed leaves clasping it with prickles along the midrib, small pale yellow heads at the top
+    const H = 1.25, top = V(0.02, H, 0);
+    stem(V(), top, 0.018, 0x7c8d55);
+    for (let j = 0; j < 9; j++) {
+      const a = j * 2.4, y = 0.08 + j * 0.1, l = 0.3 - j * 0.022;
+      const dir = V(Math.cos(a) * l, 0.05, Math.sin(a) * l);
+      leaf(add, V(0, y, 0), dir, 0.07, j % 2 ? 0x6d9a4a : 0x5f8d42, 0.35);
+      for (let k = 1; k <= 3; k++) {
+        const p = V(0, y, 0).addScaledVector(dir, k * 0.25).add(V(0, 0.012, 0));
+        add(cone(p, p.clone().add(V(0, 0.018, 0)), 0.004, 3), 0xd8dcb0);
+      }
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = k * 2.4, b = top.clone().add(V(Math.cos(a) * (k ? 0.12 : 0), -0.02 - (k % 3) * 0.07, Math.sin(a) * (k ? 0.12 : 0)));
+      if (k) stem(top.clone().add(V(0, -0.25, 0)), b, 0.005);
+      add(ell(b, 0.018, 0.8, 1.5, 0.8, { seg: 6 }), 0xe9dc72);
+      add(ell(b.clone().add(V(0, 0.026, 0)), 0.02, 1, 0.35, 1, { seg: 6 }), 0xf4ea8e);
+    }
+    return;
+  }
+
+  if (form === 'madder') {
+    // low sprawling mat, whorls of narrow leaves, tiny lilac-pink flower clusters
+    for (let s = 0; s < 7; s++) {
+      const a0 = s * 0.9, L = 0.16 + random() * 0.12;
+      const end = V(Math.cos(a0) * L, 0.035 + random() * 0.03, Math.sin(a0) * L);
+      stem(V(), end, 0.004, 0x5c8240);
+      for (let j = 1; j <= 3; j++) {
+        const p = end.clone().multiplyScalar(j / 3.2);
+        for (let k = 0; k < 5; k++) {
+          const a = k * TAU / 5 + j;
+          leaf(add, p, V(Math.cos(a) * 0.035, 0.012, Math.sin(a) * 0.035), 0.006, greens[(j + k) % 3]);
+        }
+      }
+      for (let k = 0; k < 6; k++) {
+        const a = k * 2.4;
+        add(ell(end.clone().add(V(Math.cos(a) * 0.018, 0.012, Math.sin(a) * 0.018)), 0.009, 1, 0.8, 1, { seg: 5 }),
+          k % 2 ? 0xd9a3d6 : 0xe6b8e0);
+      }
+    }
+    return;
+  }
+
+  if (form === 'clover' || form === 'medick') {
+    // creeping mat of three-part leaves; round white clover heads, or small yellow medick flowers and spotted leaflets
+    const medick = form === 'medick';
+    for (let s = 0; s < 11; s++) {
+      const a0 = s * 2.4, d = 0.05 + Math.sqrt(s / 11) * 0.22;
+      const x = Math.cos(a0) * d, z = Math.sin(a0) * d, h = 0.05 + random() * 0.06;
+      const top = V(x, h, z);
+      stem(V(x * 0.8, 0, z * 0.8), top, 0.0035, 0x56803c);
+      for (let k = 0; k < 3; k++) {
+        const a = a0 + k * TAU / 3;
+        const c = top.clone().add(V(Math.cos(a) * 0.032, 0.004, Math.sin(a) * 0.032));
+        add(ell(c, 0.03, 1, 0.14, 0.85, { seg: 7, rot: [0, -a, 0] }), medick ? 0x6a9a48 : (k % 2 ? 0x4f8a3e : 0x5a9446));
+        if (medick) add(ell(c.clone().add(V(0, 0.005, 0)), 0.011, 1, 0.12, 0.9, { seg: 5 }), 0x3a2420);
+        else add(ell(c.clone().add(V(0, 0.0045, 0)), 0.014, 1.6, 0.1, 0.3, { seg: 5, rot: [0, -a, 0] }), 0xa9cf8a);
+      }
+    }
+    for (let s = 0; s < (medick ? 4 : 3); s++) {
+      const a0 = s * 2.1 + 0.7, d = 0.08 + s * 0.035;
+      const x = Math.cos(a0) * d, z = Math.sin(a0) * d, h = medick ? 0.1 : 0.15 + random() * 0.04;
+      const top = V(x, h, z);
+      stem(V(x * 0.7, 0, z * 0.7), top, 0.004, 0x56803c);
+      if (medick) {
+        for (let k = 0; k < 4; k++) {
+          const a = k * TAU / 4;
+          add(ell(top.clone().add(V(Math.cos(a) * 0.014, k * 0.006, Math.sin(a) * 0.014)), 0.013, 1, 0.8, 1, { seg: 5 }),
+            k % 2 ? 0xf2c62a : 0xf6d23c);
+        }
+      } else {
+        for (let k = 0; k < 16; k++) {
+          const a = k * 2.4, u = Math.sqrt((k + 0.5) / 16), rr = 0.04 * u;
+          add(ell(top.clone().add(V(Math.cos(a) * rr, 0.012 * (1 - u) + (k % 3) * 0.004, Math.sin(a) * rr)), 0.013, 0.6, 1.3, 0.6,
+            { seg: 5, rot: [Math.sin(a) * u * 0.6, 0, -Math.cos(a) * u * 0.6] }), k % 3 ? 0xf1efe6 : 0xe4dccf);
+        }
+      }
+    }
+    return;
   }
 }
 

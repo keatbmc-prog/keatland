@@ -14,6 +14,7 @@ import { Reveal } from './reveal.js';
 import { BACKPACK, JOURNAL } from '../../naturalist/fieldNotes.js';
 import { buildBackpack, buildDeparture } from './departure.js';
 import { woodlandFieldGuide } from '../../naturalist/batch2Habitats.js';
+import { woodlandSeekPlants } from '../../naturalist/batch4Habitats.js';
 import { EncountersAudio } from './encAudio.js';
 
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -34,7 +35,7 @@ export function buildEncounters({ scene, quality, collision, audio, renderer, po
   const arrival = toW(V(ARRIVAL.x, gy(ARRIVAL.x, ARRIVAL.z - 0.4), ARRIVAL.z - 0.4));
 
   const departure = buildDeparture({ root, ground: B.ground, collision, quality, mats });
-  const specimens = [...departure.specimens, ...woodlandFieldGuide(root, B, gy)];
+  const specimens = [...departure.specimens, ...woodlandFieldGuide(root, B, gy), ...woodlandSeekPlants(root, gy)];
   const backpack = buildBackpack(root);
 
   // the field journal, closed, on the stump
