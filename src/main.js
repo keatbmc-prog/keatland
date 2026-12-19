@@ -705,7 +705,9 @@ async function boot() {
     else if (hubAir === 'cave') scene.fog.near = 0.028;
     else { const b = THREE.MathUtils.smoothstep(-camera.position.y, 50, 110); scene.fog.near = THREE.MathUtils.lerp(0.015, 0.006, b); }
     if (quality.fogMul !== 1) scene.fog.near *= quality.fogMul; // phones: thicker air hides the shorter detail
-    if (lazy && realm === 'hub' && entered && !transitions.busy) prebuild();
+    // phones: zones are no longer prebuilt while you are in the hub (the old trigger radii reached hub spawn,
+    // so landing there built the Gallery, Story + Works and Encounters on the main thread and froze the hub).
+    // Every portal transition builds its zone on demand behind its own fade / ride (portalIn, jungleIn, storyIn, encIn).
     if (realm === 'hub') applyHubAir();
     if (realm === 'cemetery') { arrival?.update(dt); cemetery?.update(camera); }
     if (growCave && !cavern.done) cavern.step(quality.mobile ? 4 : 6); // the cave grows a few ms a frame while you walk (and fall)
@@ -801,20 +803,6 @@ async function boot() {
     if (realm !== 'story') story?.sAudio.update(dt, { on: false });
     if (realm !== 'works') works?.wAudio.update(dt, { on: false });
     toadNav.update(dt, { realm, busy: transitions.busy });
-  }
-
-  // phones: build a zone when you walk towards its portal (deferred out of the frame; transitions also
-  // build on demand if you get there first)
-  let building = false;
-  function prebuild() {
-    if (building) return;
-    const p = player.position;
-    const job = !gallery && cubeDist() < 24 ? ensureGallery
-      : !jungle && Math.hypot(p.x - LEAF_SPOT.x, p.z - LEAF_SPOT.z) < 26 ? ensureJungle
-      : !story && entrance.near(p, 26) ? ensureStory
-      : !enc && encManifest && Math.hypot(p.x - ENC_LOG.x, p.z - ENC_LOG.z) < 22 ? ensureEnc : null;
-    if (!job) return;
-    building = true; setTimeout(() => { try { job(); } finally { building = false; } }, 0);
   }
 
   // phones: distance culling in the story realm (the whole Reception / Backrooms / lot dressing is

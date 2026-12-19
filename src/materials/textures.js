@@ -70,7 +70,7 @@ export function svgNormalTexture(svg, { width = 1024, height = 1024, strength = 
 /** Canvas painter -> texture (synchronous). */
 export function canvasTexture(width, height, paint, { srgb = true, repeat = [1, 1], wrap = true } = {}) {
   const c = document.createElement('canvas'); c.width = width; c.height = height;
-  paint(c.getContext('2d'), width, height);
+  paint(c.getContext('2d', { willReadFrequently: true }), width, height);
   const tex = new THREE.CanvasTexture(c);
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
   if (wrap) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

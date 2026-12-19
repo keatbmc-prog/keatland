@@ -8,6 +8,36 @@ import { mulberry32 } from '../core/noise.js';
 const tex = (w, h, paint, o) => canvasTexture(w, h, paint, o);
 export const rngOf = (seed) => mulberry32(seed);
 
+/**
+ * Fast stand-in for thousands of tiny ctx.fillRect noise specks: draws the same rectangles straight into
+ * the pixel buffer (source-over alpha blend, with edge coverage like canvas antialiasing) in one pass.
+ * `each(rect)` calls rect(x, y, rw, rh, r, g, b, a) once per speck, consuming the RNG exactly as before.
+ * destination-out (transparent signs) erases alpha instead of blending colour.
+ */
+export function speckleRects(g, w, h, each) {
+  const img = g.getImageData(0, 0, w, h), d = img.data, erase = g.globalCompositeOperation === 'destination-out';
+  const rect = (x, y, rw, rh, r, gc, b, a) => {
+    if (rw <= 0 || rh <= 0 || a <= 0) return;
+    const xr = x + rw, yb = y + rh;
+    const x0 = Math.max(0, Math.floor(x)), x1 = Math.min(w, Math.ceil(xr));
+    const y0 = Math.max(0, Math.floor(y)), y1 = Math.min(h, Math.ceil(yb));
+    for (let py = y0; py < y1; py++) {
+      const cy = Math.min(py + 1, yb) - Math.max(py, y); if (cy <= 0) continue;
+      for (let px = x0; px < x1; px++) {
+        const cx = Math.min(px + 1, xr) - Math.max(px, x); if (cx <= 0) continue;
+        const sa = a * cx * cy, i = (py * w + px) * 4;
+        if (erase) { d[i + 3] = d[i + 3] * (1 - sa); continue; }
+        const da = d[i + 3] / 255, oa = sa + da * (1 - sa);
+        if (oa <= 0) continue;
+        const k = da * (1 - sa);
+        d[i] = (r * sa + d[i] * k) / oa; d[i + 1] = (gc * sa + d[i + 1] * k) / oa; d[i + 2] = (b * sa + d[i + 2] * k) / oa; d[i + 3] = oa * 255;
+      }
+    }
+  };
+  each(rect);
+  g.putImageData(img, 0, 0);
+}
+
 /** speckle / mottling helper */
 function mottle(g, w, h, rng, n, colors, rMin, rMax, aMin = 0.03, aMax = 0.1) {
   for (let i = 0; i < n; i++) {
@@ -17,7 +47,9 @@ function mottle(g, w, h, rng, n, colors, rMin, rMax, aMin = 0.03, aMax = 0.1) {
   }
 }
 function grain(g, w, h, rng, amt = 0.06, n = w * h * 0.08) {
-  for (let i = 0; i < n; i++) { const v = rng() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${rng() * amt})`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 1.5, 1 + rng() * 1.5); }
+  speckleRects(g, w, h, (rect) => {
+    for (let i = 0; i < n; i++) { const v = rng() < 0.5 ? 0 : 255; const a = rng() * amt; rect(rng() * w, rng() * h, 1 + rng() * 1.5, 1 + rng() * 1.5, v, v, v, a); }
+  });
 }
 function crack(g, x, y, len, rng, width = 1.6, col = 'rgba(20,16,12,0.75)') {
   g.strokeStyle = col; g.lineCap = 'round';
@@ -46,7 +78,9 @@ export function asphaltTexture({ size = 2048, metres = 96, seed = 11, paintLines
     // lines (faded paint, flaking)
     g.save(); paintLines?.(g, m, rng); g.restore();
     // flake the paint: knock holes through lines with asphalt colour
-    for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${120 + rng() * 30},${112 + rng() * 26},${100 + rng() * 22},${0.25 + rng() * 0.6})`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 3, 1 + rng() * 2); }
+    speckleRects(g, w, h, (rect) => {
+      for (let i = 0; i < 26000; i++) { const r = 120 + rng() * 30, gc = 112 + rng() * 26, b = 100 + rng() * 22, a = 0.25 + rng() * 0.6; rect(rng() * w, rng() * h, 1 + rng() * 3, 1 + rng() * 2, r, gc, b, a); }
+    });
     // oil stains
     for (let i = 0; i < 40; i++) { const x = rng() * w, y = rng() * h, r = 8 + rng() * 40; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(25,22,20,0.35)'); gr.addColorStop(1, 'rgba(25,22,20,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * (0.5 + rng() * 0.5), rng() * 3, 0, 7); g.fill(); }
     // cracks: a few long ones and lots of alligator cracking
@@ -114,7 +148,9 @@ export function ceilingTexture(seed = 10) {
   return tex(256, 256, (g, w, h) => {
     const rng = rngOf(seed);
     g.fillStyle = '#d8cfae'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(80,70,50,${rng() * 0.25})`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
+    speckleRects(g, w, h, (rect) => {
+      for (let i = 0; i < 2600; i++) { const a = rng() * 0.25; rect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2, 80, 70, 50, a); }
+    });
     g.fillStyle = '#9a917a'; g.fillRect(0, 0, w, 6); g.fillRect(0, 0, 6, h);
     const gr = g.createRadialGradient(w * 0.6, h * 0.55, 0, w * 0.6, h * 0.55, w * 0.4); gr.addColorStop(0, 'rgba(140,110,50,0.25)'); gr.addColorStop(1, 'rgba(140,110,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
@@ -201,7 +237,12 @@ export function signTexture(lines, {
       // sun-bleach: lighten, then flake and scratch
       g.fillStyle = `rgba(255,248,230,${0.12 * weather})`; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = transparent ? 'destination-out' : 'source-over';
-      for (let i = 0; i < w * h * 0.004 * weather; i++) { g.fillStyle = transparent ? `rgba(0,0,0,${rng() * 0.8})` : `rgba(${200 + rng() * 50},${190 + rng() * 50},${170 + rng() * 50},${rng() * 0.7})`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 5, 1 + rng() * 2); }
+      speckleRects(g, w, h, (rect) => {
+        for (let i = 0; i < w * h * 0.004 * weather; i++) {
+          if (transparent) { const a = rng() * 0.8; rect(rng() * w, rng() * h, 1 + rng() * 5, 1 + rng() * 2, 0, 0, 0, a); }
+          else { const r = 200 + rng() * 50, gc = 190 + rng() * 50, b = 170 + rng() * 50, a = rng() * 0.7; rect(rng() * w, rng() * h, 1 + rng() * 5, 1 + rng() * 2, r, gc, b, a); }
+        }
+      });
       g.globalCompositeOperation = 'source-over';
       if (!transparent) for (let i = 0; i < 10 * weather; i++) { const x = rng() * w, l = 40 + rng() * h * 0.6; const gr = g.createLinearGradient(0, 0, 0, l); gr.addColorStop(0, `rgba(130,70,30,${0.15 + rng() * 0.2})`); gr.addColorStop(1, 'rgba(130,70,30,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + rng() * 5, l); }
     }
@@ -240,7 +281,9 @@ export function freedomlandPoster(seed = 21) {
     g.fillStyle = '#efe3c4'; g.beginPath(); g.ellipse(w / 2, h * 0.86, w * 0.3, h * 0.08, 0, 0, 7); g.fill();
     g.fillStyle = '#3a2a18'; g.font = '600 44px "Oswald"'; ['LET GO.', 'MOVE FORWARD.', 'BE FREE.'].forEach((t, i) => g.fillText(t, w / 2, h * 0.82 + i * 46));
     // age
-    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rng() < 0.5 ? '255,250,230' : '90,60,30'},${rng() * 0.12})`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 3, 1 + rng() * 3); }
+    speckleRects(g, w, h, (rect) => {
+      for (let i = 0; i < 9000; i++) { const light = rng() < 0.5, a = rng() * 0.12; const [r, gc, b] = light ? [255, 250, 230] : [90, 60, 30]; rect(rng() * w, rng() * h, 1 + rng() * 3, 1 + rng() * 3, r, gc, b, a); }
+    });
     g.strokeStyle = 'rgba(80,50,20,0.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h); g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5); g.stroke(); // fold lines
   }, { wrap: false });
 }

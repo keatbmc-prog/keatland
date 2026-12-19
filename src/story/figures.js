@@ -6,6 +6,7 @@ import { createHumanoid, poseHumanoid, studies, workerStudy } from '../character
 import { canvasTexture } from '../materials/textures.js';
 import { mulberry32 } from '../core/noise.js';
 import { Eyeball } from './style/goop.js';
+import { speckleRects } from './paint.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry as RoundedBoxGeometryLiteBase } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -42,7 +43,9 @@ function torsoTexture({ shirt, skin, open = 0, tattoo = false, seed = 1, stripes
     if (knit) { g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 2; for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 10) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 5, y + 6); g.lineTo(x + 10, y); g.stroke(); } }
     // creases
     for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(0,0,0,${0.04 + rng() * 0.06})`; g.lineWidth = 2 + rng() * 5; g.beginPath(); const x = rng() * w, y = rng() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (rng() - 0.5) * 60, y + 30, x + (rng() - 0.5) * 80, y + 60 + rng() * 60); g.stroke(); }
-    for (let i = 0; i < 2000; i++) { g.fillStyle = `rgba(${rng() < 0.5 ? '0,0,0' : '255,240,220'},${rng() * 0.06})`; g.fillRect(rng() * w, rng() * h, 2, 2); }
+    speckleRects(g, w, h, (rect) => {
+      for (let i = 0; i < 2000; i++) { const dark = rng() < 0.5, a = rng() * 0.06; const [r, gc, b] = dark ? [0, 0, 0] : [255, 240, 220]; rect(rng() * w, rng() * h, 2, 2, r, gc, b, a); }
+    });
     // front is at u = 0 (and wraps to u = 1): paint the opening across both edges
     const paintFront = (fn) => { fn(0); fn(w); };
     if (open > 0) paintFront((cx) => {
