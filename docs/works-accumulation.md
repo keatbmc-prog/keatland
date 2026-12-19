@@ -6,33 +6,34 @@ The live performances follow Revised Hybrid pages 24–28. The intake and runnin
 
 Leaving the Works saves the current beat. **Resume Accumulation** reconstructs props and actor positions at that beat. **Replay Accumulation** starts at the intake again. The factory introduction has its own replay at the entrance.
 
-## Audio
+## Audio production workflow
 
-Twenty of the 44 cues have matching recordings. Eighteen are cut from Moss Block 3. Dale’s standalone “Hey” and “What?” are reused from his Works recording. The corporate training announcement uses a temporary voice synthesized locally with Flite. The other cues below use subtitle placeholders. The alignment manifest includes the source files and cut points. [Cue manifest](../src/zones/works/accumulationDialogue.json)
+All 44 cues use recorded performances. Eighteen Moss cues and two earlier Dale cues are carried
+forward. The new takes supply 17 Keaten cues, six Dale cues, and Yesterkeat’s corporate training
+announcement. The [cue manifest](../src/zones/works/accumulationDialogue.json) records the source files,
+cut points, playback durations, and timed captions.
 
-| Speaker | Missing cue |
-|---|---|
-| Keaten | SEE?! THIS IS WHAT HAPPENS WHEN YOU BOTTLE STUFF UP AND YOU DON’T FINISH THINGS AND CLOSE YOUR LOOPS, DALE! |
-| Dale | Why you lookin at me?! |
-| Keaten | YOU OPENED THE FUCKING THING! |
-| Dale | I DIDN’T KNOW WHAT IT DID! |
-| Keaten | IT SAID EMERGENCY DISTRIBUTION ONLY! |
-| Dale | I THOUGHT THAT MEANT IT WAS FOR EMERGENCIES! |
-| Keaten | WAS THERE AN EMERGENCY?! |
-| Dale | …there is now. |
-| Keaten | DON’T LET GO! |
-| Keaten | But Moss, actually, if we cut that in ha… |
-| Dale | LOOK WHAT I FOUND! |
-| Keaten | …motherfucker. |
-| Keaten | Yeah, but look. It’s not even that bad. For me. |
-| Keaten | I mean, it’s not bad for me. I can handle it, though. |
-| Keaten | It’s not even hard to handle. Look. |
-| Keaten | Look. |
-| Keaten | Look, I can do it with no hands. |
-| Keaten | No hands. |
-| Dale | Shit. He is pretty good. |
-| Keaten | See? Adaptation. |
-| Keaten | Get comfortable with the uncomfortable. |
-| Keaten | Exactly. |
-| Training system | REMINDER: SURVIVABILITY IS NOT AN ENDORSEMENT OF CONDITIONS. |
-| Keaten | NERD! |
+1. Keep the original takes as source masters. Align each recording against the scene text, then
+   check the boundaries against the waveform. Leave enough room for the first and last consonants
+   and for the dialogue player’s short fades. Update cue durations, internal caption splits, and
+   blocking together.
+2. For a dry Yesterkeat take, run the [intercom preset](../tools/yesterkeat-intercom.py) with Python 3.9+
+   and FFmpeg/FFprobe.
+
+   ```sh
+   python tools/yesterkeat-intercom.py path/to/dry-take.mp3 path/to/intercom-master.mp3
+   ```
+
+   The preset matches the Backrooms and Sales Rep 101 intercom cues with bandpass EQ, gentle saturation,
+   and low-mix radio distortion. It rejects tagged exports and protects existing output files.
+   Keep the MP3’s preset tag and use the dry original for revisions. For older exports whose tags are
+   missing, check the source provenance before processing.
+3. In the cue manifest, set `speaker` to `Yesterkeat` and set `media.intercomProcessed` to `true` for
+   an offline intercom master. Keatland keeps the positional PA and room sound and bypasses the live
+   PA bandpass for that asset. Existing dry Yesterkeat cues still use the live PA bandpass.
+4. Play through the sequence with Web Audio enabled and check the word boundaries, captions,
+   speaker positions, and physical beats. Open the training checkpoint directly to audition
+   the intercom after a cold load.
+
+[Play Accumulation](https://keatbmc-prog.github.io/keatland/?realm=works&checkpoint=accumulation) ·
+[Play the training announcement beat](https://keatbmc-prog.github.io/keatland/?realm=works&checkpoint=accumulation.training)

@@ -34,6 +34,6 @@ export const accumulationBeats = [
   {id:'training',steps:[
     step(.4,'stare'), step(0,null,'worst'), step(0,null,'what'), step(0,'moss-objects','drowning'),
     step(0,'take-pen','exactly'), step(0,null,'problem'), step(.6,'training'),
-    step(0,null,'training'), step(0,'ceiling','nerd'), step(.65,'finish'),
+    step(0,null,'training'), step(0,null,'nerd'), step(.65,'finish'),
   ]},
 ];

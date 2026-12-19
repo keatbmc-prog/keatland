@@ -17,16 +17,23 @@ const intake = V(-WL.hx,2.1,0);
 const swimMark = V(-.4,0,9.28);
 const benchMark = V(2.6,0,7.0);
 const height = 2.22;
+const trainingSpeaker = V(-2.1,1.1,4.9);
 
 export function buildAccumulation({root,quality,collision,factory,cast,audio,surface}) {
   const { keaten:k, moss:m, dale:d, worker:w, crew } = cast;
   const speech = buildLiveDialogue({
     sound:audio,cues,surface,actors:{Keaten:k.fig,Moss:m.fig,Dale:d.fig},
-    sourceFor:() => V(-2.1,1.1,4.9).add(WORKS),
+    sourceFor:() => trainingSpeaker.clone().add(WORKS),
   });
-  let flood, pen, active = false, time = 0, age = 0;
+  let flood, pen, active = false, time = 0, age = 0, queued;
   let swimming, raft, mossHold, penOwner, brace, slide, twirl, kick, point, pocketAt, duke;
-  const media = Object.values(cues);
+  const recordings = [...new Map(Object.values(cues).map(cue => [cue.media.file, cue])).values()];
+  let requestedAudio = false;
+  function prepare() {
+    if (requestedAudio || !audio.E.ctx) return;
+    requestedAudio = true;
+    audio.prepareDialogue(recordings);
+  }
   const hands = [];
   const waterline = (x,z) => flood.heightAt(x,z,time);
   const body = (a,x,y,z) => a.fig.group.localToWorld(V(x,y,z));
@@ -242,8 +249,10 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     'pen-up'() { swimming='finish'; duke=age; equip('mouth'); },
     stare() { focus(m,k); focus(d,k); },
     'take-pen'() { return animate(.44,u=>hand(k,1,body(k,-.09,1.62,.18),rise(u)*.93),()=>equip('keaten')); },
-    training() { audio.paCrackle(V(-2.1,1.1,4.9).add(WORKS)); },
-    ceiling() { focus(k,V(0,8,7)); },
+    training() {
+      audio.paCrackle(trainingSpeaker.clone().add(WORKS));
+      focus(k,trainingSpeaker);
+    },
     finish() { swimming='tread'; focus(m,k); focus(d,k); },
   };
 
@@ -256,13 +265,18 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     initialize();
     active=true;
     restore(director.checkpoint);
-    audio.prepareDialogue(media);
+    prepare();
   }
-  function start(context,replay=false) {
+  function start(replay=false) {
+    if (queued || director.running) return false;
     if (!active) activate();
-    return director.start(context,{replay});
+    // Named playtest checkpoints can start on the audio-unlock gesture.
+    // Give the recorded clips time to decode before starting the first line.
+    queued = { replay, wait: 0 };
+    return true;
   }
   function leave() {
+    queued = null;
     if (!active) return;
     director.suspend();
     speech.clear();
@@ -374,16 +388,28 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     if (!active) return;
     time=t; age+=dt;
     hands.length=0;
-    if (!busy && !reading) director.update(dt,{player,camera});
+    if (!busy && !reading) {
+      if (queued) {
+        queued.wait += dt;
+        prepare();
+        const ready = audio.E.ctx?.state === 'running' &&
+          recordings.every(cue => audio.dialogueBuffers?.get(cue.media.file));
+        if (ready || queued.wait >= 5) {
+          director.start({player,camera}, { replay: queued.replay });
+          queued = null;
+        }
+      }
+      director.update(dt,{player,camera});
+    }
     flood.update(dt,t);
     performance(dt,camera);
     if (!busy && !reading) floatPlayer(player,dt);
     speech.present(camera,{hidden:busy||reading,distance:64});
   }
   return {
-    director,activate,leave,start,update,
-    prepare() { audio.prepareDialogue(media); },
+    director,activate,leave,start,update,prepare,
     get active() { return active; },
+    get playing() { return !!queued || director.running; },
     get speaking() { return speech.speaking; },
     get flood() { return flood; },
   };

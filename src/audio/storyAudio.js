@@ -99,7 +99,8 @@ export class StoryAudio {
       pan.rolloffFactor = profile.rolloffFactor;
       pan.maxDistance = profile.maxDistance;
     }
-    const filter = pa && ctx.createBiquadFilter();
+    // Offline intercom masters keep the PA's spatial routing with their baked-in tone.
+    const filter = pa && !media.intercomProcessed && ctx.createBiquadFilter();
     const gain = ctx.createGain();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;

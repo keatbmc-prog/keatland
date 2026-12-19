@@ -95,12 +95,12 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   const atExit = p => p.y < 2.3 && Math.hypot(p.x-WL.door.x,p.z-WL.door.z) < 2.1;
   const atFloodStage = p => Math.hypot(p.x-4,p.z-5.5) < 13;
   function floodHint(p) {
-    if (!opening.director.complete || accumulation.director.running || !atFloodStage(p)) return '';
+    if (!opening.director.complete || accumulation.playing || !atFloodStage(p)) return '';
     if (accumulation.director.complete) return 'replay Accumulation';
     return (accumulation.director.checkpoint === 'intake' ? 'watch' : 'resume') + ' Accumulation';
   }
   const sceneHint = player => {
-    if (!realmOn || accumulation.director.running) return '';
+    if (!realmOn || accumulation.playing) return '';
     return opening.hint(local(player)) || floodHint(local(player));
   };
   function checkpointArrival(id) {
@@ -126,7 +126,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     root, specimens, factory, cast:opening.cast, director:opening.director,
     accumulationDirector:accumulation.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
     get runningScene() {
-      if (accumulation.director.running) return 'accumulation';
+      if (accumulation.playing) return 'accumulation';
       if (opening.director.running) return 'works';
     },
     arrival:{pos:W(WL.arrival),yaw:WL.arrivalYaw},
@@ -135,13 +135,13 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     get on() { return realmOn; },
     start() {
       opening.enter();
-      if (!opening.director.complete) return;
       accumulation.prepare();
+      if (!opening.director.complete) return;
       if (accumulation.active || accumulation.director.checkpoint !== 'intake') accumulation.activate();
     },
     sceneHint,
     guide(player) {
-      if (!realmOn || opening.director.running || accumulation.director.running || sceneHint(player)) return '';
+      if (!realmOn || opening.director.running || accumulation.playing || sceneHint(player)) return '';
       if (opening.director.checkpoint === 'line') return 'Follow the tour to the bottling line';
       if (opening.director.checkpoint === 'bypass') return 'Rejoin Moss and Dale at the bypass';
       if (opening.director.complete && !accumulation.director.complete) return 'Watch the intake from the factory floor';
@@ -150,7 +150,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     startScene(player,label,camera) {
       if (!realmOn || !label || label!==sceneHint(player)) return false;
       const p=local(player);
-      if (label===floodHint(p)) return accumulation.start({player,camera},accumulation.director.complete);
+      if (label===floodHint(p)) return accumulation.start(accumulation.director.complete);
       accumulation.leave();
       return opening.start(label,{player:p,camera});
     },
@@ -175,7 +175,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       if (accumulation.active) accumulation.update(dt,t,{camera,player,busy,reading});
       else {
         opening.update(dt,t,{camera,player:local(player),busy,reading});
-        if (opening.director.complete) accumulation.prepare();
+        accumulation.prepare();
       }
       factory.update(dt,t);
     },

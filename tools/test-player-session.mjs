@@ -172,6 +172,13 @@ try {
     await page.locator('#enter-status').tap();
     if (beat) assert.equal(await page.evaluate(() => window.__keatland.works.director.checkpoint), beat);
     if (query.endsWith('=accumulation')) {
+      await page.evaluate(() => window.__keatland.advance(.05));
+      await page.waitForFunction(() => {
+        const sound = window.__keatland.works.wAudio;
+        return sound.E.ctx?.state === 'running' &&
+          [...(sound.dialogueBuffers?.values() ?? [])].filter(Boolean).length >= 4;
+      }, null, { polling: 100 });
+      await page.evaluate(() => window.__keatland.advance(.1));
       assert.equal(await page.evaluate(() => window.__keatland.works.flood.S.running), true);
     }
     await page.evaluate(() => {
