@@ -403,7 +403,7 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
     speech.present(camera, { hidden: reading, air, distance: 20 });
   }
 
-  return { director, salesDirector: sales.director, hint, guide, start, update, leave,
+  return { director, salesDirector: sales.director, anchor, salesAnchor: sales.anchor, hint, guide, start, update, leave,
     get running() { return director.running || sales.director.running; },
     get ownsCast() { return active || sales.active; } };
 }

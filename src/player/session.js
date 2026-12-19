@@ -1,0 +1,72 @@
+import { Vector3, MathUtils } from 'three';
+import { playerStorage } from '../core/playerStorage.js';
+import { CAPSULE } from '../fun/move/controller.js';
+
+const KEY = 'keatland.player-session.v1';
+export const SAVE_INTERVAL = 4;
+export const REALMS = Object.freeze({
+  cemetery: 70, hub: 310, gallery: 80, jungle: 180, story: 240,
+  works: 55, encounters: 90, smithy: 85, garden: 150,
+});
+
+const positionOK = pos => Array.isArray(pos) && pos.length === 3 &&
+  pos.every(n => Number.isFinite(n) && Math.abs(n) < 10000);
+
+export function loadSession() {
+  try {
+    const data = JSON.parse(playerStorage.getItem(KEY));
+    if (!data || !Object.hasOwn(REALMS, data.realm)) return null;
+    return {
+      realm: data.realm,
+      pos: positionOK(data.pos) ? new Vector3(...data.pos) : null,
+      yaw: Number.isFinite(data.yaw) ? data.yaw % (2 * Math.PI) : 0,
+      pitch: Number.isFinite(data.pitch) ? MathUtils.clamp(data.pitch, -1.45, 1.45) : 0,
+      encounter: typeof data.encounter === 'string' ? data.encounter : null,
+      arrival: data.arrival,
+    };
+  } catch { return null; }
+}
+
+export function hasVisited() {
+  try {
+    return Number(playerStorage.getItem('keatland.fallen')) > 0 || playerStorage.getItem(KEY) !== null;
+  } catch { return false; }
+}
+
+export function writeSession({ realm, pos, yaw, pitch, encounter, arrival }) {
+  try {
+    playerStorage.setItem(KEY, JSON.stringify({ realm, pos: pos.toArray(), yaw, pitch, encounter, arrival }));
+  } catch { /* Storage may be disabled or full. */ }
+}
+
+const body = { r: CAPSULE.walk.r, h: CAPSULE.crawl.h };
+
+export function safePosition(collision, pos, rise = .18, drop = .35) {
+  const { x, y, z } = pos;
+  const floor = collision.groundAt(x, z, y, rise, body);
+  if (floor === null || y - floor > drop || !collision.canStandAt(x, floor, z, body)) return null;
+  const support = collision.getSurfaceUnder(x, z, floor, .04, body);
+  return support.mover ? null : new Vector3(x, floor, z);
+}
+
+export function restorePosition(collision, saved, anchor) {
+  if (saved) {
+    const exact = safePosition(collision, saved);
+    if (exact) return exact;
+  }
+  for (const pos of [saved, anchor]) {
+    if (!pos) continue;
+    // Try the same column first, then scan outward for a clear capsule.
+    const vertical = safePosition(collision, pos, 1.2, 1.5);
+    if (vertical) return vertical;
+    for (const radius of [.55, 1.1, 2.2, 3.5]) {
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        const candidate = pos.clone().add(new Vector3(radius * Math.cos(angle), 0, radius * Math.sin(angle)));
+        const safe = safePosition(collision, candidate, 1.2, 1.5);
+        if (safe) return safe;
+      }
+    }
+  }
+  return null;
+}

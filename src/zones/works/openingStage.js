@@ -347,5 +347,5 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
     speech.present(camera,{hidden:busy || reading,distance:64});
   }
 
-  return { cast:{...cast,moss:m,crew},director, enter, leave, start, update, hint, get speaking() { return speech.speaking; } };
+  return { cast:{...cast,moss:m,crew},director, anchor, enter, leave, start, update, hint, get speaking() { return speech.speaking; } };
 }

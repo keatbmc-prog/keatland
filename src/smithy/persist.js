@@ -1,3 +1,4 @@
+import { playerStorage } from '../core/playerStorage.js';
 // The Smithy remembers your steel: every bar, blade and spike in the shop (where it lies, how it is turned, its shape
 // ring by ring, its heat, whether it was quenched, how far it was ground and polished) and whether the work lights
 // are on, in localStorage, between visits and browser sessions.
@@ -11,9 +12,9 @@ import { KINDS } from './metal.js';
 export const KEY = 'keatland:smithy', VERSION = 1, CAP = 24;
 let memory = null; // when localStorage is not there (private modes, blocked storage): this session only
 const store = {
-  get() { try { const s = globalThis.localStorage?.getItem(KEY); return s ?? memory; } catch { return memory; } },
-  set(s) { memory = s; try { globalThis.localStorage?.setItem(KEY, s); return true; } catch { return false; } },
-  clear() { memory = null; try { globalThis.localStorage?.removeItem(KEY); } catch { /* nothing to clear */ } },
+  get() { try { const s = playerStorage.getItem(KEY); return s ?? memory; } catch { return memory; } },
+  set(s) { memory = s; try { playerStorage.setItem(KEY, s); return true; } catch { return false; } },
+  clear() { memory = null; try { playerStorage.removeItem(KEY); } catch { /* nothing to clear */ } },
 };
 export const clearSaved = () => store.clear();
 

@@ -172,12 +172,37 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
     return null;
   }
 
+  // The director records are authoritative. Session saves only reference
+  // the interrupted scene; its current beat determines the re-entry mark.
+  const scenes = {
+    reception: { director: live.director, anchor: live.anchor },
+    risk: { director: live.riskDirector, anchor: live.riskAnchor },
+    backrooms: { director: part3.director, anchor: part3.anchor },
+    sales: { director: part3.salesDirector, anchor: part3.salesAnchor },
+  };
+  function checkpointArrival(id) {
+    if (!Object.hasOwn(scenes, id)) return null;
+    if (id === 'risk' && !live.director.hasCompleted) return null;
+    if ((id === 'backrooms' || id === 'sales') && !backroomsUnlocked()) return null;
+    if (id === 'sales' && !part3.director.complete) return null;
+    return { pos: W(scenes[id].anchor()), yaw: 0 };
+  }
+  function seekCheckpoint(id, beat) {
+    if (!Object.hasOwn(scenes, id) || !scenes[id].director.seek(beat)) return null;
+    for (const [name, scene] of Object.entries(scenes)) {
+      if (name === id) break;
+      scene.director.seek('complete');
+    }
+    return checkpointArrival(id);
+  }
+
   // ------------------------------------------------------------- api
   const api = {
     root, specimens, sky, env, exterior, live, part3, reception, back, dale, yk, speech, sAudio, state,
     arrival: { pos: W(SL.arrival), yaw: SL.arrivalYaw },
     emptySpot: W(SL.emptySpot), lectern: W(SL.lectern),
-    setActive,
+    setActive, checkpointArrival, seekCheckpoint,
+    get runningScene() { return Object.keys(scenes).find(id => scenes[id].director.running); },
     get fogDensity() { return state.fog ?? -0.0016; },
     reset() {
       part3.leave();

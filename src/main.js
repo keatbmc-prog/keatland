@@ -7,6 +7,8 @@ import { makeMaterials, U, getTextures } from './materials/library.js';
 import { texturesReady, setMaxAnisotropy } from './materials/textures.js';
 import { CollisionWorld } from './player/collision.js';
 import { Player } from './player/player.js';
+import { hasVisited, loadSession, REALMS, restorePosition, safePosition, SAVE_INTERVAL, writeSession } from './player/session.js';
+import { isolatePlayerStorage } from './core/playerStorage.js';
 import { inhabitantSurface } from './player/movingSurface.js';
 import { cavernBuilder } from './world/cavern/build.js';
 import { SPOTS } from './world/cavern/plan.js';
@@ -77,7 +79,16 @@ const voiceText = document.getElementById('voice-text');
 
 async function boot() {
   const quality = pickQuality();
-  if (new URLSearchParams(location.search).get('intro') !== '0') enterEl.classList.add('quiet'); // the cemetery arrival: no title (the click stays: it unlocks audio and pointer lock)
+  const params = new URLSearchParams(location.search);
+  const checkpoint = params.get('checkpoint');
+  const playtest = params.has('realm') || params.has('checkpoint');
+  if (playtest) isolatePlayerStorage();
+  const skipIntro = params.get('intro') === '0';
+  const saved = playtest || skipIntro ? null : loadSession();
+  const returning = !playtest && !skipIntro && (saved || hasVisited());
+  const intro = !playtest && !skipIntro && !returning;
+  const menu = document.getElementById('arrival-options');
+  if (intro) enterEl.classList.add('quiet');
   installFogChunks({ cheap: !!quality.cheapShaders });
   const touchMode = !!quality.touch, lazy = !!quality.lazyZones;
   if (touchMode) { const st = document.createElement('style'); st.textContent = TOUCH_CSS + '#enter { z-index: 5; }'; document.head.appendChild(st); document.body.classList.add('touch');
@@ -137,8 +148,6 @@ async function boot() {
   const sky = createSky(); scene.add(sky);
   // the hub is a cave now (src/world/cavern/): its floor is analytic (collision works at once), its stone
   // is built in slices while you walk around the cemetery up top (see the arrival)
-  const params = new URLSearchParams(location.search);
-  const intro = params.get('intro') !== '0';
   collision.addGround(hubFloor);
   const cavernHolder = new THREE.Group(); cavernHolder.name = 'cavern-holder'; scene.add(cavernHolder);
   const cavern = cavernBuilder({ parent: cavernHolder, quality, collision, onDone: ({ root }) => fun?.physics.registerScenery(root, 'hub') });
@@ -311,12 +320,14 @@ async function boot() {
   const transitions = new Transitions({ camera, player, post, audio, sky, below, heart }); ctx.transitions = transitions;
   const caveAudio = new CaveAudio(audio);
   // the arrival: the trip, the fall, the cave (src/world/arrival.js)
-  const arrival = cemetery ? createArrival({
+  let arrival;
+  const startArrival = () => createArrival({
     camera, player, transitions, post, cemetery, cavern, engine: audio, sounds: caveAudio,
     setRealm: (r) => { setRealm(r); cemetery = null; }, // (the arrival disposes of the cemetery itself)
     onFirstMove: () => { growCave = true; },
     onLanded: () => { if (entered) toadNav.show(); },
-  }) : null;
+  });
+  if (cemetery) arrival = startArrival();
   let growCave = false;
   // --- the story realm: Keatland Reception (Parts Two and Three), far away in the same scene
   let storyStyle = null;
@@ -386,11 +397,12 @@ async function boot() {
   const depart = () => transitions.fadeTo({
     setRealm, realm: 'hub', pos: hubLogStand, yaw: LOG_FACING + Math.PI,
   });
+  const ensureGarden = () => (garden ??= buildGarden({ scene, collision, quality, camera, audio }));
   const gardenIn = () => {
     if (transitions.busy) return;
     touchUI?.reset();
     transitions.fadeTo({
-      prepare: () => { garden ??= buildGarden({ scene, collision, quality, camera, audio }); },
+      prepare: ensureGarden,
       setRealm, realm: 'garden', pos: () => garden.arrival.pos, yaw: () => garden.arrival.yaw,
     });
   };
@@ -643,14 +655,100 @@ async function boot() {
   });
   inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2, ...BATCH3];
 
-  const enter = () => {
+  const hubArrival = { pos: L.spawn, yaw: L.spawnYaw, pitch: .1 };
+  const destination = {
+    hub: () => hubArrival,
+    cemetery: () => {
+      if (!cemetery) {
+        cemetery = buildCemetery({ scene, quality, collision });
+        arrival = startArrival();
+      }
+      return { pos: cemetery.spawn, yaw: cemetery.spawnYaw, pitch: .02 };
+    },
+    gallery: () => ensureGallery().arrival,
+    jungle: () => ensureJungle().arrival,
+    story: () => ensureStory().arrival,
+    works: () => { ensureStory(); return works.arrival; },
+    encounters: () => ensureEnc() && { pos: enc.arrival, yaw: enc.arrivalYaw },
+    smithy: () => ensureSmithy().arrival,
+    garden: () => ensureGarden().arrival,
+  };
+  function loadRealmGeometry() {
+    const roots = realm === 'hub' ? hubGeometry : [({ cemetery, gallery, jungle, story, works, encounters: enc, smithy })[realm]?.root];
+    for (const root of roots) collision.addGeometry(root, realm);
+    if (realm === 'hub' && cavern.done) collision.addGeometry(cavern.result.root, realm);
+  }
+  function arrive(id, restore = null) {
+    const base = destination[id]();
+    if (!base) {
+      arrive('hub');
+      return false;
+    }
+    setRealm(id);
+    loadRealmGeometry();
+    const encounter = restore?.encounter;
+    const narrative = id === 'works' ? works : id === 'story' ? story : null;
+    const staged = playtest && checkpoint && narrative?.seekCheckpoint(
+      ...(id === 'story' ? checkpoint.split('.', 2) : [checkpoint]));
+    if (id === 'works') works.start();
+    const mark = staged || (encounter && narrative?.checkpointArrival(encounter));
+    const savedPos = restore?.pos;
+    const inRealm = savedPos && Math.hypot(savedPos.x - base.pos.x, savedPos.z - base.pos.z) < REALMS[id];
+    // Preserve a pose close enough to resume the interrupted beat in place.
+    // A player who wandered away during dialogue resumes at its staging mark.
+    const exact = inRealm && (!encounter || (mark && savedPos.distanceTo(mark.pos) < (id === 'works' ? 6 : 1.8))) ? savedPos : null;
+    const aim = mark || base;
+    const pos = restorePosition(collision, exact, aim.pos) ??
+      (mark && restorePosition(collision, null, base.pos));
+    if (!pos && id !== 'hub') {
+      arrive('hub');
+      return false;
+    }
+    if (id === 'cemetery' && restore) arrival.restore(restore.arrival);
+    player.teleport(pos ?? base.pos, exact ? restore.yaw : aim.yaw, exact ? restore.pitch : aim.pitch ?? 0, { grounded: !!pos });
+    return !playtest || !checkpoint || !!staged;
+  }
+
+  let lastSession;
+  function savePlayer() {
+    if (playtest || !entered || window.__keatland?.freeCam || (transitions.busy && transitions.t > 0)) return;
+    const pos = safePosition(collision, player.position);
+    if (!pos) return;
+    const encounter = realm === 'story' ? story.runningScene : realm === 'works' ? works.runningScene : undefined;
+    const record = {
+      realm, pos, yaw: player.yaw, pitch: player.pitch, encounter,
+      arrival: realm === 'cemetery' ? arrival.snapshot() : undefined,
+    };
+    const serialized = JSON.stringify(record);
+    if (serialized !== lastSession) {
+      writeSession(record);
+      lastSession = serialized;
+    }
+  }
+
+  const enter = (event) => {
+    if (entered || enterEl.classList.contains('loading')) return;
+    const choice = returning ? event.target.closest('button[data-arrival]')?.dataset.arrival : null;
+    if (returning && !choice) return;
     audio.start(); // inside the gesture: unlocks audio on iOS
     music.start(); // the soundtrack fades in (play() must start inside the gesture on iOS)
-    if (!entered) { entered = true; enterEl.classList.add('gone'); player.enabled = true; if (realm !== 'cemetery') toadNav.show(); }
     if (touchMode) {
       if (touchUI) touchUI.enabled = true;
       const de = document.documentElement; (de.requestFullscreen || de.webkitRequestFullscreen)?.call(de, { navigationUI: 'hide' })?.catch?.(() => {});
-    } else canvas.requestPointerLock?.();
+    } else canvas.requestPointerLock?.()?.catch?.(() => {});
+    if (choice === 'continue') {
+      const latest = loadSession() ?? saved;
+      arrive(latest?.realm ?? 'hub', latest);
+    } else if (choice) arrive(choice);
+    entered = true;
+    enterEl.classList.add('gone');
+    enterEl.inert = true;
+    player.enabled = true;
+    if (realm !== 'cemetery') toadNav.show();
+    if (playtest && realm === 'works' && checkpoint?.startsWith('accumulation')) {
+      works.startScene(player, works.sceneHint(player), camera);
+    }
+    savePlayer();
   };
   enterEl.addEventListener('click', enter);
   if (touchMode) document.addEventListener('touchend', () => { if (audio.started) { audio.start(); music.start(); } }, { passive: true }); // re-resume after iOS interruptions
@@ -667,7 +765,13 @@ async function boot() {
   addEventListener('resize', onResize);
   addEventListener('orientationchange', () => { onResize(); setTimeout(() => touchUI?.reset(), 120); });
   window.visualViewport?.addEventListener('resize', onResize);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { touchUI?.reset(); player.keys.clear(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { touchUI?.reset(); player.keys.clear(); savePlayer(); }
+  });
+  addEventListener('pagehide', savePlayer);
+  if (!playtest) setInterval(() => {
+    if (!document.hidden) savePlayer();
+  }, SAVE_INTERVAL * 1000);
 
   await texturesReady();
   // compile shaders up front (for both realms) to avoid hitches when looking around or crossing over
@@ -682,8 +786,20 @@ async function boot() {
     setRealm('hub', { build: false }); renderer.compile(scene, camera);
     setRealm('cemetery'); renderer.compile(scene, camera);
   } else { setRealm('hub'); renderer.compile(scene, camera); }
+  let targetAvailable = true;
+  if (playtest) {
+    const id = params.get('realm') ?? (/^(reception|risk|backrooms|sales)\./.test(checkpoint) ? 'story' : 'works');
+    targetAvailable = Object.hasOwn(destination, id) && arrive(id);
+  }
   enterEl.classList.remove('loading');
-  status.textContent = touchMode ? 'tap to enter' : 'click to enter';
+  if (returning) {
+    enterEl.classList.add('returning');
+    menu.hidden = false;
+    status.hidden = true;
+  } else {
+    const prompt = touchMode ? 'tap to enter' : 'click to enter';
+    status.textContent = playtest ? (targetAvailable ? `playtest · ${prompt}` : `destination unavailable · ${prompt}`) : prompt;
+  }
 
   // --- simulation
   let simTime = 0;
@@ -713,13 +829,15 @@ async function boot() {
     if (growCave && !cavern.done) cavern.step(quality.mobile ? 4 : 6); // the cave grows a few ms a frame while you walk (and fall)
     playerUniform.value.copy(player.position);
     FOLIAGE.uPlayer.value.copy(player.position);
-    if (entered) {
-      const roots = realm === 'hub' ? hubGeometry : [({ cemetery, gallery, jungle, story, works, encounters: enc, smithy })[realm]?.root];
-      for (const root of roots) collision.addGeometry(root, realm);
-      if (realm === 'hub' && cavern.done) collision.addGeometry(cavern.result.root, realm);
-    }
+    if (entered) loadRealmGeometry();
     fun?.pre?.(dt);
-    if (!transitions.update(dt) && !inventory.open && !window.__keatland?.freeCam) player.update(dt);
+    if (transitions.busy && transitions.t === 0) savePlayer();
+    const travelled = transitions.update(dt);
+    if (travelled && !transitions.busy) {
+      loadRealmGeometry();
+      savePlayer();
+    }
+    if (!travelled && !inventory.open && !window.__keatland?.freeCam) player.update(dt);
     inventory.refreshButton(entered);
     for (const specimen of specimensHere()) specimen.mesh.visible = notes.has(JOURNAL);
     heart.update(dt, t);
@@ -729,7 +847,7 @@ async function boot() {
     hubPortal.update(dt, t);
     entrance.update(dt, t);
     if (realm === 'story') story.update(dt, t, player, camera, { entered, busy: transitions.busy, reading: inventory.open });
-    if (realm === 'works') works.update(dt, t, player, camera, { busy:transitions.busy, reading:inventory.open });
+    if (realm === 'works') works.update(dt, t, player, camera, { busy: !entered || transitions.busy, reading: inventory.open });
     enc?.update(dt, t, player, camera, { busy: transitions.busy });
     hubLog.update(dt, t);
     storyStyle?.update(dt, t, camera, realm);

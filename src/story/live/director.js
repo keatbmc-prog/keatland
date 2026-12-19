@@ -1,3 +1,4 @@
+import { playerStorage } from '../../core/playerStorage.js';
 // Each checkpoint owns timed steps. All actions in a step run together.
 export class SceneDirector {
   constructor({ id, beats, actions, restore, eligible = () => true }) {
@@ -8,9 +9,9 @@ export class SceneDirector {
     this.hasCompleted = false;
     this.active = [];
     try {
-      const saved = JSON.parse(localStorage.getItem(this.key));
+      const saved = JSON.parse(playerStorage.getItem(this.key));
       const checkpoint = saved?.checkpoint;
-      this.hasCompleted = !!saved?.completed;
+      this.hasCompleted = saved?.completed === true || checkpoint === 'complete';
       this.index = checkpoint === 'complete' ? beats.length : Math.max(0, beats.findIndex(beat => beat.id === checkpoint));
     } catch { /* storage is optional */ }
     this.restore(this.checkpoint);
@@ -32,8 +33,18 @@ export class SceneDirector {
     return true;
   }
 
+  seek(checkpoint) {
+    const index = checkpoint === 'complete' ? this.beats.length : this.beats.findIndex(beat => beat.id === checkpoint);
+    if (index < 0) return false;
+    this.suspend();
+    this.index = index;
+    this.hasCompleted = this.complete;
+    this.restore(this.checkpoint);
+    return true;
+  }
+
   save() {
-    try { localStorage.setItem(this.key, JSON.stringify({ checkpoint: this.checkpoint, completed: this.hasCompleted })); }
+    try { playerStorage.setItem(this.key, JSON.stringify({ checkpoint: this.checkpoint, completed: this.hasCompleted })); }
     catch { /* storage is optional */ }
   }
 

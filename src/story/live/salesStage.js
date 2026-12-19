@@ -442,5 +442,5 @@ export function buildSalesStage({ back, dale, moss, keaten, sound, captionSurfac
     if (props.gum.visible) props.gum.position.copy(handPoint(d)).add(V(0, .036, 0));
     speech.present(view, { hidden: reading, distance: 22 });
   }
-  return { director, start, leave, update, hint, get active() { return active; } };
+  return { director, anchor: checkpointMark, start, leave, update, hint, get active() { return active; } };
 }

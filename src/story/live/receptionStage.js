@@ -302,14 +302,14 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     if (to.lengthSq() < 7 && to.normalize().dot(look) > .7) return 'read dossier';
     return sceneHint(player, inLobby);
   }
+  const riskAnchor = () => ['tomorrow', 'humane-realizations'].includes(riskDirector.checkpoint) ? SL.hrDesk : welcomeMark;
+
   function sceneHint(player, inLobby) {
     if (!inLobby) return '';
     if (director.running || riskDirector.running) return '';
     if (director.hasCompleted) {
       if (player.distanceToSquared(dossierMark) < 2) return 'replay reception';
-      const anchor = riskDirector.checkpoint === 'tomorrow' || riskDirector.checkpoint === 'humane-realizations'
-        ? SL.hrDesk : welcomeMark;
-      if (anchor.distanceToSquared(player) < 10) {
+      if (riskAnchor().distanceToSquared(player) < 10) {
         return riskDirector.complete ? 'replay Risk Management'
           : riskDirector.checkpoint === 'converter' ? 'watch Risk Management' : 'resume Risk Management';
       }
@@ -337,5 +337,5 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     }
     speech.clear();
   }
-  return { director, riskDirector, keaten, hint, sceneHint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
+  return { director, riskDirector, anchor: () => welcomeMark, riskAnchor, keaten, hint, sceneHint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
 }

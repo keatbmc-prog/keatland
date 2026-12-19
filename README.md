@@ -102,6 +102,32 @@ portal and its return, swallow/fold, the figures, underground shots on desktop a
 `node tools/perf-hub.mjs [url] both` reports draw calls/triangles for the cemetery and the cavern.
 Add `?intro=0` to skip the cemetery (start underground, as the older tests do).
 
+## Saved sessions and playtest links
+
+The first visit opens in the graveyard. On later visits, continue from the saved location, go straight
+to the hub, or start the graveyard walk again. All three use the same inventory, journal and world
+progress. Location and view save every four seconds, on portal travel, and on browser backgrounding or
+page exit where supported. Interrupted narrative scenes resume from their current beat. If the saved
+footing is blocked or missing, Continue searches nearby and then uses a scene checkpoint or realm arrival.
+
+Add these query strings to the Keatland URL for temporary playtests. Each page load starts with clean
+playtest progress. Portal travel, discoveries and inventories work within that page until reload or close.
+
+| Destination | Query |
+| --- | --- |
+| Catecholamine Works | `?realm=works` |
+| Gantry introduction | `?realm=works&checkpoint=gantry` |
+| Accumulation event | `?realm=works&checkpoint=accumulation` |
+
+Realm IDs are `cemetery`, `hub`, `gallery`, `jungle`, `story`, `works`, `encounters`, `smithy`, and `garden`.
+For named story beats, use the scene and beat IDs together, such as
+`?realm=story&checkpoint=backrooms.building-c`. The story scene IDs are `reception`, `risk`, `backrooms`,
+and `sales`. For the Works, use `checkpoint=opening.line` or `checkpoint=accumulation.swimming`
+to stage later beats. Story checkpoints can be started with the scene interaction.
+
+Run `node tools/test-player-session.mjs [url]` with Playwright and Chromium installed to exercise the
+session lifecycle in a mobile-sized browser.
+
 ## Boundary escapes (We Have Fun Here, 04)
 
 A few places in the cavern give way if you work at them (`src/fun/escape/`: `logic.js` the rules, `index.js` the

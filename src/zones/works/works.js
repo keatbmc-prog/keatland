@@ -103,9 +103,32 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     if (!realmOn || accumulation.director.running) return '';
     return opening.hint(local(player)) || floodHint(local(player));
   };
+  function checkpointArrival(id) {
+    if (id === 'works') return { pos: W(opening.anchor()), yaw: opening.director.checkpoint === 'gantry' ? WL.arrivalYaw : 0 };
+    if (id !== 'accumulation' || !opening.director.complete) return null;
+    // Clear of the cast and conveyor, with a view to the west intake.
+    const y = accumulation.director.checkpoint === 'intake' ? 0 : 2;
+    return { pos: W(V(3,y,5.5)), yaw: Math.PI / 2 };
+  }
+  function seekCheckpoint(name) {
+    const openingBeat = name.replace(/^opening\./, '');
+    if (openingBeat === 'complete' || opening.director.beats.some(beat => beat.id === openingBeat)) {
+      opening.director.seek(openingBeat);
+      return checkpointArrival('works');
+    }
+    const beat = name === 'accumulation' ? 'intake' : name.replace(/^accumulation\./, '');
+    if (!accumulation.director.seek(beat)) return null;
+    opening.director.seek('complete');
+    accumulation.activate();
+    return checkpointArrival('accumulation');
+  }
   const api = {
     root, specimens, factory, cast:opening.cast, director:opening.director,
-    accumulationDirector:accumulation.director, wAudio, env, setActive,
+    accumulationDirector:accumulation.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
+    get runningScene() {
+      if (accumulation.director.running) return 'accumulation';
+      if (opening.director.running) return 'works';
+    },
     arrival:{pos:W(WL.arrival),yaw:WL.arrivalYaw},
     get flood() { return accumulation.flood; },
     get fogDensity() { return -.023; },
@@ -114,7 +137,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       opening.enter();
       if (!opening.director.complete) return;
       accumulation.prepare();
-      if (accumulation.director.checkpoint !== 'intake') accumulation.activate();
+      if (accumulation.active || accumulation.director.checkpoint !== 'intake') accumulation.activate();
     },
     sceneHint,
     guide(player) {

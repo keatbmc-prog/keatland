@@ -1,3 +1,4 @@
+import { playerStorage } from '../core/playerStorage.js';
 // The arrival: you start standing in the foggy cemetery and walk where you like. After fifty or so
 // steps (a calm walk: there is no running here) your foot finds an open grave that was not there a moment ago.
 // You stumble, fall, tumble onto your back at the bottom and lie there looking up at a rectangle of
@@ -15,7 +16,7 @@ const KEY = 'keatland.fallen';
 const STRIDE = 0.72; // m per walking step
 
 export function createArrival({ camera, player, transitions, post, cemetery, cavern, setRealm, engine, sounds, onLanded, onFirstMove }) {
-  let visits = 0; try { visits = +(localStorage.getItem(KEY) || 0); } catch { /* private mode */ }
+  let visits = 0; try { visits = +(playerStorage.getItem(KEY) || 0); } catch { /* private mode */ }
   const later = visits > 0;
   const WALK_X = 4; // the walk before the grave opens is 4x what it was (about 32-40 m the first time, 14-20 m later; nobody runs up there)
   const threshold = WALK_X * (later ? 5 + Math.floor(Math.random() * 3) : 11 + Math.floor(Math.random() * 4));
@@ -67,7 +68,7 @@ export function createArrival({ camera, player, transitions, post, cemetery, cav
         } else { // the cave
           if (!swapped) { swapped = true;
             cavern.finish(); setRealm('hub'); cemetery.dispose();
-            try { localStorage.setItem(KEY, String(visits + 1)); } catch { /* ignore */ }
+            try { playerStorage.setItem(KEY, String(visits + 1)); } catch { /* ignore */ }
             S.state = 'underground';
           }
           if (t > T.bump && !thud2) { thud2 = true; sounds?.thud(0.55); }
@@ -94,6 +95,14 @@ export function createArrival({ camera, player, transitions, post, cemetery, cav
 
   return {
     S, trip,
+    snapshot: () => ({ steps: S.steps, threshold: S.threshold }),
+    restore(saved) {
+      if (!Number.isFinite(saved?.steps) || !Number.isInteger(saved.threshold) ||
+          saved.threshold < 20 || saved.threshold > 56 || saved.steps < 0) return;
+      S.threshold = saved.threshold;
+      S.steps = Math.min(saved.steps, S.threshold);
+      lastStep.n = Math.floor(S.steps);
+    },
     get state() { return S.state; },
     /** per frame while in the cemetery */
     update(dt) {

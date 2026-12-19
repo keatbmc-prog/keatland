@@ -1,3 +1,4 @@
+import { playerStorage } from '../../core/playerStorage.js';
 import { Quaternion, Vector3 } from 'three';
 import { applyCondition } from './wear.js';
 
@@ -15,16 +16,16 @@ export function createPropPersistence(world, realms) {
   const props = new Map(), origins = new Map(), packedOrigins = new Set();
   let gained = 0, pending = false, elapsed = 0;
   const readStrength = () => {
-    const amount = Number(localStorage.getItem(STRENGTH));
+    const amount = Number(playerStorage.getItem(STRENGTH));
     return Number.isFinite(amount) ? Math.max(0, amount) : 0;
   };
   try {
     world.strength = readStrength();
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < playerStorage.length; i++) {
+      const key = playerStorage.key(i);
       if (!key?.startsWith(PROPS)) continue;
       let record;
-      try { record = JSON.parse(localStorage.getItem(key)); } catch { continue; }
+      try { record = JSON.parse(playerStorage.getItem(key)); } catch { continue; }
       if (!realms.has(record?.realm) || !realms.has(record.home) || !validPose(record)) continue;
       if (record.packed === true) { packedOrigins.add(record.home); continue; }
       if (record.home === record.realm) continue;
@@ -46,7 +47,7 @@ export function createPropPersistence(world, realms) {
   function restore(b) {
     let raw = null;
     try {
-      raw = localStorage.getItem(propKey(b.id));
+      raw = playerStorage.getItem(propKey(b.id));
       const record = JSON.parse(raw);
       if (realms.has(record?.realm) && validPose(record)) {
         b.realm = record.realm;
@@ -70,8 +71,8 @@ export function createPropPersistence(world, realms) {
     const key = propKey(b.id), next = encode(b, changes);
     try {
       // A stale tab must leave newer ownership and placement records alone.
-      if (localStorage.getItem(key) !== previous.raw) return false;
-      localStorage.setItem(key, next);
+      if (playerStorage.getItem(key) !== previous.raw) return false;
+      playerStorage.setItem(key, next);
       props.set(b, { raw: next, baseline: next });
       return true;
     } catch { return false; }
@@ -85,7 +86,7 @@ export function createPropPersistence(world, realms) {
       }
       if (gained > 0) {
         const strength = readStrength() + gained;
-        localStorage.setItem(STRENGTH, String(strength));
+        playerStorage.setItem(STRENGTH, String(strength));
         world.strength = Math.max(world.strength, strength);
         gained = 0;
       }
@@ -119,7 +120,7 @@ export function createPropPersistence(world, realms) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   function spawned(id) {
     try {
-      const record = JSON.parse(localStorage.getItem(propKey(id)));
+      const record = JSON.parse(playerStorage.getItem(propKey(id)));
       if (realms.has(record?.realm) && validPose(record)) return vector(record.p);
     } catch { /* No saved instance. */ }
     return null;

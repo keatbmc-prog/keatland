@@ -40,9 +40,9 @@ export class Player {
   get height() { return this.ctl.height; }
   jump() { this.ctl.jump(); }
 
-  teleport(p, yaw = this.yaw, pitch = 0) {
+  teleport(p, yaw = this.yaw, pitch = 0, { grounded = false } = {}) {
     this.position.copy(p);
-    const g = this.collision.groundAt(p.x, p.z, p.y + 2, 4);
+    const g = grounded ? p.y : this.collision.groundAt(p.x, p.z, p.y + 2, 4);
     this.hasSafeFloor = g !== null;
     if (g !== null) {
       this.position.y = g;

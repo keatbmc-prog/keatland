@@ -1,3 +1,4 @@
+import { playerStorage } from '../core/playerStorage.js';
 export const BACKPACK = 'backpack';
 export const JOURNAL = 'observation-journal';
 const ITEMS = 'keatland.inventory.v1';
@@ -5,7 +6,7 @@ const OBSERVATIONS = 'keatland.encounters.found.v1';
 
 function readSet(key) {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
+    const value = JSON.parse(playerStorage.getItem(key));
     return new Set(Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
   } catch {
     return new Set();
@@ -13,7 +14,7 @@ function readSet(key) {
 }
 
 function saveSet(key, ids) {
-  try { localStorage.setItem(key, JSON.stringify([...ids])); } catch { /* keep playing in memory */ }
+  try { playerStorage.setItem(key, JSON.stringify([...ids])); } catch { /* keep playing in memory */ }
 }
 
 export class FieldNotes {
