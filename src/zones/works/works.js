@@ -33,7 +33,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     return lamp;
   });
   const bg = new THREE.Color(0x202729), fogCol = new THREE.Color(0x596763), alarmCol = new THREE.Color(0x6f2520);
-  let realmOn = false, nextLights = 0, nearby = [];
+  let realmOn = false, nextLights = 0, nearby = [], preferredScene;
 
   function setActive(on) {
     const was = realmOn;
@@ -68,6 +68,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
         Object.assign(moon.shadow.camera,{ left:-60,right:60,top:60,bottom:-60,near:20,far:320 });
         moon.shadow.camera.updateProjectionMatrix();
       }
+      preferredScene = null;
       accumulation.leave();
       opening.leave();
       wAudio.update(0,{on:false});
@@ -95,17 +96,19 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   const atExit = p => p.y < 2.3 && Math.hypot(p.x-WL.door.x,p.z-WL.door.z) < 2.1;
   const atFloodStage = p => Math.hypot(p.x-4,p.z-5.5) < 13;
   function floodHint(p) {
-    if (!opening.director.complete || accumulation.playing || !atFloodStage(p)) return '';
+    if (!opening.director.hasCompleted || accumulation.playing || !atFloodStage(p)) return '';
     if (accumulation.director.complete) return 'replay Accumulation';
     return (accumulation.director.checkpoint === 'intake' ? 'watch' : 'resume') + ' Accumulation';
   }
   const sceneHint = player => {
-    if (!realmOn || accumulation.playing) return '';
-    return opening.hint(local(player)) || floodHint(local(player));
+    if (!realmOn || opening.director.running || accumulation.playing) return '';
+    const p = local(player);
+    if (preferredScene === 'accumulation') return floodHint(p) || opening.hint(p);
+    return opening.hint(p) || floodHint(p);
   };
   function checkpointArrival(id) {
     if (id === 'works') return { pos: W(opening.anchor()), yaw: opening.director.checkpoint === 'gantry' ? WL.arrivalYaw : 0 };
-    if (id !== 'accumulation' || !opening.director.complete) return null;
+    if (id !== 'accumulation' || !opening.director.hasCompleted) return null;
     // Clear of the cast and conveyor, with a view to the west intake.
     const y = accumulation.director.checkpoint === 'intake' ? 0 : 2;
     return { pos: W(V(3,y,5.5)), yaw: Math.PI / 2 };
@@ -133,11 +136,12 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     get flood() { return accumulation.flood; },
     get fogDensity() { return -.023; },
     get on() { return realmOn; },
-    start() {
-      opening.enter();
+    start({ scene } = {}) {
+      preferredScene = scene;
+      opening.enter({ autoWelcome: !scene });
       accumulation.prepare();
-      if (!opening.director.complete) return;
-      if (accumulation.active || accumulation.director.checkpoint !== 'intake') accumulation.activate();
+      if (scene === 'works' || !opening.director.hasCompleted) return;
+      if (scene === 'accumulation' || accumulation.active || accumulation.director.checkpoint !== 'intake') accumulation.activate();
     },
     sceneHint,
     guide(player) {

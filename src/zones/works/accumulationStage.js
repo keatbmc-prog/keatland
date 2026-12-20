@@ -1,3 +1,4 @@
+import { SCENE_IDS } from '../../story/live/sceneProgress.js';
 import { BoxGeometry, Mesh, MeshStandardMaterial, MathUtils } from 'three';
 import { directHand } from '../../characters/rig.js';
 import { V } from '../../story/kit.js';
@@ -257,7 +258,7 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
   };
 
   const director = new SceneDirector({
-    id:'motors-works-accumulation-v1',beats:accumulationBeats,restore,
+    id:SCENE_IDS.accumulation,beats:accumulationBeats,restore,
     actions:{dialogue:speech.dialogue,blocking:({name})=>blocking[name]()},
   });
 

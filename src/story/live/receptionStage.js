@@ -1,3 +1,4 @@
+import { SCENE_IDS } from './sceneProgress.js';
 import * as THREE from 'three';
 import { Figure } from '../figures.js';
 import { FLOOR, S, SL } from '../layout.js';
@@ -238,7 +239,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
   });
   const { dialogue } = speech;
   const director = new SceneDirector({
-    id: 'motors-reception-v1',
+    id: SCENE_IDS.reception,
     beats: receptionBeats,
     eligible: ({ inLobby }) => inLobby,
     restore,
@@ -246,7 +247,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
   });
   const risk = buildRiskBlocking({ parent: stage, actors, reception, effects, mossMark, keatenMark, face });
   const riskDirector = new SceneDirector({
-    id: 'motors-risk-management-v1',
+    id: SCENE_IDS.risk,
     beats: riskBeats,
     eligible: ({ inLobby }) => inLobby && director.hasCompleted,
     restore(checkpoint) {
@@ -308,7 +309,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     if (!inLobby) return '';
     if (director.running || riskDirector.running) return '';
     if (director.hasCompleted) {
-      if (player.distanceToSquared(dossierMark) < 2) return 'replay reception';
+      if (player.distanceToSquared(dossierMark) < 2) return director.complete ? 'replay reception' : 'resume reception';
       if (riskAnchor().distanceToSquared(player) < 10) {
         return riskDirector.complete ? 'replay Risk Management'
           : riskDirector.checkpoint === 'converter' ? 'watch Risk Management' : 'resume Risk Management';
@@ -337,5 +338,7 @@ export function buildReceptionStage(parent, moss, sound, reception, effects) {
     }
     speech.clear();
   }
-  return { director, riskDirector, anchor: () => welcomeMark, riskAnchor, keaten, hint, sceneHint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
+  return { director, riskDirector, anchor: () => welcomeMark,
+    revisitAnchor: () => director.hasCompleted ? dossierMark.clone().add(V(0, FLOOR - top, .77)) : welcomeMark,
+    riskAnchor, keaten, hint, sceneHint, update, start, leave, captionSurface, get phone() { return riskMode && risk.phone; } };
 }

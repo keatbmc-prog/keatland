@@ -56,7 +56,7 @@ try {
   assert.ok(grave.arrival.steps > 0);
   await page.reload();
   await ready(page);
-  assert.equal(await page.locator('#arrival-options button').count(), 3);
+  assert.equal(await page.locator('#arrival-options button').count(), 4);
   await choose(page, 'continue');
   nearPose(await state(page), grave);
   assert.ok(await page.evaluate(() => window.__keatland.cemetery.steps > 0));

@@ -56,6 +56,7 @@ import { mergeStaticHall } from './zones/works/mergeStatic.js';
 import { TouchControls, TOUCH_CSS } from './player/touch.js';
 import { FirstPersonBody } from './player/fpBody.js';
 import { ToadNav } from './ui/toadNav.js';
+import { showArrivalMenu } from './ui/arrivalMenu.js';
 import { WORKS as WORKS_ORIGIN } from './zones/works/layout.js';
 import { buildMossLog, logRide } from './zones/encounters/mossLog.js';
 import { buildEncounters } from './zones/encounters/encounters.js';
@@ -87,7 +88,9 @@ async function boot() {
   const saved = playtest || skipIntro ? null : loadSession();
   const returning = !playtest && !skipIntro && (saved || hasVisited());
   const intro = !playtest && !skipIntro && !returning;
-  const menu = document.getElementById('arrival-options');
+  const visited = new Set(saved?.visited);
+  if (saved) visited.add(saved.realm);
+  let revisits;
   if (intro) enterEl.classList.add('quiet');
   installFogChunks({ cheap: !!quality.cheapShaders });
   const touchMode = !!quality.touch, lazy = !!quality.lazyZones;
@@ -678,7 +681,7 @@ async function boot() {
     for (const root of roots) collision.addGeometry(root, realm);
     if (realm === 'hub' && cavern.done) collision.addGeometry(cavern.result.root, realm);
   }
-  function arrive(id, restore = null) {
+  function arrive(id, restore = null, revisit = null) {
     const base = destination[id]();
     if (!base) {
       arrive('hub');
@@ -690,8 +693,9 @@ async function boot() {
     const narrative = id === 'works' ? works : id === 'story' ? story : null;
     const staged = playtest && checkpoint && narrative?.seekCheckpoint(
       ...(id === 'story' ? checkpoint.split('.', 2) : [checkpoint]));
-    if (id === 'works') works.start();
-    const mark = staged || (encounter && narrative?.checkpointArrival(encounter));
+    if (id === 'works') works.start({ scene: revisit });
+    const targetScene = revisit ?? encounter;
+    const mark = staged || (targetScene && narrative?.checkpointArrival(targetScene, { revisit: !!revisit }));
     const savedPos = restore?.pos;
     const inRealm = savedPos && Math.hypot(savedPos.x - base.pos.x, savedPos.z - base.pos.z) < REALMS[id];
     // Preserve a pose close enough to resume the interrupted beat in place.
@@ -712,11 +716,13 @@ async function boot() {
   let lastSession;
   function savePlayer() {
     if (playtest || !entered || window.__keatland?.freeCam || (transitions.busy && transitions.t > 0)) return;
+    visited.add(realm);
     const pos = safePosition(collision, player.position);
     if (!pos) return;
     const encounter = realm === 'story' ? story.runningScene : realm === 'works' ? works.runningScene : undefined;
     const record = {
       realm, pos, yaw: player.yaw, pitch: player.pitch, encounter,
+      visited: [...new Set([...(loadSession()?.visited ?? []), ...visited])],
       arrival: realm === 'cemetery' ? arrival.snapshot() : undefined,
     };
     const serialized = JSON.stringify(record);
@@ -728,8 +734,12 @@ async function boot() {
 
   const enter = (event) => {
     if (entered || enterEl.classList.contains('loading')) return;
-    const choice = returning ? event.target.closest('button[data-arrival]')?.dataset.arrival : null;
+    const selection = returning ? event.target.closest('button[data-arrival]')?.dataset : null;
+    const choice = selection?.arrival;
     if (returning && !choice) return;
+    if (choice === 'revisit') return;
+    const experience = choice === 'experience' && revisits.get(selection.experience);
+    if (choice === 'experience' && !experience) return;
     audio.start(); // inside the gesture: unlocks audio on iOS
     music.start(); // the soundtrack fades in (play() must start inside the gesture on iOS)
     if (touchMode) {
@@ -739,7 +749,8 @@ async function boot() {
     if (choice === 'continue') {
       const latest = loadSession() ?? saved;
       arrive(latest?.realm ?? 'hub', latest);
-    } else if (choice) arrive(choice);
+    } else if (experience) arrive(experience.realm, null, experience.scene);
+    else if (choice) arrive(choice);
     entered = true;
     enterEl.classList.add('gone');
     enterEl.inert = true;
@@ -794,7 +805,7 @@ async function boot() {
   enterEl.classList.remove('loading');
   if (returning) {
     enterEl.classList.add('returning');
-    menu.hidden = false;
+    revisits = showArrivalMenu(saved, visited);
     status.hidden = true;
   } else {
     const prompt = touchMode ? 'tap to enter' : 'click to enter';

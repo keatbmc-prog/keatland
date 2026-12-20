@@ -104,11 +104,15 @@ Add `?intro=0` to skip the cemetery (start underground, as the older tests do).
 
 ## Saved sessions and playtest links
 
-The first visit opens in the graveyard. On later visits, continue from the saved location, go straight
-to the hub, or start the graveyard walk again. All three use the same inventory, journal and world
-progress. Location and view save every four seconds, on portal travel, and on browser backgrounding or
-page exit where supported. Interrupted narrative scenes resume from their current beat. If the saved
-footing is blocked or missing, Continue searches nearby and then uses a scene checkpoint or realm arrival.
+The first visit opens in the graveyard. Returning visitors can continue from the named saved realm,
+return to the hub, walk through the graveyard, or open Revisit Experiences. Revisit lists saved realm
+visits and scenes the player has started. Its scene cards place the player at the current checkpoint
+or replay point, where the usual scene interaction is available. Older saves contribute their last
+realm and existing scene records. All options share the same inventory, journal and world progress.
+
+Location and view save every four seconds, on portal travel, and on browser backgrounding or page exit
+where supported. If the saved footing is blocked or missing, Continue searches nearby and then uses a
+scene checkpoint or realm arrival.
 
 Add these query strings to the Keatland URL for temporary playtests. Each page load starts with clean
 playtest progress. Portal travel, discoveries and inventories work within that page until reload or close.
@@ -126,7 +130,8 @@ and `sales`. For the Works, use `checkpoint=opening.line` or `checkpoint=accumul
 to stage later beats. Story checkpoints can be started with the scene interaction.
 
 Run `node tools/test-player-session.mjs [url]` with Playwright and Chromium installed to exercise the
-session lifecycle in a mobile-sized browser.
+session lifecycle in a mobile-sized browser. Run `node tools/test-arrival-menu.mjs [url]` to exercise the
+arrival cards and discovery gating on desktop and touch.
 
 ## Boundary escapes (We Have Fun Here, 04)
 

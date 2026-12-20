@@ -18,6 +18,7 @@ export function loadSession() {
     if (!data || !Object.hasOwn(REALMS, data.realm)) return null;
     return {
       realm: data.realm,
+      visited: Array.isArray(data.visited) ? data.visited.filter(id => Object.hasOwn(REALMS, id)) : [],
       pos: positionOK(data.pos) ? new Vector3(...data.pos) : null,
       yaw: Number.isFinite(data.yaw) ? data.yaw % (2 * Math.PI) : 0,
       pitch: Number.isFinite(data.pitch) ? MathUtils.clamp(data.pitch, -1.45, 1.45) : 0,
@@ -33,9 +34,9 @@ export function hasVisited() {
   } catch { return false; }
 }
 
-export function writeSession({ realm, pos, yaw, pitch, encounter, arrival }) {
+export function writeSession({ realm, pos, yaw, pitch, encounter, arrival, visited }) {
   try {
-    playerStorage.setItem(KEY, JSON.stringify({ realm, pos: pos.toArray(), yaw, pitch, encounter, arrival }));
+    playerStorage.setItem(KEY, JSON.stringify({ realm, pos: pos.toArray(), yaw, pitch, encounter, arrival, visited }));
   } catch { /* Storage may be disabled or full. */ }
 }
 

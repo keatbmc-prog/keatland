@@ -1,3 +1,4 @@
+import { SCENE_IDS } from '../../story/live/sceneProgress.js';
 import { MathUtils, Mesh, Group, CylinderGeometry, BoxGeometry, MeshStandardMaterial, SpotLight } from 'three';
 import { directHand } from '../../characters/rig.js';
 import { Figure } from '../../story/figures.js';
@@ -261,7 +262,7 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
   };
 
   const director = new SceneDirector({
-    id:'motors-works-opening-v1', beats:worksBeats, restore,
+    id:SCENE_IDS.works, beats:worksBeats, restore,
     eligible:({reading}) => !reading,
     actions:{ dialogue:speech.dialogue, blocking:({name}) => blocking[name]() },
   });
@@ -271,10 +272,10 @@ export function buildWorksOpening({ root, factory, audio, surface }) {
     if (director.running || !near(player,anchor(),director.complete ? 4 : 7.8)) return '';
     return (director.complete ? 'replay' : director.checkpoint === 'gantry' ? 'watch' : 'resume') + ' Catecholamine Works';
   }
-  function enter() {
+  function enter({ autoWelcome = true } = {}) {
     audio.prepareDialogue(media);
     restore(director.checkpoint);
-    welcomeWait = !director.hasCompleted && director.checkpoint === 'gantry' ? 0 : null;
+    welcomeWait = autoWelcome && !director.hasCompleted && director.checkpoint === 'gantry' ? 0 : null;
   }
   function leave() {
     welcomeWait = null;

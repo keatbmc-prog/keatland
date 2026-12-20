@@ -1,19 +1,16 @@
 import { playerStorage } from '../../core/playerStorage.js';
+import { readSceneProgress, sceneKey } from './sceneProgress.js';
 // Each checkpoint owns timed steps. All actions in a step run together.
 export class SceneDirector {
   constructor({ id, beats, actions, restore, eligible = () => true }) {
-    this.key = `keatland:scene:${id}`;
+    this.key = sceneKey(id);
     Object.assign(this, { beats, actions, restore, eligible });
-    this.index = 0;
+    const saved = readSceneProgress(id);
+    const checkpoint = saved?.checkpoint;
+    this.index = checkpoint === 'complete' ? beats.length : Math.max(0, beats.findIndex(beat => beat.id === checkpoint));
     this.running = false;
-    this.hasCompleted = false;
+    this.hasCompleted = saved?.completed === true || checkpoint === 'complete';
     this.active = [];
-    try {
-      const saved = JSON.parse(playerStorage.getItem(this.key));
-      const checkpoint = saved?.checkpoint;
-      this.hasCompleted = saved?.completed === true || checkpoint === 'complete';
-      this.index = checkpoint === 'complete' ? beats.length : Math.max(0, beats.findIndex(beat => beat.id === checkpoint));
-    } catch { /* storage is optional */ }
     this.restore(this.checkpoint);
   }
 
@@ -22,10 +19,8 @@ export class SceneDirector {
 
   start(context, { replay = false } = {}) {
     if (this.running || (!replay && this.complete) || !this.eligible(context)) return false;
-    if (replay) {
-      this.index = 0;
-      this.save();
-    }
+    if (replay) this.index = 0;
+    this.save();
     this.restore(this.checkpoint);
     this.running = true;
     this.step = -1;

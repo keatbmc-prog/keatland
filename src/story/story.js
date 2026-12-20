@@ -180,11 +180,12 @@ export function buildStory({ scene, renderer, post, mats, quality, collision, au
     backrooms: { director: part3.director, anchor: part3.anchor },
     sales: { director: part3.salesDirector, anchor: part3.salesAnchor },
   };
-  function checkpointArrival(id) {
+  function checkpointArrival(id, { revisit = false } = {}) {
     if (!Object.hasOwn(scenes, id)) return null;
     if (id === 'risk' && !live.director.hasCompleted) return null;
     if ((id === 'backrooms' || id === 'sales') && !backroomsUnlocked()) return null;
-    if (id === 'sales' && !part3.director.complete) return null;
+    if (id === 'sales' && !part3.director.hasCompleted) return null;
+    if (revisit && id === 'reception') return { pos: W(live.revisitAnchor()), yaw: live.director.hasCompleted ? .95 : 0 };
     return { pos: W(scenes[id].anchor()), yaw: 0 };
   }
   function seekCheckpoint(id, beat) {

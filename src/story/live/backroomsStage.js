@@ -1,3 +1,4 @@
+import { SCENE_IDS } from './sceneProgress.js';
 import { CurvePath, LineCurve3, MathUtils } from 'three';
 import { directHand } from '../../characters/rig.js';
 import { V } from '../kit.js';
@@ -289,14 +290,14 @@ export function buildBackroomsStage({ back, dale, moss, keaten, sound, wind, unl
       player.distanceToSquared(anchor()) < 144;
   }
   const director = new SceneDirector({
-    id: 'motors-backrooms-a-v1',
+    id: SCENE_IDS.backrooms,
     beats: backroomsBeats, restore, eligible: c => c.entry || eligible(c),
     actions: { dialogue: speech.dialogue, blocking: ({ name }) => blocking[name]() },
   });
 
   const sales = buildSalesStage({
     back, dale, moss, keaten, sound, captionSurface, collision,
-    unlocked: () => unlocked() && director.complete && !director.running,
+    unlocked: () => unlocked() && director.hasCompleted && !director.running,
   });
   const anchor = () => director.checkpoint === 'building-c' ? tileStop
     : director.checkpoint === 'pursuit' ? meeting : entrance;

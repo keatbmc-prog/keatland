@@ -1,3 +1,4 @@
+import { SCENE_IDS } from './sceneProgress.js';
 import { CurvePath, LineCurve3, MathUtils } from 'three';
 import { directHand } from '../../characters/rig.js';
 import { FLOOR, S } from '../layout.js';
@@ -368,7 +369,7 @@ export function buildSalesStage({ back, dale, moss, keaten, sound, captionSurfac
   };
 
   const director = new SceneDirector({
-    id: 'motors-sales-rep-101-v1',
+    id: SCENE_IDS.sales,
     beats: salesBeats, restore,
     eligible: ({ player, reading }) => unlocked() && !reading &&
       near(player, checkpointMark(), director.checkpoint === 'freedomland' ? 20 : 16),
