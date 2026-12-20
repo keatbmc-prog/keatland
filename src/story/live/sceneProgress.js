@@ -9,6 +9,7 @@ export const SCENE_IDS = {
   accumulation: 'motors-works-accumulation-v1',
   partFive: 'motors-works-part-five-a-v1',
   jettison: 'motors-works-jettison-v1',
+  rockBottom: 'motors-works-rock-bottom-v1',
 };
 
 export const sceneKey = id => `keatland:scene:${id}`;

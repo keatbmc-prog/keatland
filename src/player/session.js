@@ -6,7 +6,7 @@ const KEY = 'keatland.player-session.v1';
 export const SAVE_INTERVAL = 4;
 export const REALMS = Object.freeze({
   cemetery: 70, hub: 310, gallery: 80, jungle: 180, story: 240,
-  works: 55, encounters: 90, smithy: 85, garden: 150,
+  works: 125, encounters: 90, smithy: 85, garden: 150,
 });
 
 const positionOK = pos => Array.isArray(pos) && pos.length === 3 &&

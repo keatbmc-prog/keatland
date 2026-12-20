@@ -105,6 +105,14 @@ export class WorksAudio extends StoryAudio {
   slurp(pos) { this._tone(pos, { f: 380, f2: 90, type: 'sine', dur: 0.7, gain: 0.35, ref: 5, attack: 0.02 }); this._burst(pos, { dur: 0.6, f: 300, q: 4, gain: 0.5, ref: 5 }); }
   doorsBurst(pos) { this.krang(pos); this.thoom(pos); setTimeout(() => this._burst(pos, { dur: 4, f: 400, q: 0.3, gain: 1.0, thump: 1, ref: 14 }), 200); }
   ceiling(pos, landPos) { this._burst(pos, { dur: 0.5, f: 2600, q: 1.2, gain: 0.6, ref: 8 }); setTimeout(() => { this._burst(landPos, { dur: 1.2, f: 300, q: 0.4, gain: 1.0, thump: 1.2, ref: 6 }); this._burst(landPos, { dur: 2.4, f: 5000, q: 0.5, gain: 0.25, ref: 6 }); }, 2100); }
+  projectorTick(dt,pos) {
+    if (!this.ready) return;
+    this.reelTick=(this.reelTick??0)-dt;
+    if(this.reelTick>0)return;
+    this.reelTick=.21;
+    this._burst(pos,{dur:.18,f:380,q:1.2,gain:.24,ref:8});
+    this._tone(pos,{f:76,f2:62,dur:.22,gain:.075,ref:8});
+  }
   ceilingFracture(pos) {
     this._burst(pos, { dur:.16, f:3100, q:1.15, gain:.86, ref:12 });
     this._metal(pos, { f:620, dur:.24, gain:.13, ref:10 });

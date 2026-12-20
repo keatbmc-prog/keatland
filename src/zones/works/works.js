@@ -7,6 +7,7 @@ import { buildFactory } from './factory.js';
 import { buildWorksOpening } from './openingStage.js';
 import { buildAccumulation } from './accumulationStage.js';
 import { buildJettison } from './jettisonStage.js';
+import { buildRockBottom } from './rockBottomStage.js';
 
 const V = (x,y,z) => new THREE.Vector3(x,y,z);
 const W = v => v.clone().add(WORKS);
@@ -24,6 +25,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   const partFive = accumulation.continuation;
   const jettison = buildJettison({root,quality,collision,factory,cast:opening.cast,
     audio:wAudio,surface:captionSurface,partFive});
+  const rockBottom = buildRockBottom({root,factory,cast:opening.cast,collision,quality,audio:wAudio,surface:captionSurface,jettison});
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const env = pmrem.fromScene(room,.05).texture;
@@ -37,6 +39,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     return lamp;
   });
   const bg = new THREE.Color(0x202729), fogCol = new THREE.Color(0x596763), alarmCol = new THREE.Color(0x6f2520);
+  const daylight=new THREE.Color(0xa9a192), roadSky=new THREE.Color(0xa6b4b6);
   let realmOn = false, nextLights = 0, nearby = [], preferredScene, scoped = false;
 
   function setActive(on) {
@@ -73,6 +76,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
         moon.shadow.camera.updateProjectionMatrix();
       }
       preferredScene = null;
+      rockBottom.leave();
       jettison.leave();
       accumulation.leave();
       opening.leave();
@@ -80,6 +84,17 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     }
   }
   function lighting(dt,t,camera) {
+    const quarry=rockBottom.active && rockBottom.mode==='quarry';
+    const outside=rockBottom.active && rockBottom.mode==='road' && camera.position.x>WORKS.x+WL.hx;
+    scene.background=quarry?daylight:outside?roadSky:bg;
+    if (quarry || outside) {
+      moon.intensity=quarry?1.95:3;
+      hemi.intensity=quarry?1.1:1.45; hemi.color.copy(scene.background);
+      scene.environmentIntensity=.62;scene.fog.color.copy(scene.background);
+      for(const lamp of pool) lamp.intensity=0;
+      nextLights=0;
+      return;
+    }
     const emergency = jettison.active ? .42 + .58*factory.power : 1;
     moon.intensity = 2.65*emergency; hemi.intensity = .88*emergency;
     scene.environmentIntensity = .68*emergency;
@@ -115,7 +130,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     return (partFive.director.index ? 'resume' : 'continue') + ' Part Five A';
   }
   function jettisonHint(player) {
-    if (!partFive.director.hasCompleted || jettison.playing) return '';
+    if (!partFive.director.hasCompleted || jettison.playing || rockBottom.playing) return '';
     const at = jettison.arrival().pos;
     const end = partFive.arrival().pos;
     const near = p => Math.hypot(player.position.x-p.x,player.position.z-p.z)<7.4 &&
@@ -124,15 +139,28 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     if (jettison.director.complete) return 'replay Cathartic Jettison Protocol';
     return (jettison.director.index ? 'resume' : 'continue')+' Cathartic Jettison Protocol';
   }
+  function rockBottomHint(player) {
+    if(!jettison.director.hasCompleted || rockBottom.playing)return '';
+    const mark=rockBottom.arrival().pos;
+    if (player.position.distanceTo(mark)>8) return '';
+    if(rockBottom.director.complete) return 'replay Rock Bottom';
+    return (rockBottom.director.index?'resume':'continue')+' Rock Bottom';
+  }
   const sceneHint = player => {
     if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || jettison.playing) return '';
     const p = local(player);
+    if (preferredScene === 'rockBottom' || rockBottom.active) return rockBottomHint(player);
+    if (!scoped && !preferredScene) {
+      const hint=rockBottomHint(player);
+      if (hint) return hint;
+    }
     if (preferredScene === 'accumulation') return floodHint(p) || opening.hint(p);
     if (preferredScene === 'partFive') return partFiveHint(player) || jettisonHint(player);
     return jettisonHint(player) || partFiveHint(player) || opening.hint(p) || floodHint(p);
   };
   function checkpointArrival(id) {
     if (id === 'works') return { pos: W(opening.anchor()), yaw: opening.director.checkpoint === 'gantry' ? WL.arrivalYaw : 0 };
+    if (id === 'rockBottom' && jettison.director.hasCompleted) return rockBottom.arrival();
     if (id === 'jettison' && partFive.director.hasCompleted) return jettison.arrival();
     if (id === 'partFive' && accumulation.director.hasCompleted) return partFive.arrival();
     if (id !== 'accumulation' || !opening.director.hasCompleted) return null;
@@ -141,6 +169,15 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     return { pos: W(V(3,y,5.5)), yaw: Math.PI / 2 };
   }
   function seekCheckpoint(name) {
+    if (name==='rock-bottom'||name.startsWith('rock-bottom.')) {
+      const beat=name==='rock-bottom'?'projection':name.slice('rock-bottom.'.length);
+      if(!rockBottom.director.seek(beat))return null;
+      opening.director.seek('complete');
+      accumulation.director.seek('complete');
+      partFive.director.seek('complete');
+      jettison.director.seek('complete');
+      return rockBottom.arrival();
+    }
     if (name === 'jettison' || name.startsWith('jettison.')) {
       const beat = name === 'jettison' ? 'control-panel' : name.slice('jettison.'.length);
       if (!jettison.director.seek(beat)) return null;
@@ -171,8 +208,10 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   }
   const api = {
     root, specimens, factory, cast:opening.cast, director:opening.director,
-    accumulationDirector:accumulation.director, partFiveDirector:partFive.director, jettisonDirector:jettison.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
+    accumulationDirector:accumulation.director, partFiveDirector:partFive.director, jettisonDirector:jettison.director, rockBottomDirector:rockBottom.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
+    get savedScene() { return rockBottom.active ? 'rockBottom' : this.runningScene; },
     get runningScene() {
+      if (rockBottom.playing) return 'rockBottom';
       if (jettison.playing) return 'jettison';
       if (partFive.playing) return 'partFive';
       if (accumulation.playing) return 'accumulation';
@@ -180,7 +219,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     },
     arrival:{pos:W(WL.arrival),yaw:WL.arrivalYaw},
     get flood() { return accumulation.flood; },
-    get fogDensity() { return -.023; },
+    get fogDensity() { return rockBottom.active && rockBottom.mode!=='factory' ? -.014 : -.023; },
     get on() { return realmOn; },
     start({ scene, playtest = false } = {}) {
       preferredScene = scene; scoped = playtest;
@@ -189,6 +228,13 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       partFive.prepare();
       if (scene === 'works' || !opening.director.hasCompleted) return;
       const stagedPartFive = partFive.active;
+      if ((scene==='rockBottom'||(!scene && rockBottom.director.index>0)) && jettison.director.hasCompleted) {
+        if (!accumulation.active) accumulation.activate();
+        partFive.activate('complete');
+        jettison.activate('complete');
+        rockBottom.activate();
+        return;
+      }
       const foundJettison = scene==='jettison' || (!scene && jettison.director.index>0);
       if (foundJettison && partFive.director.hasCompleted) {
         if (!accumulation.active) accumulation.activate();
@@ -204,7 +250,12 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     },
     sceneHint,
     guide(player) {
-      if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || jettison.playing || sceneHint(player)) return '';
+      if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || jettison.playing || rockBottom.playing || sceneHint(player)) return '';
+      if (rockBottom.active) {
+        if (rockBottom.director.complete) return 'Freedomland Road';
+        return rockBottom.mode==='quarry' ? 'Rejoin the cast on the quarry floor' : 'Rejoin the cast in the Works';
+      }
+      if (!scoped && jettison.director.hasCompleted && !preferredScene) return 'Rejoin the cast near the drain';
       if (opening.director.checkpoint === 'line') return 'Follow the tour to the bottling line';
       if (opening.director.checkpoint === 'bypass') return 'Rejoin Moss and Dale at the bypass';
       if (opening.director.complete && !accumulation.director.complete) return 'Watch the intake from the factory floor';
@@ -219,6 +270,13 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     startScene(player,label,camera) {
       if (!realmOn || !label || label!==sceneHint(player)) return false;
       const p=local(player);
+      if (label.endsWith('Rock Bottom')) {
+        if(!accumulation.active) accumulation.activate();
+        if(!jettison.active) {
+          partFive.activate('complete'); jettison.activate('complete');
+        }
+        return rockBottom.start({player,camera});
+      }
       if (label.endsWith('Cathartic Jettison Protocol')) {
         if (!accumulation.active) accumulation.activate();
         if (!jettison.active) partFive.activate('complete');
@@ -255,12 +313,18 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm,
         jettison:jettison.active,klaxon:jettison.playing,
         conveyorPower:factory.conveyorPower ?? factory.power,
-        speaking:jettison.active ? jettison.speaking : accumulation.active ? accumulation.speaking : opening.speaking,
+        speaking:rockBottom.active ? rockBottom.speaking : jettison.active ? jettison.speaking : accumulation.active ? accumulation.speaking : opening.speaking,
         flood:flood?.S.running ? .72 : 0,
         front:front===undefined ? null : W(V(THREE.MathUtils.clamp(front-1,-WL.hx,WL.hx),1.5,0)),
         vortex:flood?.FLOOD.uVortex.value ?? 0, frontRun:flood?.S.frontSpeed ? .83 : 0});
-      if (jettison.active) jettison.update(dt,t,playerContext);
-      else if (accumulation.active) {
+      if (rockBottom.active) rockBottom.update(dt,t,playerContext);
+      else if (jettison.active) {
+        const completing=jettison.director.running;
+        jettison.update(dt,t,playerContext);
+        if(completing&&jettison.director.complete&&!rockBottom.director.hasCompleted&&!scoped) {
+          rockBottom.start(playerContext);
+        }
+      } else if (accumulation.active) {
         const completing = partFive.director.running;
         accumulation.update(dt,t,playerContext);
         if (completing && partFive.director.complete && !jettison.director.hasCompleted && !scoped) {

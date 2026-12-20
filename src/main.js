@@ -695,8 +695,8 @@ async function boot() {
       ...(id === 'story' ? checkpoint.split('.', 2) : [checkpoint]));
     if (id === 'works') {
       const shortcut = playtest && checkpoint?.split('.')[0];
-      const arrivingScene = revisit ?? ({ accumulation:'accumulation', 'part-five-a':'partFive', jettison:'jettison' })[shortcut]
-        ?? (['partFive','jettison'].includes(encounter) ? encounter : undefined);
+      const arrivingScene = revisit ?? ({ accumulation:'accumulation', 'part-five-a':'partFive', jettison:'jettison', 'rock-bottom':'rockBottom' })[shortcut]
+        ?? (['partFive','jettison','rockBottom'].includes(encounter) ? encounter : undefined);
       works.start({ scene:arrivingScene, playtest });
     }
     const targetScene = revisit ?? encounter;
@@ -724,7 +724,7 @@ async function boot() {
     visited.add(realm);
     const pos = safePosition(collision, player.position);
     if (!pos) return;
-    const encounter = realm === 'story' ? story.runningScene : realm === 'works' ? works.runningScene : undefined;
+    const encounter = realm === 'story' ? story.runningScene : realm === 'works' ? works.savedScene : undefined;
     const record = {
       realm, pos, yaw: player.yaw, pitch: player.pitch, encounter,
       visited: [...new Set([...(loadSession()?.visited ?? []), ...visited])],
@@ -761,7 +761,7 @@ async function boot() {
     enterEl.inert = true;
     player.enabled = true;
     if (realm !== 'cemetery') toadNav.show();
-    if (playtest && realm === 'works' && /^(accumulation|part-five-a|jettison)(?:\.|$)/.test(checkpoint) && checkpoint !== 'jettison.complete') {
+    if (playtest && realm === 'works' && /^(accumulation|part-five-a|jettison|rock-bottom)(?:\.|$)/.test(checkpoint) && !checkpoint.endsWith('.complete')) {
       works.startScene(player, works.sceneHint(player), camera);
     }
     savePlayer();

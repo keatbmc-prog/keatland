@@ -108,6 +108,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     { o: V(-hx, 0, hz), n: V(1, 0, 0), len: hz * 2, holes: [{ u0: hz - WL.bigDoors.z1, u1: hz - WL.bigDoors.z0, v0: 0, v1: WL.bigDoors.h }] },
     { o: V(hx, 0, -hz), n: V(-1, 0, 0), len: hz * 2, holes: [{ u0: WL.freedom.z + hz - 1.15, u1: WL.freedom.z + hz + 1.15, v0: 0, v1: 3.0 }] },
   ];
+  let freedomBarrier;
   for (const w of walls) {
     const right = UP.clone().cross(w.n); const basis = new THREE.Matrix4().makeBasis(right, UP, w.n).setPosition(w.o);
     const [lo, hi] = wallFace(w.len, roof + 1, w.holes, [bands[0], { ...bands[1], v1: roof + 1 }]);
@@ -123,7 +124,14 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     }
     // wall collision
     const a = w.o.clone().addScaledVector(w.n, 0.3), b = a.clone().addScaledVector(right, w.len);
-    collision.addWall({ x1: a.x + WORKS.x, z1: a.z + WORKS.z, x2: b.x + WORKS.x, z2: b.z + WORKS.z, r: 0.3 });
+    const barrier = (start,end) => collision.addWall({
+      x1:a.x+WORKS.x,z1:start+WORKS.z,x2:b.x+WORKS.x,z2:end+WORKS.z,r:.3,
+    });
+    if (w.n.x === -1) {
+      barrier(a.z,WL.freedom.z-1.15);
+      freedomBarrier=barrier(WL.freedom.z-1.15,WL.freedom.z+1.15);
+      barrier(WL.freedom.z+1.15,b.z);
+    } else barrier(a.z,b.z);
   }
 
   // windows: grimy glass glowing with the day outside, mullions
@@ -534,11 +542,18 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   // ---------------------------------------------------------------- FREEDOMLAND, lit over a door (east)
   const FR = WL.freedom;
   const freedomHandle = V(hx - .17, 1.05, FR.z + .85);
+  const freedomHinge=new THREE.Group();
+  freedomHinge.position.set(hx+.02,0,FR.z-1.15);
+  freedomHinge.userData.collisionManaged=true; g.add(freedomHinge);
+  const setFreedomDoor = amount => {
+    freedomHinge.rotation.y=amount*Math.PI*.51;
+    freedomBarrier.off=amount>.65;
+  };
   { const frame = std({ color: 0x3a3631, metalness: 0.5, roughness: 0.5 });
     steel.beam(V(hx - 0.25, 0, FR.z - 1.2), V(hx - 0.25, 3.1, FR.z - 1.2), 0.25, 0.2, 0x3a3631); steel.beam(V(hx - 0.25, 0, FR.z + 1.2), V(hx - 0.25, 3.1, FR.z + 1.2), 0.25, 0.2, 0x3a3631); steel.beam(V(hx - 0.25, 3.1, FR.z - 1.3), V(hx - 0.25, 3.1, FR.z + 1.3), 0.25, 0.25, 0x3a3631);
     void frame;
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.0, 2.3), std({ color: 0xd8cfb6, roughness: 0.6 })); door.position.set(hx + 0.02, 1.5, FR.z); g.add(door);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), std({ color: 0xc9a24a, metalness: 0.9, roughness: 0.3 })); knob.position.copy(freedomHandle); g.add(knob);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.0, 2.3), std({ color: 0xd8cfb6, roughness: 0.6 })); door.position.set(0,1.5,1.15); freedomHinge.add(door);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), std({ color: 0xc9a24a, metalness: 0.9, roughness: 0.3 })); knob.position.copy(freedomHandle).sub(freedomHinge.position); freedomHinge.add(knob);
     const t = signTexture(['FREEDOMLAND'], { w: 1024, h: 220, bg: '#efe3c4', fg: '#a3261c', font: 'Rye', weather: 0.4, seed: 95, border: 10 });
     const s = signPlane(t, 5.2, 1.1, { emissive: 0.9 }); s.position.set(hx - 0.2, 4.0, FR.z); s.rotation.y = -Math.PI / 2; g.add(s);
     for (let k = 0; k < 10; k++) glow.at(SPH, V(hx - 0.25, 4.0 + (k < 5 ? 0.68 : -0.68), FR.z - 2.4 + (k % 5) * 1.2), 0.07, 0xffe0a0); }
@@ -804,7 +819,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   // ---------------------------------------------------------------- runtime
   let alarm = 0, power = 1;
   return {
-    group: g, vats, bottlerObs, pullVatObs, wheel, gauge, setGauge, leaves, doorWall, barricade, freedomLight, freedomHandle, hrTerminal, showComplaint, plates, plug, plugEye, setChain, chain, grate,
+    group: g, vats, bottlerObs, pullVatObs, wheel, gauge, setGauge, leaves, doorWall, barricade, freedomLight, freedomHandle, setFreedomDoor, hrTerminal, showComplaint, plates, plug, plugEye, setChain, chain, grate,
     showPersonnel, setClock, throat, drainRing:ringM, holdRim:rail, bolts, roofHatch, chairDropHeight:deckY(dropX), cjp, cjpValves, button, bezel, keySlot, cjpFront, screens, speakers, lampPos, beacons, columnMats, bottleState, shafts, pit, SUN,
     stationTargets, inspection, samples, showBatch, cancelBatch() { batchAt = null; }, beaconsAt: beaconPos,
     intakeStrain: 0, intakeOpen: 0, conveyorPower:null,

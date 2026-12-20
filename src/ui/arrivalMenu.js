@@ -22,6 +22,7 @@ const SCENES = {
   accumulation: { name: 'Accumulation', realm: 'works', image: 'accumulation' },
   partFive: { name: 'Part Five A', realm: 'works', image: 'works' },
   jettison: { name: 'Cathartic Jettison Protocol', realm: 'works' },
+  rockBottom: { name: 'Rock Bottom', realm: 'works' },
 };
 
 function card(action, title, description, image, experience) {

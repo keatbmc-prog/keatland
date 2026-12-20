@@ -693,10 +693,10 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     actions:{ dialogue:speech.dialogue,blocking:({name,cue},ctx)=>actions[name]({cue},ctx) },
   });
 
-  function activate() {
-    if (active) return;
+  function activate(checkpoint=director.checkpoint) {
+    if (active && checkpoint===director.checkpoint) return;
     stage=props(); active=true;
-    restore(director.checkpoint);
+    restore(checkpoint);
   }
   function start(context,{replay=director.complete}={}) {
     if (director.running || running) return false;
@@ -759,7 +759,20 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     return {pos:W(pos),yaw,pitch};
   }
 
-  return {director,activate,start,leave,update,arrival,prepare,
+  let hiddenTableau;
+  function showTableau(show) {
+    if(show && hiddenTableau) {
+      for(const mesh of hiddenTableau) mesh.visible=true;
+      hiddenTableau=null;
+      if(stage)stage.officeBody.off=!stage.office.visible;
+    } else if(!show && stage && !hiddenTableau) {
+      hiddenTableau=[stage.office,stage.hole,stage.ceiling,stage.hold.group,stage.ash,stage.pack,stage.secondPack]
+        .filter(mesh=>mesh.visible);
+      for(const mesh of hiddenTableau)mesh.visible=false;
+      stage.officeBody.off=true;
+    }
+  }
+  return {director,activate,start,leave,update,arrival,prepare,showTableau,
     get active(){return active;}, get playing(){return !!running||director.running;},
     get speaking(){return speech.speaking;},
   };
