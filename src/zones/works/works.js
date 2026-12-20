@@ -20,6 +20,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   });
   const opening = buildWorksOpening({root,factory,audio:wAudio,surface:captionSurface});
   const accumulation = buildAccumulation({root,quality,collision,factory,cast:opening.cast,audio:wAudio,surface:captionSurface});
+  const partFive = accumulation.continuation;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const env = pmrem.fromScene(room,.05).texture;
@@ -100,20 +101,37 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     if (accumulation.director.complete) return 'replay Accumulation';
     return (accumulation.director.checkpoint === 'intake' ? 'watch' : 'resume') + ' Accumulation';
   }
+  function partFiveHint(player) {
+    if (!accumulation.director.hasCompleted || partFive.playing) return '';
+    const at = partFive.arrival().pos;
+    if (Math.hypot(player.position.x-at.x, player.position.z-at.z) > 7.4) return '';
+    if (partFive.director.complete) return 'replay Part Five A';
+    return (partFive.director.index ? 'resume' : 'continue') + ' Part Five A';
+  }
   const sceneHint = player => {
-    if (!realmOn || opening.director.running || accumulation.playing) return '';
+    if (!realmOn || opening.director.running || accumulation.playing || partFive.playing) return '';
     const p = local(player);
     if (preferredScene === 'accumulation') return floodHint(p) || opening.hint(p);
-    return opening.hint(p) || floodHint(p);
+    return partFiveHint(player) || opening.hint(p) || floodHint(p);
   };
   function checkpointArrival(id) {
     if (id === 'works') return { pos: W(opening.anchor()), yaw: opening.director.checkpoint === 'gantry' ? WL.arrivalYaw : 0 };
+    if (id === 'partFive' && accumulation.director.hasCompleted) return partFive.arrival();
     if (id !== 'accumulation' || !opening.director.hasCompleted) return null;
     // Clear of the cast and conveyor, with a view to the west intake.
     const y = accumulation.director.checkpoint === 'intake' ? 0 : 2;
     return { pos: W(V(3,y,5.5)), yaw: Math.PI / 2 };
   }
   function seekCheckpoint(name) {
+    if (name === 'part-five-a' || name.startsWith('part-five-a.')) {
+      const beat = name === 'part-five-a' ? 'future-keat' : name.slice('part-five-a.'.length);
+      if (!partFive.director.seek(beat)) return null;
+      opening.director.seek('complete');
+      accumulation.director.seek('complete');
+      accumulation.activate();
+      partFive.activate();
+      return partFive.arrival();
+    }
     const openingBeat = name.replace(/^opening\./, '');
     if (openingBeat === 'complete' || opening.director.beats.some(beat => beat.id === openingBeat)) {
       opening.director.seek(openingBeat);
@@ -127,8 +145,9 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   }
   const api = {
     root, specimens, factory, cast:opening.cast, director:opening.director,
-    accumulationDirector:accumulation.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
+    accumulationDirector:accumulation.director, partFiveDirector:partFive.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
     get runningScene() {
+      if (partFive.playing) return 'partFive';
       if (accumulation.playing) return 'accumulation';
       if (opening.director.running) return 'works';
     },
@@ -140,20 +159,32 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       preferredScene = scene;
       opening.enter({ autoWelcome: !scene });
       accumulation.prepare();
+      partFive.prepare();
       if (scene === 'works' || !opening.director.hasCompleted) return;
+      const stagedPartFive = partFive.active;
       if (scene === 'accumulation' || accumulation.active || accumulation.director.checkpoint !== 'intake') accumulation.activate();
+      if (accumulation.director.hasCompleted && scene !== 'accumulation' &&
+          (scene === 'partFive' || stagedPartFive || partFive.director.checkpoint !== 'future-keat')) partFive.activate();
     },
     sceneHint,
     guide(player) {
-      if (!realmOn || opening.director.running || accumulation.playing || sceneHint(player)) return '';
+      if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || sceneHint(player)) return '';
       if (opening.director.checkpoint === 'line') return 'Follow the tour to the bottling line';
       if (opening.director.checkpoint === 'bypass') return 'Rejoin Moss and Dale at the bypass';
       if (opening.director.complete && !accumulation.director.complete) return 'Watch the intake from the factory floor';
+      if (accumulation.director.hasCompleted && !partFive.director.complete) {
+        if (partFive.director.checkpoint === 'human-resources') return 'Rejoin the cast by Freedomland';
+        return 'Rejoin the cast on the factory floor';
+      }
       return '';
     },
     startScene(player,label,camera) {
       if (!realmOn || !label || label!==sceneHint(player)) return false;
       const p=local(player);
+      if (label.endsWith('Part Five A')) {
+        if (!accumulation.active) accumulation.activate();
+        return partFive.start();
+      }
       if (label===floodHint(p)) return accumulation.start(accumulation.director.complete);
       accumulation.leave();
       return opening.start(label,{player:p,camera});
@@ -175,11 +206,12 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
         speaking:accumulation.active ? accumulation.speaking : opening.speaking,
         flood:flood?.S.running ? .72 : 0,
         front:front===undefined ? null : W(V(THREE.MathUtils.clamp(front-1,-WL.hx,WL.hx),1.5,0)),
-        frontRun:flood?.S.frontSpeed ? .83 : 0});
+        vortex:flood?.FLOOD.uVortex.value ?? 0, frontRun:flood?.S.frontSpeed ? .83 : 0});
       if (accumulation.active) accumulation.update(dt,t,{camera,player,busy,reading});
       else {
         opening.update(dt,t,{camera,player:local(player),busy,reading});
         accumulation.prepare();
+        partFive.prepare();
       }
       factory.update(dt,t);
     },

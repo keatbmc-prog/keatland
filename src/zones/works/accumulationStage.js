@@ -6,6 +6,7 @@ import { SceneDirector } from '../../story/live/director.js';
 import { buildLiveDialogue } from '../../story/live/dialogue.js';
 import { buildFlood } from './flood.js';
 import { WORKS, WL } from './layout.js';
+import { buildPartFive } from './partFiveStage.js';
 import { accumulationBeats } from './accumulationScene.js';
 import cues from './accumulationDialogue.json';
 
@@ -262,14 +263,19 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     actions:{dialogue:speech.dialogue,blocking:({name})=>blocking[name]()},
   });
 
+  const continuation = buildPartFive({
+    root, factory, cast, audio, surface, collision, getFlood: () => flood, getPen: () => pen,
+  });
   function activate() {
+    continuation.leave();
     initialize();
     active=true;
     restore(director.checkpoint);
     prepare();
   }
   function start(replay=false) {
-    if (queued || director.running) return false;
+    if (queued || director.running || continuation.playing) return false;
+    continuation.leave();
     if (!active) activate();
     // Named playtest checkpoints can start on the audio-unlock gesture.
     // Give the recorded clips time to decode before starting the first line.
@@ -277,6 +283,7 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     return true;
   }
   function leave() {
+    continuation.leave();
     queued = null;
     if (!active) return;
     director.suspend();
@@ -385,9 +392,16 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     }
     if (lift>0 || flood.S.frontSpeed) player.applyCamera(0);
   }
-  function update(dt,t,{player,camera,busy,reading}) {
+  function update(dt,t,context) {
+    const {player,camera,busy,reading} = context;
     if (!active) return;
-    time=t; age+=dt;
+    time=t;
+    if (continuation.active) {
+      continuation.update(dt,t,context);
+      if (!busy && !reading) floatPlayer(player,dt);
+      return;
+    }
+    age+=dt;
     hands.length=0;
     if (!busy && !reading) {
       if (queued) {
@@ -400,7 +414,13 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
           queued = null;
         }
       }
+      const completing = director.running && !director.complete;
       director.update(dt,{player,camera});
+      if (completing && director.complete) {
+        if (continuation.director.complete) continuation.activate();
+        else continuation.start({seam:continuation.director.checkpoint === 'future-keat'});
+        return;
+      }
     }
     flood.update(dt,t);
     performance(dt,camera);
@@ -408,10 +428,10 @@ export function buildAccumulation({root,quality,collision,factory,cast,audio,sur
     speech.present(camera,{hidden:busy||reading,distance:64});
   }
   return {
-    director,activate,leave,start,update,prepare,
+    director,activate,leave,start,update,prepare,continuation,
     get active() { return active; },
     get playing() { return !!queued || director.running; },
-    get speaking() { return speech.speaking; },
+    get speaking() { return continuation.active ? continuation.speaking : speech.speaking; },
     get flood() { return flood; },
   };
 }

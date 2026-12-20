@@ -511,11 +511,12 @@ export function buildFactory({ root, quality, collision, WORKS }) {
 
   // ---------------------------------------------------------------- FREEDOMLAND, lit over a door (east)
   const FR = WL.freedom;
+  const freedomHandle = V(hx - .17, 1.05, FR.z + .85);
   { const frame = std({ color: 0x3a3631, metalness: 0.5, roughness: 0.5 });
     steel.beam(V(hx - 0.25, 0, FR.z - 1.2), V(hx - 0.25, 3.1, FR.z - 1.2), 0.25, 0.2, 0x3a3631); steel.beam(V(hx - 0.25, 0, FR.z + 1.2), V(hx - 0.25, 3.1, FR.z + 1.2), 0.25, 0.2, 0x3a3631); steel.beam(V(hx - 0.25, 3.1, FR.z - 1.3), V(hx - 0.25, 3.1, FR.z + 1.3), 0.25, 0.25, 0x3a3631);
     void frame;
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.0, 2.3), std({ color: 0xd8cfb6, roughness: 0.6 })); door.position.set(hx + 0.02, 1.5, FR.z); g.add(door);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), std({ color: 0xc9a24a, metalness: 0.9, roughness: 0.3 })); knob.position.set(hx - 0.06, 1.05, FR.z + 0.85); g.add(knob);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), std({ color: 0xc9a24a, metalness: 0.9, roughness: 0.3 })); knob.position.copy(freedomHandle); g.add(knob);
     const t = signTexture(['FREEDOMLAND'], { w: 1024, h: 220, bg: '#efe3c4', fg: '#a3261c', font: 'Rye', weather: 0.4, seed: 95, border: 10 });
     const s = signPlane(t, 5.2, 1.1, { emissive: 0.9 }); s.position.set(hx - 0.2, 4.0, FR.z); s.rotation.y = -Math.PI / 2; g.add(s);
     for (let k = 0; k < 10; k++) glow.at(SPH, V(hx - 0.25, 4.0 + (k < 5 ? 0.68 : -0.68), FR.z - 2.4 + (k % 5) * 1.2), 0.07, 0xffe0a0); }
@@ -551,12 +552,26 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   // chain: links along a sagging curve from the plug eye to wherever it is being hauled from
   const nLinks = 60;
   const chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.07, 0.022, 6, 12), std({ color: 0x5a5550, metalness: 0.85, roughness: 0.4 }), nLinks); chain.visible = false; chain.userData.collisionManaged = true; chain.castShadow = true; g.add(chain);
-  const setChain = (aLocal, bLocal, sag = 0.6) => {
+  const chainPoint = V(), chainNext = V();
+  const setChain = (aLocal, bLocal, sag = .6, guide = null) => {
     chain.visible = true;
+    const bend = guide ? aLocal.distanceTo(guide) / (aLocal.distanceTo(guide) + guide.distanceTo(bLocal)) : 1;
+    const at = (t, out) => {
+      if (guide && t > bend) return out.lerpVectors(guide,bLocal,(t-bend)/(1-bend));
+      const u = t / Math.max(.001,bend);
+      out.lerpVectors(aLocal,guide ?? bLocal,u);
+      out.y -= Math.sin(u * Math.PI) * sag;
+      return out;
+    };
     for (let i = 0; i < nLinks; i++) {
-      const t = i / (nLinks - 1); const p = aLocal.clone().lerp(bLocal, t); p.y -= Math.sin(t * Math.PI) * sag;
-      const t2 = Math.min(1, t + 0.02); const p2 = aLocal.clone().lerp(bLocal, t2); p2.y -= Math.sin(t2 * Math.PI) * sag;
-      dummy.position.copy(p); dummy.lookAt(p2); dummy.rotateY(Math.PI / 2); dummy.rotateX(i % 2 ? Math.PI / 2 : 0); dummy.scale.setScalar(1); dummy.updateMatrix(); chain.setMatrixAt(i, dummy.matrix);
+      const t = i / nLinks;
+      dummy.position.copy(at(t,chainPoint));
+      dummy.lookAt(at(Math.min(1,t+.02),chainNext));
+      dummy.rotateY(Math.PI/2);
+      dummy.rotateX(i%2 ? Math.PI/2 : 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      chain.setMatrixAt(i,dummy.matrix);
     }
     chain.instanceMatrix.needsUpdate = true;
   };
@@ -589,13 +604,14 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   // ---------------------------------------------------------------- monitors + clock (facing north)
   const MO = WL.monitors;
   const screens = [];
+  const screenHome = ['KEATLAND NEUROCHEMICAL', 'LINE 1: NOMINAL', '> _'];
   { const frameM = std({ color: 0x2a2c2e, metalness: 0.6, roughness: 0.5 });
     steel.beam(V(MO.x - 6, MO.y - 1.5, MO.z + 0.2), V(MO.x + 6, MO.y - 1.5, MO.z + 0.2), 0.24, 0.6, 0x2a2c2e);
     for (const dx of [-5.6, 5.6]) steel.beam(V(MO.x + dx, 0, MO.z + 0.3), V(MO.x + dx, MO.y + 2.8, MO.z + 0.3), 0.22, 0.22, 0x2a2c2e);
     for (let k = 0; k < 3; k++) {
       const x = MO.x + (k - 1) * 3.6;
       const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.45, 1.8), std({ color: 0xcfc6ae, roughness: 0.6 })); box.position.set(x, MO.y, MO.z + 0.4); box.castShadow = true; g.add(box);
-      const sc = screen(512, 384); sc.draw((c, w, h) => crt(c, w, h, ['KEATLAND NEUROCHEMICAL', 'LINE 1: NOMINAL', '> _'], { size: 44 }));
+      const sc = screen(512, 384); sc.draw((c, w, h) => crt(c, w, h, screenHome, { size: 44 }));
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.05), new THREE.MeshBasicMaterial({ map: sc.texture, toneMapped: false, color: 0xbbbbbb })); m.position.set(x, MO.y, MO.z - 0.51); m.rotation.y = Math.PI; g.add(m);
       screens.push({ ...sc, mesh: m });
     }
@@ -604,6 +620,20 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     const cm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshBasicMaterial({ map: ck.texture, toneMapped: false })); cm.position.set(MO.x, MO.y + 1.95, MO.z - 0.05); cm.rotation.y = Math.PI; g.add(cm);
     const cb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.4), std({ color: 0x1a1a1a })); cb.position.set(MO.x, MO.y + 1.95, MO.z + 0.16); g.add(cb);
     screens.clock = ck; }
+
+  // A secondary floor-facing terminal stays readable from the Freedomland aisle.
+  const hrTerminal = V(hx - .95, 2.65, FR.z + 3.0);
+  {
+    const casing = new THREE.Mesh(new THREE.BoxGeometry(.34, 1.4, 2.7), std({ color: 0x3b3730, metalness: .5 }));
+    casing.position.copy(hrTerminal).x += .21; g.add(casing);
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 1.16),
+      new THREE.MeshBasicMaterial({ map: screens[1].texture, toneMapped: false, color: 0xbbbbbb }));
+    display.position.copy(hrTerminal); display.rotation.y = -Math.PI / 2; g.add(display);
+  }
+  function showComplaint(filed) {
+    const lines = filed ? ['KEATLAND HUMAN RESOURCES', 'COMPLAINT #000001', 'SUCCESSFULLY FILED'] : screenHome;
+    screens[1].draw((c, w, h) => crt(c, w, h, lines, { size: 39 }));
+  }
 
   // ---------------------------------------------------------------- intercom horns, alarm beacons
   const speakers = [V(-hx + 0.6, 8, -20), V(hx - 0.6, 8, -20), V(-hx + 0.6, 8, 22), V(hx - 0.6, 8, 22), V(0, 8, -hz + 0.6), V(8, 8, hz - 0.6), V(-6, 8.2, 3), V(MO.x, MO.y + 2.4, MO.z)];
@@ -680,7 +710,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   // ---------------------------------------------------------------- runtime
   let alarm = 0, power = 1;
   return {
-    group: g, vats, bottlerObs, pullVatObs, wheel, gauge, setGauge, leaves, doorWall, barricade, freedomLight, plates, plug, plugEye, setChain, chain, grate,
+    group: g, vats, bottlerObs, pullVatObs, wheel, gauge, setGauge, leaves, doorWall, barricade, freedomLight, freedomHandle, hrTerminal, showComplaint, plates, plug, plugEye, setChain, chain, grate,
     throat, cjp, cjpValves, button, bezel, keySlot, cjpFront, screens, speakers, lampPos, beacons, columnMats, bottleState, shafts, pit, SUN,
     stationTargets, inspection, samples, showBatch, cancelBatch() { batchAt = null; }, beaconsAt: beaconPos,
     intakeStrain: 0, intakeOpen: 0,

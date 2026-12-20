@@ -73,9 +73,11 @@ try {
         throw new Error('Subtitle-only placeholder was visible');
       }
     }
-    return { played, complete: works.accumulationDirector.complete };
+    return { played, complete: works.accumulationDirector.complete,
+      continues: works.runningScene === 'partFive' && works.flood.S.running };
   });
   assert.equal(observed.complete, true);
+  assert.equal(observed.continues, true, 'NERD hands off to Part Five A with the tide still up');
   assert.equal(observed.played.length, 44);
   for (const [i, actual] of observed.played.entries()) {
     const cue = expected[i];

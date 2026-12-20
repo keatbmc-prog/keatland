@@ -30,7 +30,8 @@ export function buildLiveDialogue({ sound, cues, actors, actorFor, sourceFor, su
     lastCue = position;
     const subtitles = cue.subtitles;
     let piece = 0;
-    words.textContent = subtitles?.[0].text ?? cue.text;
+    const captionText = text => cue.identifySpeaker ? `${cue.speaker} · ${text}` : text;
+    words.textContent = captionText(subtitles?.[0].text ?? cue.text);
     placeholder.hidden = voices.some(Boolean);
     for (const [index, actor] of cast.entries()) {
       actor.talk(duration);
@@ -47,7 +48,7 @@ export function buildLiveDialogue({ sound, cues, actors, actorFor, sourceFor, su
           for (const [index, actor] of cast.entries()) actor.talkLevel = voices[index]?.update();
         }
         while (subtitles?.[piece + 1]?.at <= elapsed) {
-          words.textContent = subtitles[++piece].text;
+          words.textContent = captionText(subtitles[++piece].text);
         }
       },
       finish() {

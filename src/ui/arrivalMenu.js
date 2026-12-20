@@ -20,6 +20,7 @@ const SCENES = {
   sales: { name: 'Sales Rep 101', realm: 'story', image: 'backrooms' },
   works: { name: 'Gantry Introduction', realm: 'works' },
   accumulation: { name: 'Accumulation', realm: 'works', image: 'accumulation' },
+  partFive: { name: 'Part Five A', realm: 'works', image: 'works' },
 };
 
 function card(action, title, description, image, experience) {

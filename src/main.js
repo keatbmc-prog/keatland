@@ -462,7 +462,7 @@ async function boot() {
     if (realm === 'works') {
       const label = works.hint(player);
       if (!label) return null;
-      const scene = /^(watch|resume|replay) /.test(label);
+      const scene = /^(watch|resume|replay|continue) /.test(label);
       if (scene && fun.physics.canGrab?.()) return null;
       return { label, scene, travel:!scene, touchStyle:'poke', run:() => { if (works.interact(player,camera) === 'out') worksOut(); } };
     }
@@ -693,7 +693,10 @@ async function boot() {
     const narrative = id === 'works' ? works : id === 'story' ? story : null;
     const staged = playtest && checkpoint && narrative?.seekCheckpoint(
       ...(id === 'story' ? checkpoint.split('.', 2) : [checkpoint]));
-    if (id === 'works') works.start({ scene: revisit });
+    if (id === 'works') {
+      const arrivingScene = revisit ?? (encounter === 'partFive' ? encounter : undefined);
+      works.start({ scene: playtest && /^accumulation(?:\.|$)/.test(checkpoint) ? 'accumulation' : arrivingScene });
+    }
     const targetScene = revisit ?? encounter;
     const mark = staged || (targetScene && narrative?.checkpointArrival(targetScene, { revisit: !!revisit }));
     const savedPos = restore?.pos;
@@ -756,7 +759,7 @@ async function boot() {
     enterEl.inert = true;
     player.enabled = true;
     if (realm !== 'cemetery') toadNav.show();
-    if (playtest && realm === 'works' && checkpoint?.startsWith('accumulation')) {
+    if (playtest && realm === 'works' && /^(accumulation|part-five-a)(?:\.|$)/.test(checkpoint)) {
       works.startScene(player, works.sceneHint(player), camera);
     }
     savePlayer();
@@ -869,7 +872,7 @@ async function boot() {
     if (realm === 'jungle') { jungle.update(dt, t, player.position); if (entered) snap = stalker.update(dt, t, player, camera); }
     { const v = player.vel ? Math.hypot(player.vel.x, player.vel.z) : 0; const inLeaves = realm === 'jungle' ? Math.min(1, jungle.coverAt(player.position.x, player.position.z)) : 0; jAudio.update(camera, { inJungle: realm === 'jungle', s: snap, playerRustle: Math.min(1, v / 4) * (0.3 + 0.7 * inLeaves) }); }
     if (entered && !transitions.busy && realm !== 'encounters' && realm !== 'cemetery' && realm !== 'smithy' && realm !== 'garden') {
-      voice.update(t, realm, camera, { ambient: realm === 'works' ? !works.director.running && !works.factory.alarm : realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.running) });
+      voice.update(t, realm, camera, { ambient: realm === 'works' ? !works.runningScene && !works.factory.alarm : realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.running) });
     }
     flock.update(dt, t, ctx);
     if (realm === 'hub') hubCast.update(dt);

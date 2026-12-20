@@ -91,6 +91,14 @@ export function buildFlood({ root, quality }) {
     const neck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.06), std({ color: 0x3a2412 })); neck.position.x = 0.62; o.add(neck);
     mk('guitar', o, { r: 0.6, draft: 0.03 });
   }
+  { // A salvaged effects pedal passes between Moss and Keaten.
+    const pedal = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(.27,.09,.4),std({color:0x4a6480, metalness:.55}));
+    const switchCap = new THREE.Mesh(new THREE.CylinderGeometry(.027,.03,.052,12),std({color:0xc3a88a, metalness:.8}));
+    switchCap.position.set(0,.064,.10);
+    pedal.add(shell,switchCap);
+    mk('pedal',pedal,{r:.17,draft:.02});
+  }
   { // BUT WHAT IF…
     const o = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.02, 0.55), [std({ color: 0xa98a5e }), std({ color: 0xa98a5e }), new THREE.MeshStandardMaterial({ map: handText('BUT WHAT IF…', { w: 512, h: 320, size: 100, color: '#111', bg: '#b4966a' }), roughness: 0.9 }), std({ color: 0xa98a5e }), std({ color: 0xa98a5e }), std({ color: 0xa98a5e })]);
     mk('butWhatIf', o, { r: 0.5, draft: 0.01 });
@@ -103,7 +111,7 @@ export function buildFlood({ root, quality }) {
 
   function release() { // let the debris out of the intake
     surface.visible = true;
-    for (const it of items) { it.alive = true; it.gone = false; it.rest = false; it.p.set(-WL.hx - 3 - rng() * 18, 0, (rng() - 0.5) * 14); it.v.set(0, 0, 0); }
+    for (const it of items) { it.alive = true; it.gone = false; it.rest = false; it.shrink = 1; it.p.set(-WL.hx - 3 - rng() * 18, 0, (rng() - 0.5) * 14); it.v.set(0, 0, 0); }
   }
   // timers in simulation time (so pausing, or the headless shots stepping time, keep the flood in step)
   const timers = [];
@@ -134,12 +142,9 @@ export function buildFlood({ root, quality }) {
         // Keep the bed in circulation after the surge. Pieces sink at the seam
         // and reappear across the hall instead of bunching at the east wall.
         const f=(it.layer+t*(.014+it.seed*.017))%1;
-        const x=lerp(-WL.hx+.5,WL.hx-.5,f);
-        const z=it.lane*(WL.hz-1.2)+Math.sin(t*.31+it.tilt)*1.08;
-        const y=floodHeight(x,z,t);
+        const { x, y, z } = circulatingPosition(it,t,dummy.position);
         const underMachine=vats.some(o=>(x-o.x)**2+(z-o.z)**2<o.r*o.r*.9);
         const edge=Math.min(1,f*17,(1-f)*17);
-        dummy.position.set(x,y-.05+it.seed*.15+Math.sin(t*1.7+it.tilt)*.06,z);
         dummy.scale.setScalar(!underMachine && y>.16 ? it.scale*(.86+it.seed*.5)*edge : .001);
         dummy.rotation.set(it.tilt*.31+Math.sin(t*.8+it.seed*11)*.42,it.yaw+t*.43,Math.cos(t*.86+it.tilt)*.35);
       } else {
@@ -167,6 +172,13 @@ export function buildFlood({ root, quality }) {
     return out;
   };
   const tmp = V();
+  function circulatingPosition(it, t, out) {
+    const f = (it.layer + t * (.014 + it.seed * .017)) % 1;
+    const x = lerp(-hx + .5, hx - .5, f);
+    const z = it.lane * (hz - 1.2) + Math.sin(t * .31 + it.tilt) * 1.08;
+    return out.set(x, floodHeight(x,z,t) - .05 + it.seed * .15 + Math.sin(t * 1.7 + it.tilt) * .06, z);
+  }
+  let time = 0;
 
   function moveFloat(it, dt, t, r, draft) {
     const lev = FLOOD.uLevel.value;
@@ -220,12 +232,38 @@ export function buildFlood({ root, quality }) {
       release(); surface.visible = true; FLOOD.uFront.value = hx + 8; FLOOD.uLevel.value = level; FLOOD.uSurge.value = 0.12; S.running = true; S.frontSpeed = 0;
       for (const it of items) { it.p.set(-hx + 2 + rng() * (hx * 2 - 4), level, -hz + 2 + rng() * (hz * 2 - 4)); }
     },
-    drain(dur = 16) { S.draining = true; tween('uVortex', 1, 2.5); tween('uLevel', -0.9, dur); later(dur - 2.5, () => tween('uVortex', 0, 3)); later(dur + 0.2, () => { surface.visible = false; S.running = false; }); },
-    drained() { for (const k of Object.keys(tw)) delete tw[k]; timers.length = 0; FLOOD.uLevel.value = -0.9; FLOOD.uVortex.value = 0; FLOOD.uSurge.value = 0; surface.visible = false; S.running = false; for (const it of items) { if (it.alive && !it.gone) { it.p.y = 0.04; it.rest = true; } if (rng() < 0.4) it.gone = true; } },
+    drain(dur = 16) {
+      if (S.running && !S.draining && !S.frontSpeed) {
+        for (const it of items) if (it.alive && !it.gone && it.seed < .72) {
+          circulatingPosition(it,time,it.p);
+          it.v.set(.5,0,0);
+        }
+      }
+      S.draining = true;
+      tween('uVortex', 1, 2.5);
+      tween('uLevel', -.9, dur);
+      later(dur - 2.5, () => tween('uVortex', 0, 3));
+      later(dur + .2, () => { surface.visible = S.running = false; });
+    },
+    drained() {
+      for (const key of Object.keys(tw)) delete tw[key];
+      timers.length = 0;
+      FLOOD.uLevel.value = -.9;
+      FLOOD.uVortex.value = FLOOD.uSurge.value = 0;
+      surface.visible = S.running = S.draining = false;
+      for (const it of items) {
+        if (!it.alive || it.gone) continue;
+        it.p.y = .04;
+        it.rest = true;
+        if (it.seed < .37 || Math.hypot(it.p.x - DR.x, it.p.z - DR.z) < 1.65) it.gone = true;
+      }
+      writeAll(0);
+    },
     /** a named piece: show it floating at p (local), optionally heading to `target` */
     float(name, p, { target = null, speed = 2.5, spin = 0.3 } = {}) { const P = props[name]; P.obj.visible = true; P.shrink = 1; P.gone = false; P.p.copy(p); P.mode = target ? 'go' : 'drift'; P.target = target; P.speed = speed; P.spin = spin; return P; },
     hide(name) { props[name].obj.visible = false; props[name].mode = 'off'; },
     update(dt, t) {
+      time = t;
       for (const tm of [...timers]) { tm.t -= dt; if (tm.t <= 0) { timers.splice(timers.indexOf(tm), 1); tm.fn(); } }
       for (const [k, w] of Object.entries(tw)) { w.t += dt; const u = Math.min(1, w.t / w.dur), e = u * u * (3 - 2 * u); FLOOD[k].value = w.from + (w.to - w.from) * e; if (u >= 1) delete tw[k]; }
       if (S.running || items.some((i) => i.alive && !i.rest && !i.gone)) {
