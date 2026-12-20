@@ -24,88 +24,18 @@ Add a beat name after `checkpoint=part-five-a.` to start a temporary playtest at
 - `drain` — the stopper is out and the drain opens.
 - `human-resources` — the factory is drained and the cast climbs down.
 
-## Recording audit
+## Recorded dialogue
 
-There are 69 spoken cues. Four use existing Moss pickups. The first “Don’t.” comes from the
-Works opening, the second comes from Accumulation, and “Keaten.” and “No.” come from Sales Rep 101.
-The file and time range for each reused pickup are inherited from its original cue manifest.
-The remaining 65 cues use timed, attributed captions. The audit covered the repository’s dialogue
-manifests, the supplied Accumulation masters and searches for project recordings on Drive.
-No dedicated Part Five A takes were available in those sources. No audio was generated.
+All 69 cues have recorded audio. The supplied Part Five A performances provide 22 Keaten,
+19 Moss, 17 Dale and seven Yesterkeat cues. Four earlier Moss pickups carry forward for
+“Don’t.” (two distinct cuts), “Keaten.” and “No.”
 
-### Keaten · 22 missing
+The [recording manifest](../src/zones/works/partFiveRecordings.json) records the filenames and cut
+times. The cuts use word alignment checked against the waveform, with buffers at the ends for
+the player’s short fades. The two longer speeches advance their captions at phrase boundaries.
+Clip lengths drive the dialogue clock. The looks, pre-dive hesitation and other physical pauses
+remain staged in-world, and the drain finishes in time for the last circling scrap.
 
-- …wait.
-- Where the fuck do I find future me?
-- …no the fuck I ain’t.
-- If I’m future him…
-- …and he’s past me…
-- …but I’m present me…
-- Then somewhere there’s gotta be a motherfucker who’s future me to me.
-- Then where is he?
-- …so nobody’s running Keatland from up ahead?
-- Like, nobody?
-- So Future Keat is just…
-- THANK YOU, DALE.
-- …where the fuck does everybody go?
-- GOT SOMETHING.
-- Help me pull.
-- KEEP PULLING.
-- Forgot.
-- Go on.
-- Git.
-- Somebody else’s department.
-- Actually, that is a legitimate complaint against management.
-- …holy shit.
-
-### Moss · 19 missing
-
-- You’re future you.
-- To Yesterkeat you are.
-- DO NOT BUILD A TIME MACHINE OUT OF THIS.
-- THAT IS NOT HOW IT WORKS.
-- NOWHERE YET.
-- Nobody. Every Keaten who’s ever answered the phone thought he was Present Keaten. Yesterkeat wasn’t walking around thinking, ‘I’m Yesterkeat.’ That poor bastard thought he was headquarters.
-- See?
-- An employee who hasn’t clocked in yet.
-- Not unless you’re three inches wide.
-- Yes, Dale. He’s going under.
-- What is it?
-- OH FUCK.
-- YOU HAD A FUCKING DRAIN THIS WHOLE TIME?!
-- YOU BUILT AN ENTIRE PHILOSOPHY OF ENDURANCE AROUND NOT REMEMBERING THE DRAIN?!
-- SHUT UP, DALE.
-- Still locked.
-- GODDAMMIT, DALE.
-- DO NOT VALIDATE DALE.
-- Dale just created the first functioning administrative process in Keatland.
-
-### Dale · 17 missing
-
-- That’s fucked up.
-- So like… when he clocks in, you get fired?
-- Y’all got an opening over there?
-- …he goin under?
-- …son of a bitch.
-- …that sound important?
-- That’s kinda deep.
-- …hey, anybody know where the stopper goes?
-- …so am I fired, or are you fired?
-- Or is he fired?
-- …so we goin on vacation?
-- …y’all got any cigarettes?
-- What?! I asked four questions. Nobody answered shit.
-- Thank you.
-- So I get a cigarette?
-- Who?
-- …man, fuck this job.
-
-### Yesterkeat · 7 missing
-
-- Nerd? That’s something I’d expect you to say, Present You. But to me, you’re Future You. Think on that for a little bit, fucking square.
-- I can fucking hear you.
-- Every fucking morning.
-- NO THE FUCK IT ISN’T.
-- I’M NOT EVEN CURRENTLY EMPLOYED, TECHNICALLY,
-- Your complaint has been forwarded to the appropriate department.
-- Dale.
+Yesterkeat’s master was rendered with the [intercom preset](../tools/yesterkeat-intercom.py).
+His clips keep positional PA and room sound through `media.intercomProcessed` and bypass
+the live PA bandpass.

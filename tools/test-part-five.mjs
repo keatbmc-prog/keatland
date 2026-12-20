@@ -1,9 +1,15 @@
+import {readFile} from 'node:fs/promises';
 // Run against a served build with Playwright + Chromium installed.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const recordings = JSON.parse(await readFile(new URL('../src/zones/works/partFiveRecordings.json',import.meta.url)));
+assert.equal(Object.keys(recordings).length,65);
+const files = [...new Set(Object.values(recordings).map(cue=>cue.media.file)),
+  ...['works-opening-cf2a21586fa8','works-accumulation-ef4fc6be53fd','sales-rep-101-7587b3023bdb']
+    .map(name=>`story/audio/${name}.mp3`)];
 const { defaultBrowserType, ...phone } = devices['iPhone 13'];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH,
   args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
@@ -25,11 +31,10 @@ try {
   const page = await open(isolated,'realm=works&checkpoint=part-five-a');
   await page.locator('#enter-status').tap();
   await page.evaluate(() => window.__keatland.advance(.08));
-  await page.waitForFunction(() => {
+  await page.waitForFunction(files => {
     const { wAudio } = window.__keatland.works;
-    return wAudio.E.ctx?.state === 'running' && ['works-opening-cf2a21586fa8', 'works-accumulation-ef4fc6be53fd', 'sales-rep-101-7587b3023bdb']
-      .every(name => wAudio.dialogueBuffers?.get(`story/audio/${name}.mp3`));
-  }, null, {timeout:60000,polling:100});
+    return wAudio.E.ctx?.state === 'running' && files.every(file => wAudio.dialogueBuffers?.get(file));
+  }, files, {timeout:60000,polling:100});
   const result = await page.evaluate(() => {
     const game = window.__keatland;
     const {works, player, camera} = game;
@@ -37,10 +42,21 @@ try {
     const {wAudio, factory} = works;
     const original = wAudio.dialogue.bind(wAudio);
     const lines = [];
+    const ctx=wAudio.E.ctx;
+    const makeFilter=ctx.createBiquadFilter.bind(ctx);
     wAudio.dialogue = (cue,p,options) => {
-      const audio=original(cue,p,options);
-      lines.push({speaker:cue.speaker,text:cue.text,media:!!audio,pa:options.pa});
-      return audio;
+      const filters=[];
+      ctx.createBiquadFilter=()=>{
+        const filter=makeFilter();
+        filters.push(filter);
+        return filter;
+      };
+      try {
+        const audio=original(cue,p,options);
+        lines.push({speaker:cue.speaker,text:cue.text,duration:audio?.duration,expected:cue.seconds,pa:options.pa,
+          filters:filters.map(filter=>filter.type)});
+        return audio;
+      } finally { delete ctx.createBiquadFilter; }
     };
     const marks = new Set();
     let board = false, chain = false, coordinated = false, hauled = false, open = false, vortex = 0, scrap = false, clear = false, walked = false;
@@ -83,7 +99,13 @@ try {
   assert.deepEqual(result.view.slice(0,2), result.view.slice(2));
   assert.equal(result.saved,null);
   assert.equal(result.lines.length,69);
-  assert.equal(result.lines.filter(cue=>cue.media).length,4);
+  for (const cue of result.lines) {
+    assert.ok(Math.abs(cue.duration-cue.expected)<.01,cue.text);
+    if (cue.speaker==='Yesterkeat') {
+      assert.equal(cue.pa,true);
+      assert.deepEqual(cue.filters,[]);
+    }
+  }
   assert.equal(result.lines[0].speaker,'Yesterkeat');
   assert.ok(result.lines[0].pa);
   assert.equal(result.lines.at(-1).text,'…man, fuck this job.');

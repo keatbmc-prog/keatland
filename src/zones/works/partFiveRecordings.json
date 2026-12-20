@@ -1,0 +1,529 @@
+{
+  "wait": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 0,
+      "end": 0.924,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "where-future": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 1.188,
+      "end": 3.218,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "no-aint": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 3.327,
+      "end": 4.763,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "future-him": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 4.909,
+      "end": 6.683,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "past-me": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 6.862,
+      "end": 8.466,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "present-me": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 8.608,
+      "end": 10.128,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "somewhere": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 10.299,
+      "end": 13.593,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "where-is-he": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 13.733,
+      "end": 14.748,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "from-ahead": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 14.964,
+      "end": 17.291,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "like-nobody": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 17.408,
+      "end": 18.589,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "future-just": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 18.753,
+      "end": 20.669,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "thank-dale": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 20.679,
+      "end": 22.121,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "everybody-go": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 22.215,
+      "end": 24.068,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "got-something": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 24.198,
+      "end": 25.142,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "help": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 25.206,
+      "end": 26.296,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "keep-pulling": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 26.33,
+      "end": 27.536,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "forgot": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 27.601,
+      "end": 28.288,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "go-on": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 28.384,
+      "end": 28.999,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "git": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 29.055,
+      "end": 29.651,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "department": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 29.72,
+      "end": 31.197,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "legitimate": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 31.312,
+      "end": 34.247,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "holy-shit": {
+    "source": "2-23_Keaten_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 34.381,
+      "end": 35.709,
+      "file": "story/audio/works-part-five-a-keaten-bea7a325dbe3.mp3"
+    }
+  },
+  "future-you": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 0,
+      "end": 1.534,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "to-yesterkeat": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 1.733,
+      "end": 3.391,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "time-machine": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 3.463,
+      "end": 5.816,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "how-it-works": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 5.867,
+      "end": 7.602,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "nowhere": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 7.609,
+      "end": 9.15,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "headquarters": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 9.25,
+      "end": 19.851,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "see": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 19.947,
+      "end": 20.513,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "employee": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 20.675,
+      "end": 22.743,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "three-inches": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 22.867,
+      "end": 24.907,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "going-under": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 25.093,
+      "end": 27.192,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "what-is-it": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 27.355,
+      "end": 27.936,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "oh-fuck": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 28.128,
+      "end": 29.224,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "drain-whole-time": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 29.291,
+      "end": 31.558,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "endurance": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 31.606,
+      "end": 35.918,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "shut-up": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 35.93,
+      "end": 37.314,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "locked": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 37.407,
+      "end": 38.594,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "goddammit": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 38.629,
+      "end": 40.052,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "validate": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 40.1,
+      "end": 42.033,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "first-process": {
+    "source": "4-24_Moss_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 42.148,
+      "end": 46.367,
+      "file": "story/audio/works-part-five-a-moss-dc3414a4b588.mp3"
+    }
+  },
+  "fucked-up": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 0,
+      "end": 1.545,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "clock-in": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 1.84,
+      "end": 4.958,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "opening": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 5.366,
+      "end": 6.711,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "goin-under": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 7.047,
+      "end": 7.929,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "son-of": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 8.174,
+      "end": 9.709,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "important": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 9.976,
+      "end": 11.067,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "deep": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 11.375,
+      "end": 12.616,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "stopper-goes": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 12.923,
+      "end": 15.117,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "am-i-fired": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 15.419,
+      "end": 18.054,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "is-he-fired": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 18.39,
+      "end": 19.531,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "vacation": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 19.863,
+      "end": 21.145,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "cigarettes": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 21.458,
+      "end": 22.695,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "four-questions": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 22.87,
+      "end": 26.57,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "thank-you": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 26.871,
+      "end": 27.56,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "get-cigarette": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 27.826,
+      "end": 29.015,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "who": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 29.291,
+      "end": 29.818,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "fuck-this-job": {
+    "source": "3-25_Dale_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 30.102,
+      "end": 31.791,
+      "file": "story/audio/works-part-five-a-dale-0050a396d848.mp3"
+    }
+  },
+  "nerd-response": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 0,
+      "end": 9.072,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  },
+  "hear-you": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 9.258,
+      "end": 10.801,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  },
+  "every-morning": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 10.971,
+      "end": 12.525,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  },
+  "isnt": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 12.539,
+      "end": 13.943,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  },
+  "technically": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 13.982,
+      "end": 16.352,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  },
+  "forwarded": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 16.49,
+      "end": 19.35,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  },
+  "pa-dale": {
+    "source": "1-26_Yesterkeat_Part_Five_A.mp3.mp3",
+    "media": {
+      "start": 19.555,
+      "end": 20.193,
+      "file": "story/audio/works-part-five-a-yesterkeat-9e2fc43eeb58.mp3",
+      "intercomProcessed": true
+    }
+  }
+}

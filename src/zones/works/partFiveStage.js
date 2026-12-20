@@ -331,6 +331,7 @@ export function buildPartFive({ root, factory, cast, audio, surface, collision, 
       return travel([[k,[V(2.5,0,7),V(7.9,0,4.4),deck],'swim'],
         [m,[V(1.1,0,7.9),V(9.3,0,5.95),nearDoor],'swim']],7.0);
     },
+    'weigh-the-flood'() { aim(k, V(2.5, water(k.p), 2.2)); },
     'hang-ten'() {
       return animate(1.55,u => {
         shaka = Math.sin(u*Math.PI);
@@ -407,7 +408,7 @@ export function buildPartFive({ root, factory, cast, audio, surface, collision, 
     },
     'open-drain'() {
       openHole(true);
-      flood().drain(24);
+      flood().drain(20.8);
       driftPile=t;
       factory.alarm=.06;
       audio.whoosh(W(drain));
@@ -504,7 +505,7 @@ export function buildPartFive({ root, factory, cast, audio, surface, collision, 
     if (!busy && !reading) {
       if (pending) {
         pending.time+=dt; prepare();
-        if (recordings.every(cue=>audio.dialogueBuffers?.get(cue.media.file)) || pending.time>=2) {
+        if (recordings.every(cue=>audio.dialogueBuffers?.get(cue.media.file)) || pending.time>=5) {
           continuous=pending.seam;
           director.start(context,{replay:pending.replay});
           pending=null;
