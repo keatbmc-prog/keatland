@@ -253,6 +253,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       const flood = accumulation.flood;
       const front = flood?.FLOOD.uFront.value;
       wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm,
+        jettison:jettison.active,klaxon:jettison.playing,
         conveyorPower:factory.conveyorPower ?? factory.power,
         speaking:jettison.active ? jettison.speaking : accumulation.active ? accumulation.speaking : opening.speaking,
         flood:flood?.S.running ? .72 : 0,

@@ -91,6 +91,7 @@ export const jettisonBeats = [
     d('converter-hold','Y’all still got that catalytic converter down there?','address-hold'),
   ]),
   beat('chair-keat', [
+    wait(0,'ceiling-warning'),
     wait(2.8,'ceiling-break'),
     wait(1.5,'moss-checks-space'),
     m('how-the','How the…'),

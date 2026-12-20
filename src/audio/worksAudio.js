@@ -42,6 +42,21 @@ export class WorksAudio extends StoryAudio {
       const g = ctx.createGain(); g.gain.value = 0.18; o.connect(bp).connect(sh).connect(g);
       this.beaconsL.slice(0, 3).forEach((b) => { const p = this.W(b); const pn = E.panner(p.x, p.y, p.z, 8); pn.rolloffFactor = 0.6; g.connect(pn).connect(this.sirenG); });
       o.start(); this.sirenT = 0; }
+    // Jettison's paired mechanical horns resonate from the machinery under the drain.
+    const horn = this.W(this.drainL); horn.y -= 2;
+    const hornPan = E.panner(horn.x, horn.y, horn.z, 13); hornPan.rolloffFactor = .7;
+    this.klaxonG = ctx.createGain(); this.klaxonG.gain.value = 0;
+    this.klaxonG.connect(hornPan).connect(this.effectsOut);
+    const throat = ctx.createBiquadFilter(); throat.type = 'lowpass'; throat.frequency.value = 530;
+    throat.connect(this.klaxonG);
+    this.klaxonVoices = [1,1.48].map((ratio,i)=>{
+      const rotor = ctx.createOscillator(); rotor.type = i === 0 ? 'sawtooth' : 'triangle';
+      rotor.frequency.value = 92 * ratio;
+      const level = ctx.createGain(); level.gain.value = i === 0 ? .58 : .37;
+      rotor.connect(level).connect(throat); rotor.start();
+      return {rotor,ratio};
+    });
+    this.klaxonTime = 0;
     // flood: the roar at the front (positioned per frame) + churn everywhere
     this.roarPan = E.panner(0, 0, 0, 10); this.roarPan.rolloffFactor = 0.7; this.roarPan.connect(this.out);
     this.roarG = ctx.createGain(); this.roarG.gain.value = 0; this.roarG.connect(this.roarPan);
@@ -90,9 +105,32 @@ export class WorksAudio extends StoryAudio {
   slurp(pos) { this._tone(pos, { f: 380, f2: 90, type: 'sine', dur: 0.7, gain: 0.35, ref: 5, attack: 0.02 }); this._burst(pos, { dur: 0.6, f: 300, q: 4, gain: 0.5, ref: 5 }); }
   doorsBurst(pos) { this.krang(pos); this.thoom(pos); setTimeout(() => this._burst(pos, { dur: 4, f: 400, q: 0.3, gain: 1.0, thump: 1, ref: 14 }), 200); }
   ceiling(pos, landPos) { this._burst(pos, { dur: 0.5, f: 2600, q: 1.2, gain: 0.6, ref: 8 }); setTimeout(() => { this._burst(landPos, { dur: 1.2, f: 300, q: 0.4, gain: 1.0, thump: 1.2, ref: 6 }); this._burst(landPos, { dur: 2.4, f: 5000, q: 0.5, gain: 0.25, ref: 6 }); }, 2100); }
+  ceilingFracture(pos) {
+    this._burst(pos, { dur:.16, f:3100, q:1.15, gain:.86, ref:12 });
+    this._metal(pos, { f:620, dur:.24, gain:.13, ref:10 });
+  }
+  ceilingStrain(pos,duration) {
+    this._tone(pos, { f:82, f2:48, type:'sawtooth', dur:duration, gain:.38,
+      ref:13, q:285, filt:'lowpass', attack:duration*.8 });
+    this._tone(pos, { f:138, f2:257, type:'triangle', dur:duration, gain:.16,
+      ref:12, attack:duration*.88 });
+  }
   ceilingBreak(pos) {
-    this._burst(pos, { dur:.82, f:2600, q:1.2, gain:.6, ref:8 });
-    this._metal(pos, { f:340, dur:.76, gain:.21, ref:8 });
+    this._burst(pos, { dur:.62, f:2200, q:.56, gain:.77, ref:11 });
+    this._burst(pos, { dur:.35, f:610, q:1.1, gain:.46, ref:11 });
+    this._metal(pos, { f:275, dur:.71, gain:.19, ref:10 });
+  }
+  ceilingDebris(pos,gain) {
+    this._burst(pos, { dur:.21, f:1700, q:1, gain, ref:8 });
+    this._burst(pos, { dur:.09, f:470, q:2, gain:gain*.6, ref:8 });
+  }
+  furnitureImpact(pos) {
+    this._burst(pos, { dur:.31, f:380, q:1.3, gain:.73, ref:13 });
+    this._tone(pos, { f:150, f2:111, type:'triangle', dur:.38, gain:.26, ref:13 });
+    this._tone(pos, { f:89, f2:36, dur:.72, gain:.66, ref:18 });
+  }
+  duckMachinery(seconds) {
+    if (this.E.ctx) this.machineryDuckUntil = this.E.ctx.currentTime + seconds;
   }
   wham(pos) { this._burst(pos, { dur: 0.5, f: 250, q: 0.7, gain: 1.0, thump: 1.4, ref: 5 }); }
   drawer(pos) { this._burst(pos, { dur: 0.35, f: 1200, q: 2, gain: 0.35, ref: 2 }); }
@@ -107,18 +145,27 @@ export class WorksAudio extends StoryAudio {
   /** WOOOOOOOOP: on/off */
   setAlarm(v) { this.lv.alarm = v; }
 
-  update(dt, { on = false, camera = null, power = 1, conveyorPower = power, alarm = 0, flood = 0, front = null, vortex = 0, frontRun = 0, speaking = false } = {}) {
+  update(dt, { on = false, camera = null, power = 1, conveyorPower = power, alarm = 0, jettison = false, klaxon = false, flood = 0, front = null, vortex = 0, frontRun = 0, speaking = false } = {}) {
     if (!this.E.ctx) return;
     if (!this.ready) { if (!on) return; this._init(); }
     const ctx = this.E.ctx, t = ctx.currentTime;
     this.out.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.5 : 0.15);
     this.effectsOut.gain.setTargetAtTime(on && speaking ? .27 : 1, t, speaking ? .045 : .28);
-    if (!on) return;
-    this.windG.gain.setTargetAtTime(0, t, 0.3); this.buzzG.gain.setTargetAtTime(0.12 * power * (speaking ? .27 : 1), t, speaking ? .045 : .28); this.holdG.gain.setTargetAtTime(0, t, 0.3);
-    this.machG.gain.setTargetAtTime(0.55 * power, t, power < 0.5 ? 1.5 : 0.5);
+    if (!on) { this.machineryDuckUntil = 0; return; }
+    const ducked = t < this.machineryDuckUntil;
+    const machineryLevel = ducked ? .19 : 1;
+    this.windG.gain.setTargetAtTime(0, t, 0.3); this.buzzG.gain.setTargetAtTime(0.12 * power * machineryLevel * (speaking ? .27 : 1), t, speaking ? .045 : .28); this.holdG.gain.setTargetAtTime(0, t, 0.3);
+    this.machG.gain.setTargetAtTime(0.55 * power * machineryLevel, t, ducked ? .055 : .45);
     // siren sweep: up for 1.1 s, down, repeat
     this.sirenT += dt; const ph = (this.sirenT % 1.6) / 1.6; this.sirenO.frequency.setTargetAtTime(alarm > 0 ? (ph < 0.7 ? 300 + ph / 0.7 * 620 : 920 - (ph - 0.7) / 0.3 * 600) : 300, t, 0.03);
-    this.sirenG.gain.setTargetAtTime(alarm * 0.9, t, 0.1);
+    this.sirenG.gain.setTargetAtTime(jettison ? 0 : alarm * .9, t, .1);
+    if (klaxon && alarm > 0) this.klaxonTime += dt;
+    else this.klaxonTime = 0;
+    const swell = Math.sin(Math.PI * (this.klaxonTime % 2.85) / 2.85);
+    this.klaxonG.gain.setTargetAtTime(klaxon ? alarm * (.14 + .54*swell*swell) : 0,t,.11);
+    for (const {rotor,ratio} of this.klaxonVoices) {
+      rotor.frequency.setTargetAtTime((83+20*swell)*ratio,t,.16);
+    }
     // flood
     if (front) { this.roarPan.positionX.setTargetAtTime(front.x, t, 0.1); this.roarPan.positionY.setTargetAtTime(front.y, t, 0.1); this.roarPan.positionZ.setTargetAtTime(front.z, t, 0.1); }
     this.roarG.gain.setTargetAtTime(frontRun * 1.1, t, 0.3);
@@ -126,9 +173,9 @@ export class WorksAudio extends StoryAudio {
     this.drainG.gain.setTargetAtTime(vortex * 1.2, t, 0.4); this.drainBP.frequency.setTargetAtTime(600 + vortex * 1400, t, 0.5);
     // line clatter, hisses, bubbles, debris knocks
     this.nextClink -= dt;
-    if (this.nextClink < 0 && conveyorPower > 0.3) { this.nextClink = 0.18 + Math.random() * 0.25; const p = this.W(this.conveyorL); p.x += (Math.random() - 0.5) * 20; this._tone(p, { f: 2400 + Math.random() * 1600, dur: 0.12, gain: 0.05 * conveyorPower, ref: 2 }); }
+    if (this.nextClink < 0 && !ducked && conveyorPower > 0.3) { this.nextClink = 0.18 + Math.random() * 0.25; const p = this.W(this.conveyorL); p.x += (Math.random() - 0.5) * 20; this._tone(p, { f: 2400 + Math.random() * 1600, dur: 0.12, gain: 0.05 * conveyorPower, ref: 2 }); }
     this.nextHiss -= dt;
-    if (this.nextHiss < 0 && power > 0.3 && camera) { this.nextHiss = 4 + Math.random() * 7; const v = this.vatsL[Math.floor(Math.random() * this.vatsL.length)]; const p = this.W(v); p.y += 10; this._burst(p, { dur: 1.2 + Math.random(), f: 5200, q: 0.5, gain: 0.25, ref: 6 }); }
+    if (this.nextHiss < 0 && !ducked && power > 0.3 && camera) { this.nextHiss = 4 + Math.random() * 7; const v = this.vatsL[Math.floor(Math.random() * this.vatsL.length)]; const p = this.W(v); p.y += 10; this._burst(p, { dur: 1.2 + Math.random(), f: 5200, q: 0.5, gain: 0.25, ref: 6 }); }
     this.nextDebris -= dt;
     if (this.nextDebris < 0 && flood > 0.3 && camera) { this.nextDebris = 0.3 + Math.random() * 0.8; const p = camera.position.clone(); p.x += (Math.random() - 0.5) * 16; p.z += (Math.random() - 0.5) * 16; p.y -= 1.5; if (Math.random() < 0.5) this._metal(p, { f: 200 + Math.random() * 500, dur: 0.4, gain: 0.12, ref: 3 }); else this._burst(p, { dur: 0.2, f: 400 + Math.random() * 600, q: 1, gain: 0.2, thump: 0.2, ref: 3 }); }
   }

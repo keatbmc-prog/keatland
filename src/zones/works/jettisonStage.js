@@ -41,7 +41,8 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
   const { keaten:k, moss:m, dale:d } = cast;
   const actors = [k,m,d];
   let stage, running = false, active = false, recordQueue = false;
-  let hands = [], chairLanded = false;
+  let hands = [], chairLanded = false, upwardLook = 0;
+  const ceilingMark = drop.clone().setY(factory.chairDropHeight);
   const nearestPA = camera => factory.speakers.reduce((a,b) =>
     W(a).distanceToSquared(camera.position) < W(b).distanceToSquared(camera.position) ? a : b);
   const speech = buildLiveDialogue({
@@ -85,6 +86,12 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
       new THREE.MeshBasicMaterial({ color:0x151211, side:THREE.BackSide }));
     hole.position.copy(drop).setY(factory.chairDropHeight+.66); hole.visible=false;
     hole.userData.collisionManaged=true; root.add(hole);
+    const crackPath = [[-1.7,-.12],[-.93,.04],[-.54,-.25],[.13,.14],[.55,.02],[1.05,.38],[1.61,.29]];
+    const crackPoints = crackPath.map(([x,z])=>V(x,x*2.5/WL.hx-.038,z));
+    const crack = new THREE.Line(new THREE.BufferGeometry().setFromPoints(crackPoints),
+      new THREE.LineBasicMaterial({color:0xc4a989, transparent:true, opacity:0}));
+    crack.name='works:ceiling-fracture';
+    crack.position.copy(ceilingMark); crack.visible=false; root.add(crack);
     const rng=mulberry32(606);
     const coverGeo=new THREE.BufferGeometry();
     const points=Array.from({length:quality.mobile ? 105 : 220},()=>V((rng()-.5)*4, rng()*2.85, (rng()-.5)*3.1));
@@ -106,7 +113,7 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     cover.position.copy(rim[0]); cover.visible=false; root.add(cover);
     const officeBody=collision.addObstacle({x:drop.x+WORKS.x,z:drop.z+WORKS.z+.87,
       r:.86,top:WORKS.y+.78,off:true});
-    stage={...furniture,hold,ash,stolen,secondPack,fortune,wallet,bills,impact,hole,cover,cloud,officeBody};
+    stage={...furniture,hold,ash,stolen,secondPack,fortune,wallet,bills,impact,hole,cover,cloud,crack,officeBody};
     return stage;
   }
 
@@ -204,7 +211,9 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     setOffice(false); showHold(false);
     for (const obj of [...Object.values(items),ceiling,cover,fortune,wallet,pack,secondPack,ash,stolen,cookie,dollar]) obj.visible=false;
     dust.material.opacity=0; impact.intensity=0;
-    for (const {m:bit} of bits) bit.visible=false;
+    stage.crack.visible=false; upwardLook=0;
+    audio.duckMachinery(0);
+    for (const {m:bit} of bits) { bit.visible=false; bit.scale.setScalar(1); }
     stage.chair.rotation.set(0,0,0); stage.office.rotation.set(0,0,0);
     drawer.position.z=stage.slipDrawer.position.z=-.10;
     factory.button.position.z=.14; factory.button.visible=true;
@@ -292,21 +301,70 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     }
   }
 
-  function flight() {
+  function anticipate(camera) {
+    const roof = W(ceilingMark);
+    const facing = camera.getWorldDirection(V()).dot(roof.clone().sub(camera.position).normalize());
+    const duration = facing < .05 ? 2.65 : 2;
+    const positions = stage.dust.geometry.attributes.position;
+    return sequence(duration,[
+      [0,()=>{
+        stage.crack.visible=true;
+        stage.ceiling.visible=true; stage.ceiling.position.copy(drop);
+        audio.ceilingFracture(roof);
+      }],
+      [.14,()=>{
+        for (const actor of [m,d]) aim(actor,drop,factory.chairDropHeight);
+      }],
+      [.37,()=>audio.ceilingStrain(roof,duration-.37)],
+      [.92,()=>audio.ceilingDebris(W(ceilingMark.clone().setY(7)),.13)],
+    ],(u,age)=>{
+      upwardLook=ease((age-.13)/.2);
+      stage.crack.material.opacity=.56+u*.39;
+      const dustAge=Math.max(0,age-.12);
+      stage.dust.material.opacity=.48*ease(dustAge/.35);
+      for (let i=0;i<positions.count;i++) {
+        const v=stage.dustV[i];
+        const drift=(dustAge*(1.5+Math.abs(v.x)*.36)+i*.021)%3.25;
+        positions.setXYZ(i,v.x*.48,ceilingMark.y-.13-drift*drift*.96,v.z*.45);
+      }
+      positions.needsUpdate=true;
+      for (let i=0;i<5;i++) {
+        const bit=stage.bits[i];
+        const fall=age-.2-i*.16;
+        bit.m.visible=fall>0;
+        bit.m.scale.setScalar(.25);
+        bit.m.position.set(bit.off.x*.68,.075+Math.max(0,ceilingMark.y-4.9*fall*fall),bit.off.z*.68);
+        bit.m.rotation.set(bit.spin.x*fall,bit.spin.y*fall,bit.spin.z*fall);
+      }
+    });
+  }
+
+  function flight(player) {
     const fall=1.74;
     const events=[
       [0,()=>{ factory.roofHatch.visible=false; stage.hole.visible=true; stage.ceiling.visible=true;
         stage.ceiling.position.copy(drop);
+        stage.crack.visible=false; stage.dust.material.opacity=0;
+        for (const {m:bit} of stage.bits) bit.scale.setScalar(1);
+        audio.duckMachinery(2.45);
         stage.cover.visible=true; stage.cover.position.copy(rim[0]); stage.cover.material.opacity=.96;
-        audio.ceilingBreak(W(drop.clone().setY(factory.chairDropHeight))); }],
+        audio.ceilingBreak(W(ceilingMark)); }],
       [.19,()=>{ stage.office.visible=true; seatKeaten(); }],
+      [.55,()=>audio.ceilingDebris(W(ceilingMark.clone().setY(11)),.38)],
+      [1.27,()=>audio.ceilingDebris(W(drop.clone().add(V(.9,1,-.6))),.47)],
       [fall,()=>{
         chairLanded=true; stage.officeBody.off=false; stage.office.position.copy(drop);
         place(k,drop,'lounge',0); k.face=null;
-        audio.wham(W(drop));
+        const impactPoint = W(drop);
+        audio.furnitureImpact(impactPoint);
+        const distance = player.position.distanceTo(impactPoint);
+        player.impactShake=Math.max(player.impactShake,.11*(1-ease(distance/23)));
+        upwardLook=0;
         m.fig.flinch(-1); d.fig.flinch(1);
         aim(m,drop,1.4); aim(d,drop,1.4);
       }],
+      [1.84,()=>audio.ceilingDebris(W(drop.clone().add(V(-.7,.2,.8))),.43)],
+      [2.1,()=>audio.ceilingDebris(W(drop.clone().add(V(1.2,.2,-.3))),.26)],
     ];
     return sequence(2.8,events,(_,age)=>{
       const u=clamp((age-.19)/(fall-.19),0,1);
@@ -376,7 +434,9 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
       return sequence(4.1,strikes.map((at,i)=>[at,()=>{
         audio.tch(under,.19+.025*i);
         factory.button.position.z=.14-(i+1)*.0025;
-      }]));
+      }]),(_,age)=>{
+        factory.alarm=.76*ease((age-.33)/.75)*(1-ease((age-2.65)/1.45));
+      });
     },
     'pull-back'() { d.fig.flinch(1); aim(d,m); },
     bolts() {
@@ -437,7 +497,8 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     intercom(_,ctx) { audio.paCrackle(W(nearestPA(ctx.camera))); },
     'cargo-gears'() { return sequence(2.65,[.2,.56,.88,1.15,1.39,1.59,1.78,1.95].map(t=>[t,click(.28)])); },
     'address-hold'() { aim(d,drain,-1); d.fig.group.rotation.x=.28; },
-    'ceiling-break'() { return flight(); },
+    'ceiling-warning'(_,ctx) { return anticipate(ctx.camera); },
+    'ceiling-break'(_,ctx) { return flight(ctx.player); },
     'moss-checks-space'() {
       aim(m,rim[0],1.3);
       return sequence(1.5,[[.93,()=>aim(m,k,1.2)]]);
@@ -615,7 +676,7 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     'procedural-error'() {
       screens('error'); factory.alarm=.58;
       aim(k,runEnd); aim(m,runEnd);
-      return sequence(6.2,[[0,()=>audio.ding(W(relay))],[1.05,click(.4)],[3.64,click(.34)]],
+      return sequence(6.2,[[1.05,click(.4)],[3.64,click(.34)]],
         u=>{factory.power=lerp(.31,.105,ease(u));factory.alarm=lerp(.58,.39,ease(u));});
     },
     'stop-running'() { aim(d,k); d.fig.group.rotation.x=.10; },
@@ -687,6 +748,9 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
     stage.hold.update(dt,t);
     const local=camera.position.clone().sub(WORKS);
     for (const a of actors) a.update(dt,t,camera.position,local);
+    if (upwardLook) {
+      for (const actor of [m,d]) actor.fig.head.rotation.x=lerp(actor.fig.head.rotation.x,-.93,upwardLook);
+    }
     for (const [a,i,at,weight] of hands) directHand(a.fig.rig,i,at,weight);
     speech.present(camera,{hidden:busy||reading,distance:64});
   }

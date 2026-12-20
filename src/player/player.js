@@ -16,7 +16,7 @@ export class Player {
     this.yaw = 0; this.pitch = 0; this.eye = CAPSULE.walk.eye; this.radius = CAPSULE.walk.r;
     this.keys = new Set(); this.enabled = false; this.locked = false;
     this.recoil = new THREE.Vector3(); this.lastGlance = -1;
-    this.bob = 0; this.grounded = true; this.shake = 0; this.lookSmooth = new THREE.Vector2();
+    this.bob = 0; this.grounded = true; this.shake = 0; this.impactShake = 0; this.lookSmooth = new THREE.Vector2();
     this.onInteract = null;
     this.onStateChange = null; this.onLand = null; this.onTeleport = null; // FUN:move + FUN:core hooks
     this.support = null;
@@ -48,6 +48,7 @@ export class Player {
       this.position.y = g;
       this.safeFloor.copy(this.position);
     }
+    this.impactShake = 0;
     this.yaw = yaw; this.pitch = pitch; this.recoil.set(0, 0, 0); this.vel.set(0, 0, 0); this.vy = 0; this.grounded = true;
     this.support = null;
     this.ctl.reset();
@@ -198,6 +199,10 @@ export class Player {
     cam.position.set(this.position.x, this.position.y + this.eye + bobY, this.position.z);
     cam.position.x += Math.cos(this.yaw) * bobX + (Math.random() - 0.5) * sh * 0.25;
     cam.position.y += (Math.random() - 0.5) * sh * 0.2;
+    // Environmental impacts translate the view without altering its aim.
+    this.impactShake *= Math.exp(-dt * 8);
+    cam.position.x += this.impactShake * (Math.random() - .5);
+    cam.position.y += this.impactShake * (Math.random() - .5);
     cam.rotation.order = 'YXZ';
     // (squeezing: the head tilts a little, as if turned sideways between the rocks)
     this.recoil.multiplyScalar(Math.exp(-dt * 11));

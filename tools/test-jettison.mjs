@@ -71,10 +71,18 @@ try {
     factory.showPersonnel=state=>{displays.push(state);showPersonnel(state);};
     const evidence={};
     const view=[player.yaw,player.pitch];
-    let checked=false, landed=false, movingAt;
+    let checked=false, landed=false, movingAt, turnedAway=false, tick;
+    const soundEvents=[];
+    for (const method of ['ceilingFracture','ceilingStrain','ceilingBreak','ceilingDebris','furnitureImpact','duckMachinery']) {
+      const original=works.wAudio[method].bind(works.wAudio);
+      works.wAudio[method]=(...args)=>{
+        soundEvents.push({method,tick,y:args[0]?.y,value:args[0]});
+        return original(...args);
+      };
+    }
     for(let i=0;i<3400&&!director.complete;i++) {
-      const t=game.state.t+i*.1;
-      works.update(.1,t,player,camera);
+      tick=i*.1;
+      works.update(.1,game.state.t+tick,player,camera);
       marks.add(director.checkpoint);
       if (!caption.hidden) {
         sawPlaceholder ||= !placeholder.hidden;
@@ -100,8 +108,25 @@ try {
         evidence.walked=movingAt.distanceTo(player.position)>.12;
         evidence.sameLook=view[0]===player.yaw&&view[1]===player.pitch;
         player.position.set(-501,-302.5,-598.6);
-        works.update(.016,t,player,camera);
+        works.update(.016,game.state.t+tick,player,camera);
         evidence.recovered=player.position.y===-300 && player.yaw===view[0] && player.pitch===view[1];
+      }
+      if (!turnedAway && director.checkpoint==='jettison-hold') {
+        game.look(Math.PI,0);
+        turnedAway=true;
+      }
+      const crack=works.root.getObjectByName('works:ceiling-fracture');
+      if (crack?.visible) {
+        evidence.warning ||= factory.roofHatch.visible && !office.visible &&
+          moss.fig.head.rotation.x<-.73 && dale.fig.head.rotation.x<-.73;
+      }
+      evidence.activationAlarm ||= director.checkpoint==='activation' && factory.alarm>.5;
+      if (player.impactShake>.016) {
+        const aim=camera.quaternion.clone(), pos=camera.position.clone();
+        player.applyCamera(0);
+        evidence.shook ||= player.yaw===Math.PI && player.pitch===0 &&
+          camera.quaternion.angleTo(aim)<.00001 && camera.position.distanceTo(pos)>.002;
+        player.impactShake=0;
       }
       evidence.pinkSlip ||= !!office?.getObjectByName('works:desk-slip').visible &&
         director.checkpoint==='employment';
@@ -109,7 +134,7 @@ try {
     }
     return {
       cues,marks:[...marks],lids:[...lids],bolts:[...bolts],evidence,checked,clock,displays,
-      captions:[...captions],sawPlaceholder,
+      captions:[...captions],sawPlaceholder,soundEvents,
       state:[factory.power,factory.conveyorPower,factory.pressure,factory.pit.open],
       locked:works.hint({position:factory.freedomHandle.clone().add(works.root.position).setY(-300)}) !== 'back to the corridor',
       complete:director.complete,saved:localStorage.getItem(key),
@@ -118,8 +143,15 @@ try {
   },key);
   assert.deepEqual(result.marks,['control-panel','activation','jettison-hold','chair-keat','employment','complete']);
   assert.deepEqual(result.lids,[0,1,2]); assert.deepEqual(result.bolts,[0,1,2]);
-  for(const label of ['recess','holdBeforeImpact','airborne','checkedAfterImpact','walked','sameLook','recovered','pinkSlip','ran'])
+  for(const label of ['recess','holdBeforeImpact','airborne','checkedAfterImpact','walked','sameLook','recovered','pinkSlip','ran','warning','activationAlarm','shook'])
     assert.equal(result.evidence[label],true,label);
+  const event=method=>result.soundEvents.find(item=>item.method===method);
+  const warning=event('ceilingFracture'), collapse=event('ceilingBreak'), impact=event('furnitureImpact');
+  assert.ok(collapse.tick-warning.tick>=2.55 && collapse.tick-warning.tick<=2.75);
+  assert.ok(event('ceilingStrain').tick>warning.tick && event('ceilingStrain').tick<collapse.tick);
+  assert.ok(impact.tick>collapse.tick+1 && warning.y>impact.y+10);
+  assert.ok(result.soundEvents.some(item=>item.method==='duckMachinery' && item.value>2 && item.tick===collapse.tick));
+  assert.ok(result.soundEvents.some(item=>item.method==='ceilingDebris' && item.tick>impact.tick));
   assert.equal(result.cues.length,91);
   assert.deepEqual(result.clock,['3:16 AM','3:17 AM']);
   assert.deepEqual(result.displays,['normal','onboard','error']);
@@ -138,7 +170,7 @@ try {
   assert.ok(result.complete&&result.checked&&result.errorScreen&&result.locked);
   assert.equal(result.saved,null);
   await desktop.close();
-  console.log('PASS all 91 CJP recordings, synchronized captions, distinct PA treatment, safe rim, and isolated storage');
+  console.log('PASS desktop CJP playback, directional warning, bounded away-facing delay, impact, and 91 dialogue cues');
 
   const mobile=await browser.newContext({...phone,deviceScaleFactor:1,reducedMotion:'reduce'});
   await mobile.addInitScript(()=>{
@@ -158,15 +190,35 @@ try {
     const {works,player,camera}=game;
     const label=works.sceneHint(player);
     const started=works.startScene(player,label,camera);
+    let aimed=false, elapsed=0, fracture, collapse, impact, shake;
+    for (const [method,record] of [
+      ['ceilingFracture',()=>{fracture=elapsed;}],
+      ['ceilingBreak',()=>{collapse=elapsed;}],
+      ['furnitureImpact',()=>{impact=elapsed;}],
+    ]) {
+      const original=works.wAudio[method].bind(works.wAudio);
+      works.wAudio[method]=(...args)=>{record();return original(...args);};
+    }
     for(let i=0;i<3500&&works.jettisonDirector.checkpoint!=='employment';i++) {
-      works.update(.1,game.state.t+i*.1,player,camera);
+      if (!aimed && works.jettisonDirector.checkpoint==='jettison-hold') {
+        works.factory.roofHatch.geometry.computeBoundingSphere();
+        const target=works.factory.roofHatch.geometry.boundingSphere.center.clone();
+        works.factory.roofHatch.localToWorld(target);
+        camera.lookAt(target);
+        aimed=true;
+      }
+      elapsed=i*.1;
+      works.update(.1,game.state.t+elapsed,player,camera);
+      if (impact!==undefined && shake===undefined) shake=player.impactShake;
     }
     dispatchEvent(new PageTransitionEvent('pagehide'));
     const progress=JSON.parse(localStorage.getItem(key));
     const session=JSON.parse(localStorage.getItem('keatland.player-session.v1'));
-    return [label,started,works.partFiveDirector.complete,progress.checkpoint,session.encounter];
+    return {progress:[label,started,works.partFiveDirector.complete,progress.checkpoint,session.encounter],fracture,collapse,impact,shake};
   },key);
-  assert.deepEqual(handoff,['resume Part Five A',true,true,'employment','jettison']);
+  assert.deepEqual(handoff.progress,['resume Part Five A',true,true,'employment','jettison']);
+  assert.ok(handoff.collapse-handoff.fracture>=1.9 && handoff.collapse-handoff.fracture<=2.1,JSON.stringify(handoff));
+  assert.ok(handoff.impact>handoff.collapse+1 && handoff.shake>=0 && handoff.shake<.025);
   await returning.close();
   returning=await open(mobile,'?q=mobile');
   await returning.locator('[data-arrival=continue]').tap();
