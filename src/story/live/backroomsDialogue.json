@@ -718,8 +718,15 @@
     "speaker": "Yesterkeat",
     "text": "Any employee who successfully completes a sale this week",
     "scene": "backrooms",
-    "status": "pickup-needed",
-    "seconds": 3.04
+    "status": "recorded",
+    "seconds": 3.036,
+    "source": "3-30_Yesterkeat_Jettison.mp3.mp3",
+    "media": {
+      "start": 5.088,
+      "end": 8.124,
+      "file": "story/audio/works-jettison-yesterkeat-10ff601bd537.mp3",
+      "intercomProcessed": true
+    }
   },
   "backrooms.announcement-vacation": {
     "speaker": "Yesterkeat",

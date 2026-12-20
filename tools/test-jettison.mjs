@@ -42,11 +42,28 @@ try {
     const {keaten,dale,moss}=works.cast;
     const cues=[];
     const dialogue=works.wAudio.dialogue.bind(works.wAudio);
+    const ctx=works.wAudio.E.ctx;
+    const createFilter=ctx.createBiquadFilter.bind(ctx);
     works.wAudio.dialogue=(cue,position,options)=>{
-      const sound=dialogue(cue,position,options);
-      cues.push([cue.speaker,cue.text,!!sound,options.pa]);
-      return sound;
+      const filters=[];
+      ctx.createBiquadFilter=()=>{
+        const filter=createFilter();
+        filters.push(filter);
+        return filter;
+      };
+      try {
+        const sound=dialogue(cue,position,options);
+        cues.push({
+          speaker:cue.speaker,text:cue.text,duration:sound?.duration,expected:cue.seconds,
+          pa:options.pa,filters:filters.map(filter=>filter.type),source:position().toArray(),
+        });
+        return sound;
+      } finally { delete ctx.createBiquadFilter; }
     };
+    const caption=document.querySelector('.reception-caption');
+    const placeholder=caption.querySelector('.placeholder');
+    const captions=new Set();
+    let sawPlaceholder=false;
     const marks=new Set(), lids=new Set(), bolts=new Set();
     const clock=[],displays=[];
     const setClock=factory.setClock,showPersonnel=factory.showPersonnel;
@@ -59,6 +76,10 @@ try {
       const t=game.state.t+i*.1;
       works.update(.1,t,player,camera);
       marks.add(director.checkpoint);
+      if (!caption.hidden) {
+        sawPlaceholder ||= !placeholder.hidden;
+        if (cues.at(-1)?.text.startsWith('I have been robbed')) captions.add(caption.firstChild.textContent);
+      }
       factory.cjpValves.forEach((v,index)=>{if(v.rotation.z<-.8)lids.add(index);});
       factory.bolts.forEach((b,index)=>{if(b.open>.8)bolts.add(index);});
       evidence.recess ||= factory.button.position.z<.13;
@@ -88,6 +109,7 @@ try {
     }
     return {
       cues,marks:[...marks],lids:[...lids],bolts:[...bolts],evidence,checked,clock,displays,
+      captions:[...captions],sawPlaceholder,
       state:[factory.power,factory.conveyorPower,factory.pressure,factory.pit.open],
       locked:works.hint({position:factory.freedomHandle.clone().add(works.root.position).setY(-300)}) !== 'back to the corridor',
       complete:director.complete,saved:localStorage.getItem(key),
@@ -101,14 +123,22 @@ try {
   assert.equal(result.cues.length,91);
   assert.deepEqual(result.clock,['3:16 AM','3:17 AM']);
   assert.deepEqual(result.displays,['normal','onboard','error']);
-  assert.equal(result.cues.filter(c=>c[2]).length,4);
-  assert.ok(result.cues.filter(c=>c[0]==='Intercom').every(c=>c[3]&&!c[2]));
-  assert.deepEqual(result.cues.slice(-2).map(c=>c[1]),['…I fucked it up, didn’t I.','First day jitters.']);
+  assert.equal(Object.keys(pickups).length,91);
+  assert.equal(result.sawPlaceholder,false);
+  assert.equal(result.captions.length,4);
+  for (const cue of result.cues) {
+    assert.ok(Math.abs(cue.duration-cue.expected)<.01,cue.text);
+    assert.equal(cue.pa,['Intercom','Yesterkeat'].includes(cue.speaker),cue.text);
+    assert.deepEqual(cue.filters,cue.speaker==='Intercom' ? ['bandpass'] : [],cue.text);
+    if (cue.speaker==='Distant voice') assert.ok(cue.source[1]<-310,cue.text);
+  }
+  assert.equal(result.cues.filter(cue=>cue.speaker==='Intercom').length,3);
+  assert.deepEqual(result.cues.slice(-2).map(cue=>cue.text),['…I fucked it up, didn’t I.','First day jitters.']);
   assert.deepEqual(result.state,[0,0,0,true]);
   assert.ok(result.complete&&result.checked&&result.errorScreen&&result.locked);
   assert.equal(result.saved,null);
   await desktop.close();
-  console.log('PASS direct CJP and all stage beats, PA identity, four pickups, free controls, safe rim, and isolated storage');
+  console.log('PASS all 91 CJP recordings, synchronized captions, distinct PA treatment, safe rim, and isolated storage');
 
   const mobile=await browser.newContext({...phone,deviceScaleFactor:1,reducedMotion:'reduce'});
   await mobile.addInitScript(()=>{

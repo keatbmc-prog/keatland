@@ -478,9 +478,15 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
       return sequence(2.65,[[.67,()=>jacketPacks(true)],[2,()=>{aim(d,m); d.fig.pose='stand';}]],
         (u)=>setHands(d,0,d.p.clone().lerp(deskAt(-.45,.82,.05),.67).setY(lerp(.85,1.14,u)),Math.sin(u*Math.PI)));
     },
-    survey() {
-      return sequence(10.36,[[0,()=>aim(m,drain,-3)],[2.3,()=>aim(m,WL.freedom,3)],
-        [5.6,()=>aim(m,drop,10)],[7.9,()=>aim(m,d)],[9.5,()=>aim(m,k,1.12)]]);
+    survey({cue}) {
+      const { seconds,subtitles }=jettisonCues[cue];
+      return sequence(seconds,[
+        [0,()=>aim(m,drain,-3)],
+        [subtitles[1].at,()=>aim(m,WL.freedom,3)],
+        [subtitles[2].at,()=>aim(m,drop,10)],
+        [subtitles[3].at,()=>aim(m,d)],
+        [seconds-1.1,()=>aim(m,k,1.12)],
+      ]);
     },
     'keys-to-moss'() { aim(m,k,1.1); return tossKeys(k,m); },
     drag() {
@@ -505,7 +511,7 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
         const p=m.p.clone().lerp(d.p,.38).setY(1); setHands(m,1,p,Math.sin(Math.PI*u));
       });
     },
-    'distant-voice'() { aim(d,drain,-4); audio.mmmng(W(drain.clone().setY(-9)),2.6); },
+    'distant-voice'() { return sequence(.55,[[.38,()=>aim(d,drain,-4)]]); },
     'back-to-chair'() { aim(d,k,1.2); },
     cookie() {
       const start=d.p.clone().add(V(-.09,.42,.25));
@@ -537,9 +543,9 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
         }
       },()=>{d.fig.talkLevel=undefined;});
     },
-    'read-fortune'() {
+    'read-fortune'({cue}) {
       d.fig.lookAt=stage.fortune.getWorldPosition(V());
-      return reach(d,()=>d.p.clone().add(V(-.13,1.34,-.18)),1.6);
+      return reach(d,()=>d.p.clone().add(V(-.13,1.34,-.18)),jettisonCues[cue].seconds);
     },
     'lower-cigarette'() { aim(k,d); k.face=null; },
     onboarding() {
@@ -623,7 +629,7 @@ export function buildJettison({ root,factory,cast,audio,surface,quality,collisio
 
   const director=new SceneDirector({
     id:SCENE_IDS.jettison, beats:jettisonBeats, restore,
-    actions:{ dialogue:speech.dialogue,blocking:({name},ctx)=>actions[name](null,ctx) },
+    actions:{ dialogue:speech.dialogue,blocking:({name,cue},ctx)=>actions[name]({cue},ctx) },
   });
 
   function activate() {
