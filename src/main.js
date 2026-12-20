@@ -694,8 +694,10 @@ async function boot() {
     const staged = playtest && checkpoint && narrative?.seekCheckpoint(
       ...(id === 'story' ? checkpoint.split('.', 2) : [checkpoint]));
     if (id === 'works') {
-      const arrivingScene = revisit ?? (encounter === 'partFive' ? encounter : undefined);
-      works.start({ scene: playtest && /^accumulation(?:\.|$)/.test(checkpoint) ? 'accumulation' : arrivingScene });
+      const shortcut = playtest && checkpoint?.split('.')[0];
+      const arrivingScene = revisit ?? ({ accumulation:'accumulation', 'part-five-a':'partFive', jettison:'jettison' })[shortcut]
+        ?? (['partFive','jettison'].includes(encounter) ? encounter : undefined);
+      works.start({ scene:arrivingScene, playtest });
     }
     const targetScene = revisit ?? encounter;
     const mark = staged || (targetScene && narrative?.checkpointArrival(targetScene, { revisit: !!revisit }));
@@ -759,7 +761,7 @@ async function boot() {
     enterEl.inert = true;
     player.enabled = true;
     if (realm !== 'cemetery') toadNav.show();
-    if (playtest && realm === 'works' && /^(accumulation|part-five-a)(?:\.|$)/.test(checkpoint)) {
+    if (playtest && realm === 'works' && /^(accumulation|part-five-a|jettison)(?:\.|$)/.test(checkpoint) && checkpoint !== 'jettison.complete') {
       works.startScene(player, works.sceneHint(player), camera);
     }
     savePlayer();

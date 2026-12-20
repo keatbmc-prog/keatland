@@ -165,8 +165,30 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     for (let x = -hx; x < hx; x += 4) { steel.beam(bot(x), top(x), 0.14, 0.14, 0x2a2e31); steel.beam(bot(x), top(x + 4), 0.12, 0.12, 0x2a2e31); }
   }
   for (let x = -hx; x <= hx; x += 4) steel.beam(V(x, roofY(x) + 0.25, -hz), V(x, roofY(x) + 0.25, hz), 0.18, 0.22, 0x1d2022);
-  { const deckMat = std({ map: corrugated(12), color: 0x4a4440, roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide }); deckMat.map.repeat.set(10, 30);
-    for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(hx * 1.02, hz * 2), deckMat); pl.rotation.x = Math.PI / 2; pl.rotation.y = s * Math.atan(2.5 / hx); pl.position.set(s * hx / 2, roof - 0.5 - 1.25 + 0.45, 0); pl.castShadow = true; g.add(pl); }
+  const deckMat = std({ map: corrugated(12), color: 0x4a4440, roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide });
+  deckMat.map.repeat.set(10, 30);
+  const deckY = x => roofY(x) + .45;
+  function roofPanel(x0, x1, z0, z1, material = deckMat) {
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute([
+      x0,deckY(x0),z0, x1,deckY(x1),z0, x0,deckY(x0),z1, x1,deckY(x1),z1,
+    ],3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute([
+      x0/hx,z0/(2*hz), x1/hx,z0/(2*hz), x0/hx,z1/(2*hz), x1/hx,z1/(2*hz),
+    ],2));
+    geom.setIndex([0,1,2,2,1,3]);
+    geom.computeVertexNormals();
+    const tile = new THREE.Mesh(geom, material); tile.castShadow = true; g.add(tile);
+    return tile;
+  }
+  const {x:dropX,z:dropZ} = WL.chairDrop;
+  const x0 = dropX-1.8, x1 = dropX+1.8, z0 = dropZ-1.65, z1 = dropZ+1.65;
+  roofPanel(0,hx,-hz,hz);
+  roofPanel(-hx,x0,-hz,hz); roofPanel(x1,0,-hz,hz);
+  roofPanel(x0,x1,-hz,z0); roofPanel(x0,x1,z1,hz);
+  const roofHatch = roofPanel(x0,x1,z0,z1);
+  roofHatch.userData.noMerge = true;
+  {
     // a few skylights the dust has nearly closed
     const skyM = new THREE.MeshBasicMaterial({ color: 0x8c7a5a, toneMapped: false });
     for (let z = -16; z <= 16; z += 16) { const p = new THREE.Mesh(new THREE.PlaneGeometry(3, 6), skyM); p.rotation.x = Math.PI / 2; p.position.set(-8, roofY(-8) + 0.1, z); g.add(p); const p2 = p.clone(); p2.position.x = 8; g.add(p2); } }
@@ -535,13 +557,32 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     const a0 = k / 8 * Math.PI * 2 + 0.012, a1 = (k + 1) / 8 * Math.PI * 2 - 0.012;
     const sh = new THREE.Shape(); sh.absarc(0, 0, WL.plateR - 0.05, a0, a1, false); sh.absarc(0, 0, 1.5, a1, a0, true);
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: false, curveSegments: 10 }); geo.rotateX(Math.PI / 2); // shape y -> -z? (rotateX +90: y -> z)
-    const m = new THREE.Mesh(geo, plateMat); m.position.set(DR.x, 0.0, DR.z); m.castShadow = m.receiveShadow = true; g.add(m);
+    const m = new THREE.Mesh(geo, plateMat); m.position.set(DR.x, 0.0, DR.z); m.castShadow = m.receiveShadow = true; m.userData.collisionManaged = true; g.add(m);
     const mid = (a0 + a1) / 2; plates.push({ m, dir: V(Math.cos(mid), 0, Math.sin(mid)), open: 0 });
   }
-  // seams and bolts on the plates (hazard edge)
-  const ringM = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.52, 48), std({ color: 0x2a2826, metalness: 0.8 })); ringM.rotation.x = -Math.PI / 2; ringM.position.set(DR.x, 0.015, DR.z); g.add(ringM);
-  const grate = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), std({ map: (() => { const t = grating(); t.repeat.set(3, 3); return t; })(), alphaTest: 0.5, metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide })); grate.rotation.x = -Math.PI / 2; grate.position.set(DR.x, -0.03, DR.z); g.add(grate);
-  const throat = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 5, 32, 1, true), std({ color: 0x0e0c0a, side: THREE.BackSide })); throat.position.set(DR.x, -2.5, DR.z); g.add(throat);
+  const bolts = [];
+  const boltMaterial = std({ color:0x78766b, metalness:.85, roughness:.3 });
+  const boltGeo = new THREE.BoxGeometry(.56,.22,.34);
+  const rail = new THREE.Group(); rail.name = 'works:hold-rim'; g.add(rail);
+  rail.visible = false; rail.userData.collisionManaged = true;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(WL.plateR-.15,.055,6,64), boltMaterial);
+  rim.rotation.x = Math.PI/2; rim.position.set(DR.x,-.1,DR.z); rail.add(rim);
+  const ledge = new THREE.Mesh(new THREE.RingGeometry(WL.plateR-.92,WL.plateR,64),
+    std({ color:0x796443, metalness:.72, side:THREE.DoubleSide }));
+  ledge.rotation.x = -Math.PI/2; ledge.position.set(DR.x,-.42,DR.z); rail.add(ledge);
+  for (let i=0;i<3;i++) {
+    const angle = -.8+i*2.1;
+    const dir = V(Math.cos(angle),0,Math.sin(angle));
+    const mesh = new THREE.Mesh(boltGeo,boltMaterial);
+    mesh.rotation.y = -angle;
+    mesh.userData.collisionManaged = true; g.add(mesh);
+    bolts.push({ mesh,dir,open:0 });
+  }
+  // Seams on the drain plates.
+
+  const ringM = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.52, 48), std({ color: 0x2a2826, metalness: 0.8 })); ringM.rotation.x = -Math.PI / 2; ringM.position.set(DR.x, 0.015, DR.z); ringM.userData.noMerge = true; g.add(ringM);
+  const grate = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), std({ map: (() => { const t = grating(); t.repeat.set(3, 3); return t; })(), alphaTest: 0.5, metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide })); grate.rotation.x = -Math.PI / 2; grate.position.set(DR.x, -0.03, DR.z); grate.userData.collisionManaged = true; g.add(grate);
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 5, 32, 1, true), std({ color: 0x0e0c0a, side: THREE.BackSide })); throat.position.set(DR.x, -2.5, DR.z); throat.userData.noMerge = true; g.add(throat);
   // the plug (as wide as a tractor tire)
   const plug = new THREE.Group(); plug.userData.collisionManaged = true; plug.position.set(DR.x, 0.0, DR.z); g.add(plug);
   { const rub = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.22, 0.42, 40), std({ color: 0x1b1a19, roughness: 0.7 })); rub.position.y = 0.05; rub.castShadow = true; plug.add(rub);
@@ -584,7 +625,7 @@ export function buildFactory({ root, quality, collision, WORKS }) {
 
   // ---------------------------------------------------------------- the Cathartic Jettison Protocol panel
   const CJ = WL.cjp; const cjpYaw = Math.atan2(DR.x - CJ.x, DR.z - CJ.z);
-  const cjp = new THREE.Group(); cjp.position.set(CJ.x, 0, CJ.z); cjp.rotation.y = cjpYaw; g.add(cjp);
+  const cjp = new THREE.Group(); cjp.position.set(CJ.x, 0, CJ.z); cjp.rotation.y = cjpYaw; cjp.userData.noMerge = true; g.add(cjp);
   { const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7, 1.4), std({ map: (() => { const t = blockWall(50); t.repeat.set(1, 1); return t; })(), roughness: 0.9 })); pier.position.set(0, 3.5, -0.7); pier.castShadow = pier.receiveShadow = true; cjp.add(pier);
     const hz2 = signTexture([''], { w: 512, h: 64, bg: '#c9a227', fg: '#000', weather: 0.6, seed: 3 }); const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.3), std({ map: hazardTex() })); stripe.position.set(0, 2.55, 0.01); cjp.add(stripe); void hz2;
     const plate = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.55, 0.08), std({ color: 0x5d6064, metalness: 0.8, roughness: 0.35 })); plate.position.set(0, 1.55, 0.04); plate.castShadow = true; cjp.add(plate);
@@ -596,9 +637,21 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   { const sl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.06, 0.02), std({ color: 0x050505 })); sl.position.set(-0.55, 1.35, 0.13); cjp.add(sl); }
   const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 12, 40), new THREE.MeshPhysicalMaterial({ color: 0xe8e4dc, metalness: 1, roughness: 0.08, clearcoat: 1 })); bezel.position.set(0.3, 1.32, 0.1); cjp.add(bezel);
   const button = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 32), std({ color: 0xd0140c, roughness: 0.25, emissive: 0x5a0402, emissiveIntensity: 0.6 })); button.rotation.x = Math.PI / 2; button.position.set(0.3, 1.32, 0.14); cjp.add(button);
-  { const t = signTexture(['CATHARTIC JETTISON PROTOCOL', 'For circumstances in which accumulated internal cargo threatens continued operation.', 'WARNING: RELEASE IS IRREVERSIBLE.'], { w: 1024, h: 420, bg: '#b08d3e', fg: '#2a1c0c', font: 'Oswald', weight: '600', sizes: [1, 0.48, 0.62], weather: 0.25, seed: 7, border: 8, borderColor: '#6e5420' });
-    const pq = signPlane(t, 1.5, 0.62, { metalness: 0.7, roughness: 0.35 }); pq.position.set(0, 0.62, 0.01); cjp.add(pq);
-    const note = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.3), new THREE.MeshStandardMaterial({ map: handText(['DO NOT ACTIVATE JUST BECAUSE', 'YOU CAN HANDLE WHAT COMES OUT'], { w: 1024, h: 210, size: 70, color: '#121212', rot: -0.02 }), transparent: true, roughness: 0.9 })); note.position.set(0, 0.17, 0.012); cjp.add(note); }
+  { const t = signTexture([
+      'CATHARTIC JETTISON PROTOCOL',
+      'For circumstances in which accumulated',
+      'internal cargo threatens continued operation.',
+      'WARNING: RELEASE IS IRREVERSIBLE.',
+    ], { w:1024,h:420,bg:'#ba9b57',fg:'#231a10',font:'Oswald',weight:'600',
+      sizes:[1,.68,.68,.77],weather:.12,seed:7,border:8,borderColor:'#6e5420' });
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.16,.88),
+      new THREE.MeshBasicMaterial({ map:t, color:0xcab488 }));
+    plaque.position.set(0,3.47,.025); cjp.add(plaque);
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(2.16,.39),
+      new THREE.MeshBasicMaterial({ map:handText(['DO NOT ACTIVATE JUST BECAUSE','YOU CAN HANDLE WHAT COMES OUT.'],
+        { w:1024,h:185,size:66,color:'#221b15',bg:'#bcaa87',rot:-.02 }),color:0xe2d6c1 }));
+    note.position.set(0,2.82,.028); cjp.add(note);
+  }
   const cjpFront = () => cjp.localToWorld(V(0, 1.4, 1.2));
 
   // ---------------------------------------------------------------- monitors + clock (facing north)
@@ -620,6 +673,37 @@ export function buildFactory({ root, quality, collision, WORKS }) {
     const cm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshBasicMaterial({ map: ck.texture, toneMapped: false })); cm.position.set(MO.x, MO.y + 1.95, MO.z - 0.05); cm.rotation.y = Math.PI; g.add(cm);
     const cb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.4), std({ color: 0x1a1a1a })); cb.position.set(MO.x, MO.y + 1.95, MO.z + 0.16); g.add(cb);
     screens.clock = ck; }
+
+  // The maintenance repeater is readable from the west floor without opening a UI.
+  const displayMat = new THREE.MeshBasicMaterial({ map:screens[1].texture,toneMapped:false });
+  const clockMat = new THREE.MeshBasicMaterial({ map:screens.clock.texture,toneMapped:false });
+  const repeater = new THREE.Group();
+  repeater.position.set(-10.6,2.52,-5.65); repeater.rotation.y=Math.PI*.5; g.add(repeater);
+  const bezelMat=std({ color:0x34332c,metalness:.65 });
+  for (const [y,width,height,material] of [[0,2.25,1.52,displayMat],[1.01,1.54,.46,clockMat]]) {
+    const casing=new THREE.Mesh(new THREE.BoxGeometry(width+.18,height+.15,.23),bezelMat);
+    casing.position.set(0,y,-.09); repeater.add(casing);
+    const glass=new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);
+    glass.position.set(0,y,.035); repeater.add(glass);
+  }
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.18,1.74,.18),bezelMat);
+  leg.position.set(0,-1.64,-.1); repeater.add(leg);
+
+  function setClock(time) {
+    screens.clock.draw((c,w,h)=>clockFace(c,w,h,time));
+  }
+  function showPersonnel(state) {
+    const onboarding=[
+      {t:'KEATLAND EMPLOYEE ONBOARDING',size:43},'APPLICANT: DALE','STATUS: HIRED',
+      {t:'PREREQUISITE: MUST FIRST BE FIRED',size:39},'STATUS: PENDING',
+    ];
+    const error=[
+      {t:'PROCEDURAL ERROR',size:67},'EMPLOYEE ATTEMPTED TO QUIT','PRIOR TO HIRING',
+    ];
+    const lines=state==='onboard' ? onboarding : state==='error' ? error : screenHome;
+    const style=state==='error' ? {color:'#ff5337',bg:'#1a0402',size:47} : {size:46};
+    screens.forEach(sc=>sc.draw((c,w,h)=>crt(c,w,h,lines,style)));
+  }
 
   // A secondary floor-facing terminal stays readable from the Freedomland aisle.
   const hrTerminal = V(hx - .95, 2.65, FR.z + 3.0);
@@ -700,10 +784,20 @@ export function buildFactory({ root, quality, collision, WORKS }) {
 
   // floor provider for the hall (null inside the pit when the plates are gone)
   const pit = { open: false };
+  let machineTime = 0;
   collision.addGround((x, z) => {
     const lx = x - WORKS.x, lz = z - WORKS.z;
     if (lx < -hx - 0.5 || lx > hx + 0.5 || lz < -hz - 0.5 || lz > hz + 0.5) return null;
-    if (pit.open && Math.hypot(lx - DR.x, lz - DR.z) < WL.plateR + 0.4) return null;
+    if (pit.open) {
+      const r = Math.hypot(lx-DR.x,lz-DR.z);
+      if (r < WL.plateR) {
+        const angle = (Math.atan2(lz-DR.z,lx-DR.x)+Math.PI*2)%(Math.PI*2);
+        const plate=plates[Math.floor(angle/(Math.PI/4))];
+        if (r>=1.5+plate.open*7.6 && plate.open<.6) return WORKS.y;
+        if (r>WL.plateR-.91) return WORKS.y-.42;
+        return null;
+      }
+    }
     return WORKS.y;
   });
 
@@ -711,18 +805,19 @@ export function buildFactory({ root, quality, collision, WORKS }) {
   let alarm = 0, power = 1;
   return {
     group: g, vats, bottlerObs, pullVatObs, wheel, gauge, setGauge, leaves, doorWall, barricade, freedomLight, freedomHandle, hrTerminal, showComplaint, plates, plug, plugEye, setChain, chain, grate,
-    throat, cjp, cjpValves, button, bezel, keySlot, cjpFront, screens, speakers, lampPos, beacons, columnMats, bottleState, shafts, pit, SUN,
+    showPersonnel, setClock, throat, drainRing:ringM, holdRim:rail, bolts, roofHatch, chairDropHeight:deckY(dropX), cjp, cjpValves, button, bezel, keySlot, cjpFront, screens, speakers, lampPos, beacons, columnMats, bottleState, shafts, pit, SUN,
     stationTargets, inspection, samples, showBatch, cancelBatch() { batchAt = null; }, beaconsAt: beaconPos,
-    intakeStrain: 0, intakeOpen: 0,
+    intakeStrain: 0, intakeOpen: 0, conveyorPower:null,
     get pressure() { return pressure; },
     get alarm() { return alarm; }, set alarm(v) { alarm = v; },
     get power() { return power; }, set power(v) { power = v; },
     update(dt, t) {
-      bottleState.speed = .83 * power;
+      bottleState.speed = .83 * (this.conveyorPower ?? power);
+      machineTime += dt * power;
       beltTex.offset.x = (beltTex.offset.x - dt * bottleState.speed / 0.6) % 1;
       updateBottles(dt);
       updateSamples(dt);
-      for (const [i, {piston,y}] of pistons.entries()) piston.position.y = y + .24 * Math.pow(.5 + .5 * Math.sin(t * 2.6 + i * 2), 3) * power;
+      for (const [i, {piston,y}] of pistons.entries()) piston.position.y = y + .24 * Math.pow(.5 + .5 * Math.sin(machineTime * 2.6 + i * 2), 3);
       for (const { hinge, s } of leaves) hinge.rotation.y = -s * this.intakeOpen + s * this.intakeStrain * Math.sin(t * 21 + s) * .017;
       for (const m of columnMats) m.uniforms.uPower.value = power;
       bulbs.material.color.setHex(0xffe0a8).multiplyScalar(0.12 + 0.88 * power); for (const m of shafts) m.uniforms.uK.value = 0.15 + 0.85 * power;
@@ -731,6 +826,8 @@ export function buildFactory({ root, quality, collision, WORKS }) {
       beacons.forEach((b, i) => { b.spin.rotation.y = t * 4.2 + i; });
       const throb = alarm * (0.5 + 0.5 * Math.sin(t * 5.2));
       alarmLights.forEach((l, i) => { l.intensity = 260 * throb * (i ? 0.8 : 1); });
+      for (const b of bolts) b.mesh.position.set(
+        DR.x+b.dir.x*(WL.plateR-.28+b.open*.77), -.04-.15*b.open, DR.z+b.dir.z*(WL.plateR-.28+b.open*.77));
       for (const p of plates) { p.m.position.set(DR.x + p.dir.x * p.open * 7.6, Math.sin(Math.min(1, p.open * 3) * Math.PI / 2) * 0.35 - Math.max(0, p.open - 0.4) * 0.6, DR.z + p.dir.z * p.open * 7.6); p.m.visible = p.open < 0.99; }
     },
   };

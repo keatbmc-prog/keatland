@@ -123,6 +123,7 @@ playtest progress. Portal travel, discoveries and inventories work within that p
 | Gantry introduction | `?realm=works&checkpoint=gantry` |
 | Accumulation event | `?realm=works&checkpoint=accumulation` |
 | Part Five A | `?realm=works&checkpoint=part-five-a` |
+| Cathartic Jettison Protocol | `?realm=works&checkpoint=jettison` |
 
 Realm IDs are `cemetery`, `hub`, `gallery`, `jungle`, `story`, `works`, `encounters`, `smithy`, and `garden`.
 For named story beats, use the scene and beat IDs together, such as

@@ -475,7 +475,7 @@ export function buildPartFive({ root, factory, cast, audio, surface, collision, 
   function prepare() {
     if (audio.E.ctx && !requestedAudio) { requestedAudio=true; audio.prepareDialogue(recordings); }
   }
-  function activate() { active=true; restore(director.checkpoint); prepare(); }
+  function activate(point = director.checkpoint) { active=true; restore(point); prepare(); }
   function start({ replay = director.complete, seam = false } = {}) {
     if (director.running || pending) return false;
     if (!active) {
@@ -575,7 +575,11 @@ export function buildPartFive({ root, factory, cast, audio, surface, collision, 
     const [pos,yaw]=anchors[director.checkpoint];
     return {pos:W(pos),yaw};
   }
-  return { director, activate, start, leave, update, arrival, prepare,
+  function prepareJettison() {
+    factory.chain.visible = false;
+    factory.showComplaint(true);
+  }
+  return { director, activate, start, leave, update, arrival, prepare, prepareJettison, guardDrain(on) { drainGuard.off = !on; }, pen:getPen,
     get active() { return active; },
     get playing() { return !!pending || director.running; },
     get speaking() { return speech.speaking; },

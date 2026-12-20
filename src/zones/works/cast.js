@@ -51,6 +51,10 @@ export function buildCast(root, { openingOnly = false } = {}) {
   pen.visible = false;
   const cig = cigarette(); cig.visible = false;
   const wheel = lawnmowerWheel(); wheel.visible = false; dale.fig.hold(wheel, 'L', V(0, -0.1, 0.1));
+  return { keaten, dale, worker, cane, hat, pen, cig, wheel, ...buildChairProps(root) };
+}
+
+export function buildChairProps(root, { mobile = false } = {}) {
   // the executive chair and desk that come through the ceiling
   const office = new THREE.Group(); office.visible = false; root.add(office);
   const wood = std({ color: 0x5a3418, roughness: 0.45 }), leather = std({ color: 0x3a1a10, roughness: 0.5 }), brass = std({ color: 0xc9a24a, metalness: 0.9, roughness: 0.3 });
@@ -65,9 +69,10 @@ export function buildCast(root, { openingOnly = false } = {}) {
   desk.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.6), std({ color: 0x6a3e1e, roughness: 0.5 })); drawer.position.set(-0.6, 0.6, -0.1); desk.add(drawer);
   { const h = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.02), brass); h.position.set(0, 0, -0.31); drawer.add(h); }
+  const slipDrawer = drawer.clone(); slipDrawer.position.x = .6; desk.add(slipDrawer);
   // what is in the drawer, laid out on the desk top one by one
   const items = {};
-  const onDesk = (name, obj, x, z, ry = 0) => { obj.position.set(x, 0.8, z); obj.rotation.y = ry; obj.visible = false; desk.add(obj); items[name] = obj; };
+  const onDesk = (name, obj, x, z, ry = 0) => { obj.position.set(x, 0.8, z); obj.rotation.y = ry; obj.visible = false; obj.name = 'works:desk-'+name; desk.add(obj); items[name] = obj; };
   { const c = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.1), [std({ color: 0xf2efe6 }), std({ color: 0xf2efe6 }), new THREE.MeshStandardMaterial({ map: handText('KEATLAND', { w: 512, h: 128, size: 80, color: '#b01e14', bg: '#f2efe6', font: 'Oswald' }) }), std({ color: 0xb01e14 }), std({ color: 0xb01e14 }), std({ color: 0xb01e14 })]); onDesk('carton', c, -0.45, 0.05, 0.2); }
   { const k = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.004, 6, 14), std({ color: 0xc0c0c0, metalness: 0.9 })); ring.rotation.x = Math.PI / 2; k.add(ring); for (const a of [0.3, -0.4]) { const key = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.004, 0.018), std({ color: 0xd8d0b0, metalness: 0.9, roughness: 0.3 })); key.position.set(Math.cos(a) * 0.045, 0, Math.sin(a) * 0.045); key.rotation.y = -a; k.add(key); } onDesk('keys', k, -0.1, 0.12); }
   { const cash = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.07), std({ color: 0x7a9a6a })); const band = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.052, 0.072), std({ color: 0xe8e0c8 })); cash.add(band); onDesk('cash', cash, 0.15, 0.08, -0.3); }
@@ -81,9 +86,9 @@ export function buildCast(root, { openingOnly = false } = {}) {
   const ceiling = new THREE.Group(); ceiling.visible = false; root.add(ceiling);
   const tileM = std({ color: 0xd8d0bc, roughness: 0.95 }), insM = std({ color: 0xe89aa0, roughness: 1 });
   const bits = [];
-  for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(i % 3 ? new THREE.BoxGeometry(0.6, 0.02, 0.6) : new THREE.IcosahedronGeometry(0.18 + Math.random() * 0.12, 0), i % 3 ? tileM : insM); m.castShadow = true; ceiling.add(m); bits.push({ m, off: V((Math.random() - 0.5) * 3, Math.random() * 4, (Math.random() - 0.5) * 3), spin: V(Math.random() * 4, Math.random() * 4, Math.random() * 4), delay: Math.random() * 0.5 }); }
-  const dustGeo = new THREE.BufferGeometry(); const N = 400; const dp = new Float32Array(N * 3), dv = []; for (let i = 0; i < N; i++) dv.push(V((Math.random() - 0.5), Math.random() * 0.6, (Math.random() - 0.5)).multiplyScalar(5));
+  for (let i = 0; i < (mobile ? 14 : 26); i++) { const m = new THREE.Mesh(i % 3 ? new THREE.BoxGeometry(0.6, 0.02, 0.6) : new THREE.IcosahedronGeometry(0.18 + Math.random() * 0.12, 0), i % 3 ? tileM : insM); m.castShadow = true; ceiling.add(m); bits.push({ m, off: V((Math.random() - 0.5) * 3, Math.random() * 4, (Math.random() - 0.5) * 3), spin: V(Math.random() * 4, Math.random() * 4, Math.random() * 4), delay: Math.random() * 0.5 }); }
+  const dustGeo = new THREE.BufferGeometry(); const N = mobile ? 160 : 400; const dp = new Float32Array(N * 3), dv = []; for (let i = 0; i < N; i++) dv.push(V((Math.random() - 0.5), Math.random() * 0.6, (Math.random() - 0.5)).multiplyScalar(5));
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xd8cbb0, size: 0.12, transparent: true, opacity: 0, depthWrite: false })); dust.frustumCulled = false; ceiling.add(dust);
-  return { keaten, dale, worker, cane, hat, pen, cig, wheel, office, chair, desk, drawer, items, cookie, dollar, pack, ceiling, bits, dust, dustV: dv };
+  return { office, chair, desk, drawer, slipDrawer, items, cookie, dollar, pack, ceiling, bits, dust, dustV: dv };
 }

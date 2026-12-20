@@ -21,7 +21,7 @@ export function buildLiveDialogue({ sound, cues, actors, actorFor, sourceFor, su
     const cast = (actorFor ? actorFor(cue) : [actors[cue.speaker]]).filter(Boolean);
     const position = () => cast.length ? cast[0].head.getWorldPosition(V()) : sourceFor(cue, context);
     const audio = sound.dialogue(cue, position, {
-      phone: cue.speaker === 'Reception phone', pa: cue.speaker === 'Yesterkeat',
+      phone: cue.speaker === 'Reception phone', pa: cue.pa ?? cue.speaker === 'Yesterkeat',
     });
     // Shared lines keep a single caption, with each take placed at its own actor.
     const voices = [audio, ...(cue.additionalVoices ?? []).map((take, index) =>

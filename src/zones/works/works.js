@@ -6,6 +6,7 @@ import { WORKS, WL } from './layout.js';
 import { buildFactory } from './factory.js';
 import { buildWorksOpening } from './openingStage.js';
 import { buildAccumulation } from './accumulationStage.js';
+import { buildJettison } from './jettisonStage.js';
 
 const V = (x,y,z) => new THREE.Vector3(x,y,z);
 const W = v => v.clone().add(WORKS);
@@ -21,6 +22,8 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   const opening = buildWorksOpening({root,factory,audio:wAudio,surface:captionSurface});
   const accumulation = buildAccumulation({root,quality,collision,factory,cast:opening.cast,audio:wAudio,surface:captionSurface});
   const partFive = accumulation.continuation;
+  const jettison = buildJettison({root,quality,collision,factory,cast:opening.cast,
+    audio:wAudio,surface:captionSurface,partFive});
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const env = pmrem.fromScene(room,.05).texture;
@@ -34,7 +37,7 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     return lamp;
   });
   const bg = new THREE.Color(0x202729), fogCol = new THREE.Color(0x596763), alarmCol = new THREE.Color(0x6f2520);
-  let realmOn = false, nextLights = 0, nearby = [], preferredScene;
+  let realmOn = false, nextLights = 0, nearby = [], preferredScene, scoped = false;
 
   function setActive(on) {
     const was = realmOn;
@@ -70,13 +73,16 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
         moon.shadow.camera.updateProjectionMatrix();
       }
       preferredScene = null;
+      jettison.leave();
       accumulation.leave();
       opening.leave();
       wAudio.update(0,{on:false});
     }
   }
   function lighting(dt,t,camera) {
-    moon.intensity = 2.65; hemi.intensity = .88;
+    const emergency = jettison.active ? .42 + .58*factory.power : 1;
+    moon.intensity = 2.65*emergency; hemi.intensity = .88*emergency;
+    scene.environmentIntensity = .68*emergency;
     hemi.color.set(0xc3dedb); hemi.groundColor.set(0x675343);
     scene.fog.color.copy(fogCol).lerp(alarmCol,factory.alarm*(.18+.12*Math.sin(t*5.2)));
     nextLights -= dt;
@@ -108,14 +114,26 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     if (partFive.director.complete) return 'replay Part Five A';
     return (partFive.director.index ? 'resume' : 'continue') + ' Part Five A';
   }
+  function jettisonHint(player) {
+    if (!partFive.director.hasCompleted || jettison.playing) return '';
+    const at = jettison.arrival().pos;
+    const end = partFive.arrival().pos;
+    const near = p => Math.hypot(player.position.x-p.x,player.position.z-p.z)<7.4 &&
+      Math.abs(player.position.y-p.y)<2.7;
+    if (!near(at) && (jettison.active || preferredScene==='partFive' || !near(end))) return '';
+    if (jettison.director.complete) return 'replay Cathartic Jettison Protocol';
+    return (jettison.director.index ? 'resume' : 'continue')+' Cathartic Jettison Protocol';
+  }
   const sceneHint = player => {
-    if (!realmOn || opening.director.running || accumulation.playing || partFive.playing) return '';
+    if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || jettison.playing) return '';
     const p = local(player);
     if (preferredScene === 'accumulation') return floodHint(p) || opening.hint(p);
-    return partFiveHint(player) || opening.hint(p) || floodHint(p);
+    if (preferredScene === 'partFive') return partFiveHint(player) || jettisonHint(player);
+    return jettisonHint(player) || partFiveHint(player) || opening.hint(p) || floodHint(p);
   };
   function checkpointArrival(id) {
     if (id === 'works') return { pos: W(opening.anchor()), yaw: opening.director.checkpoint === 'gantry' ? WL.arrivalYaw : 0 };
+    if (id === 'jettison' && partFive.director.hasCompleted) return jettison.arrival();
     if (id === 'partFive' && accumulation.director.hasCompleted) return partFive.arrival();
     if (id !== 'accumulation' || !opening.director.hasCompleted) return null;
     // Clear of the cast and conveyor, with a view to the west intake.
@@ -123,6 +141,14 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     return { pos: W(V(3,y,5.5)), yaw: Math.PI / 2 };
   }
   function seekCheckpoint(name) {
+    if (name === 'jettison' || name.startsWith('jettison.')) {
+      const beat = name === 'jettison' ? 'control-panel' : name.slice('jettison.'.length);
+      if (!jettison.director.seek(beat)) return null;
+      opening.director.seek('complete');
+      accumulation.director.seek('complete');
+      partFive.director.seek('complete');
+      return jettison.arrival();
+    }
     if (name === 'part-five-a' || name.startsWith('part-five-a.')) {
       const beat = name === 'part-five-a' ? 'future-keat' : name.slice('part-five-a.'.length);
       if (!partFive.director.seek(beat)) return null;
@@ -145,8 +171,9 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
   }
   const api = {
     root, specimens, factory, cast:opening.cast, director:opening.director,
-    accumulationDirector:accumulation.director, partFiveDirector:partFive.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
+    accumulationDirector:accumulation.director, partFiveDirector:partFive.director, jettisonDirector:jettison.director, wAudio, env, setActive, checkpointArrival, seekCheckpoint,
     get runningScene() {
+      if (jettison.playing) return 'jettison';
       if (partFive.playing) return 'partFive';
       if (accumulation.playing) return 'accumulation';
       if (opening.director.running) return 'works';
@@ -155,23 +182,34 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     get flood() { return accumulation.flood; },
     get fogDensity() { return -.023; },
     get on() { return realmOn; },
-    start({ scene } = {}) {
-      preferredScene = scene;
+    start({ scene, playtest = false } = {}) {
+      preferredScene = scene; scoped = playtest;
       opening.enter({ autoWelcome: !scene });
       accumulation.prepare();
       partFive.prepare();
       if (scene === 'works' || !opening.director.hasCompleted) return;
       const stagedPartFive = partFive.active;
+      const foundJettison = scene==='jettison' || (!scene && jettison.director.index>0);
+      if (foundJettison && partFive.director.hasCompleted) {
+        if (!accumulation.active) accumulation.activate();
+        // Replaying an earlier encounter preserves later discoveries. Restore its
+        // drained tableau when returning specifically to the later encounter.
+        partFive.activate('complete');
+        jettison.activate();
+        return;
+      }
       if (scene === 'accumulation' || accumulation.active || accumulation.director.checkpoint !== 'intake') accumulation.activate();
       if (accumulation.director.hasCompleted && scene !== 'accumulation' &&
           (scene === 'partFive' || stagedPartFive || partFive.director.checkpoint !== 'future-keat')) partFive.activate();
     },
     sceneHint,
     guide(player) {
-      if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || sceneHint(player)) return '';
+      if (!realmOn || opening.director.running || accumulation.playing || partFive.playing || jettison.playing || sceneHint(player)) return '';
       if (opening.director.checkpoint === 'line') return 'Follow the tour to the bottling line';
       if (opening.director.checkpoint === 'bypass') return 'Rejoin Moss and Dale at the bypass';
       if (opening.director.complete && !accumulation.director.complete) return 'Watch the intake from the factory floor';
+      if (partFive.director.hasCompleted && !jettison.director.complete && preferredScene!=='partFive')
+        return 'Rejoin the cast near the drain';
       if (accumulation.director.hasCompleted && !partFive.director.complete) {
         if (partFive.director.checkpoint === 'human-resources') return 'Rejoin the cast by Freedomland';
         return 'Rejoin the cast on the factory floor';
@@ -181,6 +219,17 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
     startScene(player,label,camera) {
       if (!realmOn || !label || label!==sceneHint(player)) return false;
       const p=local(player);
+      if (label.endsWith('Cathartic Jettison Protocol')) {
+        if (!accumulation.active) accumulation.activate();
+        if (!jettison.active) partFive.activate('complete');
+        preferredScene='jettison';
+        return jettison.start({player,camera});
+      }
+      if (jettison.active) {
+        jettison.leave();
+        partFive.activate();
+        preferredScene=undefined;
+      }
       if (label.endsWith('Part Five A')) {
         if (!accumulation.active) accumulation.activate();
         return partFive.start();
@@ -199,16 +248,24 @@ export function buildWorks({ scene, renderer, post, quality, collision, audio, l
       return null;
     },
     update(dt,t,player,camera,{busy = false, reading = false} = {}) {
+      const playerContext={camera,player,busy,reading};
       lighting(dt,t,camera);
       const flood = accumulation.flood;
       const front = flood?.FLOOD.uFront.value;
       wAudio.update(dt,{on:true,camera,power:factory.power,alarm:factory.alarm,
-        speaking:accumulation.active ? accumulation.speaking : opening.speaking,
+        conveyorPower:factory.conveyorPower ?? factory.power,
+        speaking:jettison.active ? jettison.speaking : accumulation.active ? accumulation.speaking : opening.speaking,
         flood:flood?.S.running ? .72 : 0,
         front:front===undefined ? null : W(V(THREE.MathUtils.clamp(front-1,-WL.hx,WL.hx),1.5,0)),
         vortex:flood?.FLOOD.uVortex.value ?? 0, frontRun:flood?.S.frontSpeed ? .83 : 0});
-      if (accumulation.active) accumulation.update(dt,t,{camera,player,busy,reading});
-      else {
+      if (jettison.active) jettison.update(dt,t,playerContext);
+      else if (accumulation.active) {
+        const completing = partFive.director.running;
+        accumulation.update(dt,t,playerContext);
+        if (completing && partFive.director.complete && !jettison.director.hasCompleted && !scoped) {
+          jettison.start(playerContext);
+        }
+      } else {
         opening.update(dt,t,{camera,player:local(player),busy,reading});
         accumulation.prepare();
         partFive.prepare();

@@ -1,0 +1,38 @@
+{
+  "what-panel": {
+    "source": "3-18_Dale_Catecholamine_Works.mp3.mp3",
+    "media": {
+      "start": 18.94246,
+      "end": 19.63246,
+      "file": "story/audio/works-opening-cast-5bb90e459908.mp3"
+    },
+    "seconds": 0.69
+  },
+  "keaten": {
+    "source": "4-09_Moss_Block_2.mp3.mp3",
+    "media": {
+      "start": 67.22,
+      "end": 68.18,
+      "file": "story/audio/sales-rep-101-7587b3023bdb.mp3"
+    },
+    "seconds": 0.96
+  },
+  "dont-sign": {
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "media": {
+      "start": 17.11,
+      "end": 18.0,
+      "file": "story/audio/works-opening-cf2a21586fa8.mp3"
+    },
+    "seconds": 0.89
+  },
+  "dale": {
+    "source": "5-10_Moss_Block_3.mp3-2.mp3",
+    "media": {
+      "start": 19.25,
+      "end": 20.17,
+      "file": "story/audio/works-opening-cf2a21586fa8.mp3"
+    },
+    "seconds": 0.92
+  }
+}

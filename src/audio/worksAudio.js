@@ -90,6 +90,10 @@ export class WorksAudio extends StoryAudio {
   slurp(pos) { this._tone(pos, { f: 380, f2: 90, type: 'sine', dur: 0.7, gain: 0.35, ref: 5, attack: 0.02 }); this._burst(pos, { dur: 0.6, f: 300, q: 4, gain: 0.5, ref: 5 }); }
   doorsBurst(pos) { this.krang(pos); this.thoom(pos); setTimeout(() => this._burst(pos, { dur: 4, f: 400, q: 0.3, gain: 1.0, thump: 1, ref: 14 }), 200); }
   ceiling(pos, landPos) { this._burst(pos, { dur: 0.5, f: 2600, q: 1.2, gain: 0.6, ref: 8 }); setTimeout(() => { this._burst(landPos, { dur: 1.2, f: 300, q: 0.4, gain: 1.0, thump: 1.2, ref: 6 }); this._burst(landPos, { dur: 2.4, f: 5000, q: 0.5, gain: 0.25, ref: 6 }); }, 2100); }
+  ceilingBreak(pos) {
+    this._burst(pos, { dur:.82, f:2600, q:1.2, gain:.6, ref:8 });
+    this._metal(pos, { f:340, dur:.76, gain:.21, ref:8 });
+  }
   wham(pos) { this._burst(pos, { dur: 0.5, f: 250, q: 0.7, gain: 1.0, thump: 1.4, ref: 5 }); }
   drawer(pos) { this._burst(pos, { dur: 0.35, f: 1200, q: 2, gain: 0.35, ref: 2 }); }
   cronch(pos) { for (let i = 0; i < 3; i++) setTimeout(() => this._burst(pos, { dur: 0.08, f: 2500 + Math.random() * 2000, q: 2, gain: 0.5, ref: 1.5 }), i * 50); }
@@ -103,7 +107,7 @@ export class WorksAudio extends StoryAudio {
   /** WOOOOOOOOP: on/off */
   setAlarm(v) { this.lv.alarm = v; }
 
-  update(dt, { on = false, camera = null, power = 1, alarm = 0, flood = 0, front = null, vortex = 0, frontRun = 0, speaking = false } = {}) {
+  update(dt, { on = false, camera = null, power = 1, conveyorPower = power, alarm = 0, flood = 0, front = null, vortex = 0, frontRun = 0, speaking = false } = {}) {
     if (!this.E.ctx) return;
     if (!this.ready) { if (!on) return; this._init(); }
     const ctx = this.E.ctx, t = ctx.currentTime;
@@ -122,7 +126,7 @@ export class WorksAudio extends StoryAudio {
     this.drainG.gain.setTargetAtTime(vortex * 1.2, t, 0.4); this.drainBP.frequency.setTargetAtTime(600 + vortex * 1400, t, 0.5);
     // line clatter, hisses, bubbles, debris knocks
     this.nextClink -= dt;
-    if (this.nextClink < 0 && power > 0.3) { this.nextClink = 0.18 + Math.random() * 0.25; const p = this.W(this.conveyorL); p.x += (Math.random() - 0.5) * 20; this._tone(p, { f: 2400 + Math.random() * 1600, dur: 0.12, gain: 0.05 * power, ref: 2 }); }
+    if (this.nextClink < 0 && conveyorPower > 0.3) { this.nextClink = 0.18 + Math.random() * 0.25; const p = this.W(this.conveyorL); p.x += (Math.random() - 0.5) * 20; this._tone(p, { f: 2400 + Math.random() * 1600, dur: 0.12, gain: 0.05 * conveyorPower, ref: 2 }); }
     this.nextHiss -= dt;
     if (this.nextHiss < 0 && power > 0.3 && camera) { this.nextHiss = 4 + Math.random() * 7; const v = this.vatsL[Math.floor(Math.random() * this.vatsL.length)]; const p = this.W(v); p.y += 10; this._burst(p, { dur: 1.2 + Math.random(), f: 5200, q: 0.5, gain: 0.25, ref: 6 }); }
     this.nextDebris -= dt;

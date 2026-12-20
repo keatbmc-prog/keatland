@@ -703,38 +703,46 @@
   },
   "backrooms.announcement": {
     "speaker": "Yesterkeat",
-    "text": "ATTENTION KEATLAND EMPLOYEES. Any employee who successfully sells a vehicle this week will be entered for a chance to win an ALL-EXPENSES-PAID, LUXURIOUS vacation to…",
     "scene": "backrooms",
     "status": "machine-aligned",
-    "seconds": 10.94,
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "text": "ATTENTION KEATLAND EMPLOYEES.",
+    "seconds": 3.02,
+    "media": {
+      "start": 88.0,
+      "end": 91.02,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    }
+  },
+  "backrooms.announcement-sale": {
+    "speaker": "Yesterkeat",
+    "text": "Any employee who successfully completes a sale this week",
+    "scene": "backrooms",
+    "status": "pickup-needed",
+    "seconds": 3.04
+  },
+  "backrooms.announcement-vacation": {
+    "speaker": "Yesterkeat",
+    "scene": "backrooms",
+    "status": "machine-aligned",
+    "source": "1-01_Yesterkeat_Intercom.mp3",
+    "text": "will be entered for a chance to win an ALL-EXPENSES-PAID, LUXURIOUS vacation to…",
+    "seconds": 4.88,
+    "media": {
+      "start": 94.06,
+      "end": 98.94,
+      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
+    },
     "subtitles": [
       {
         "at": 0,
-        "text": "ATTENTION KEATLAND EMPLOYEES."
-      },
-      {
-        "at": 3.02,
-        "text": "Any employee who successfully sells a vehicle this week"
-      },
-      {
-        "at": 6.06,
         "text": "will be entered for a chance to win"
       },
       {
-        "at": 7.94,
+        "at": 1.88,
         "text": "an ALL-EXPENSES-PAID, LUXURIOUS vacation to…"
       }
-    ],
-    "source": "1-01_Yesterkeat_Intercom.mp3",
-    "clip": {
-      "start": 0,
-      "end": 10.94
-    },
-    "media": {
-      "start": 88.0,
-      "end": 98.94,
-      "file": "story/audio/backrooms-a-e1f2798d8925.mp3"
-    }
+    ]
   },
   "backrooms.freedomland": {
     "speaker": "Yesterkeat",

@@ -35,6 +35,7 @@ export const backroomsBeats = [
     step(.45), step(0, 'dale-points', 'they-hear'), step(0, 'look-back', 'keaten'),
     step(0, null, 'what-keaten'), step(0, 'look-back', 'works-here'),
     step(0, 'at-door'), step(.48, 'pa-crackle'), step(0, null, 'announcement'),
+    step(0, null, 'announcement-sale'), step(0, null, 'announcement-vacation'),
     step(.64, 'pa-crackle'), step(0, 'stop-chase', 'freedomland'), step(2.15, 'dale-overshoots'), step(0, 'end'),
   ]),
 ];
