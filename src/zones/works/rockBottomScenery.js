@@ -6,6 +6,7 @@ import { corrugated, steelPlate } from './paint.js';
 
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const box=new THREE.BoxGeometry(1,1,1);
+const lane=WL.freedom.z;
 export const QUARRY_X=96;
 export const quarryMarks=[V(-7,0,-10.9),V(-10.2,0,-8.2),V(-3.5,0,-10.6)];
 export const quarryArrival=V(-7.8,0,-2.9);
