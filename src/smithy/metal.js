@@ -10,8 +10,14 @@
 // roughness, metalness and glow come from per-vertex heat / polish / temper attributes.
 import * as THREE from 'three';
 
+export const RING_FIELDS = ['ds', 'w', 't', 'eL', 'eR', 'bend', 'temp', 'polish', 'temperC', 'holes', 'hardness', 'damage'];
+const woodMaterial = new THREE.MeshStandardMaterial({ color: 0x90603a, roughness: 0.85, flatShading: true });
+let nextId = 0;
+const newId = () => globalThis.crypto?.randomUUID?.() ?? `work-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${nextId++}`;
+
 const K = 8; // vertices per ring
 export const KINDS = {
+  wood: { length: 0.36, w: 0.035, t: 0.031, n: 26 },
   bar: { length: 0.36, w: 0.024, t: 0.022, n: 26 },                        // square stock
   flat: { length: 0.4, w: 0.034, t: 0.01, n: 26 },                         // flat bar
   spike: { length: 0.3, w: 0.019, t: 0.019, n: 24, head: true, point: true }, // a railroad spike
@@ -63,6 +69,10 @@ export const steelMaterial = (quality) => (MAT ||= heatMaterial(quality));
 export class Workpiece {
   constructor(kind = 'bar', { quality, name } = {}) {
     const k = KINDS[kind] ?? KINDS.bar; this.kind = kind; this.spec = k;
+    this.id = newId();
+    this.material = kind === 'wood' ? 'wood' : 'steel';
+    this.components = [];
+    this.heatCredit = false;
     const n = this.n = k.n, R = n + 1;
     this.ds = new Float32Array(n).fill(k.length / n);
     this.w = new Float32Array(R).fill(k.w); this.t = new Float32Array(R).fill(k.t);
@@ -72,6 +82,9 @@ export class Workpiece {
     if (k.head) for (let i = 0; i < 3; i++) { this.w[i] = k.w * (i < 2 ? 1.9 : 1.3); this.t[i] = k.t * (i < 2 ? 0.75 : 1); }
     if (k.point) for (let i = 0; i < 4; i++) { const j = n - i, f = (4 - i) / 4; this.w[j] *= 1 - 0.75 * f; this.t[j] *= 1 - 0.3 * f; }
     if (k.tang) for (let i = 0; i < 7; i++) { const f = (7 - i) / 7; this.w[i] *= 1 - 0.55 * f; this.t[i] *= 1 + 0.25 * f; }
+    this.holes = new Float32Array(n);
+    this.hardness = new Float32Array(R).fill(this.material === 'wood' ? 0.16 : 0.35);
+    this.damage = new Float32Array(R);
     this.hardened = false; this.strikes = 0; this.ground = 0;
     // geometry: R rings of K verts + 2 cap centres
     const nv = R * K + 2;
@@ -81,15 +94,65 @@ export class Workpiece {
     g.setAttribute('aHeat', new THREE.BufferAttribute(this.aHeat, 1));
     g.setAttribute('aPolish', new THREE.BufferAttribute(this.aPol, 1));
     g.setAttribute('aTemper', new THREE.BufferAttribute(this.aTmp, 1));
-    const idx = [];
-    for (let i = 0; i < n; i++) for (let j = 0; j < K; j++) { const a = i * K + j, b = i * K + (j + 1) % K, c = (i + 1) * K + (j + 1) % K, d = (i + 1) * K + j; idx.push(a, d, b, b, d, c); }
-    const c0 = R * K, c1 = R * K + 1;
-    for (let j = 0; j < K; j++) { idx.push(c0, j, (j + 1) % K); idx.push(c1, n * K + (j + 1) % K, n * K + j); }
-    g.setIndex(idx);
     this.centers = Array.from({ length: R }, () => new THREE.Vector3());
-    this.mesh = new THREE.Mesh(g, steelMaterial(quality)); this.mesh.castShadow = true; this.mesh.name = name ?? 'steel:' + kind;
+    this.mesh = new THREE.Mesh(g, this.material === 'wood' ? woodMaterial : steelMaterial(quality)); this.mesh.castShadow = true; this.mesh.name = name ?? 'steel:' + kind;
     this.mesh.userData.workpiece = this;
-    this.rebuild(-1); this.writeAttrs(true);
+    this.reindex(); this.rebuild(-1); this.writeAttrs(true);
+    this.mass = this.volume() * (this.material === 'wood' ? 690 : 7850);
+  }
+  volume(from = 0, to = this.n) {
+    let v = 0;
+    for (let i = from; i < to; i++) {
+      v += this.ds[i] * (this.w[i] * this.t[i] + this.w[i + 1] * this.t[i + 1]) * 0.43 * (this.holes[i] >= 1 ? 0.39 : 1);
+    }
+    return v;
+  }
+  reindex() {
+    const idx = [], n = this.n, c0 = (n + 1) * K, c1 = c0 + 1;
+    for (let i = 0; i < n; i++) {
+      const hole = this.holes[i] >= 1;
+      for (let j = 0; j < K; j++) {
+        if (hole && (j === 1 || j === 5)) continue;
+        const a = i * K + j, b = i * K + (j + 1) % K, c = b + K, d = a + K;
+        idx.push(a, d, b, b, d, c);
+      }
+      if (!hole) continue;
+      const a = i * K, b = a + K;
+      idx.push(a+1, b+1, a+6, b+1, b+6, a+6, a+2, a+5, b+2, b+2, a+5, b+5);
+      if (!(this.holes[i - 1] >= 1)) idx.push(a+1, a+5, a+2, a+1, a+6, a+5);
+      if (!(this.holes[i + 1] >= 1)) idx.push(b+1, b+2, b+5, b+1, b+5, b+6);
+    }
+    for (let j = 0; j < K; j++) idx.push(c0, j, (j + 1) % K, c1, n*K + (j + 1) % K, n*K + j);
+    this.geometry.setIndex(idx);
+  }
+  bore(i, power) {
+    i = THREE.MathUtils.clamp(i, 1, this.n - 2);
+    if (this.holes[i] >= 1 || this.w[i] < 0.008 || this.t[i] < 0.004) return false;
+    const before = this.volume();
+    this.holes[i] = Math.min(1, this.holes[i] + power);
+    if (this.holes[i] >= 1) {
+      this.mass *= this.volume() / before;
+      this.reindex(); this.rebuild(i);
+    } else {
+      this.polish[i] = Math.min(1, this.polish[i] + 0.18); this.writeAttrs(true);
+    }
+    return true;
+  }
+  shave(i) {
+    if (this.material !== 'wood' || this.w[i] <= 0.012) return false;
+    const before = this.volume();
+    for (let j = Math.max(0, i - 3); j <= Math.min(this.n, i + 3); j++) {
+      const f = 1 - (4 - Math.abs(i - j)) * 0.035;
+      this.w[j] = Math.max(0.011, this.w[j] * f);
+      this.t[j] = Math.max(0.009, this.t[j] * (1 - (1 - f) * 0.68));
+    }
+    this.mass *= this.volume() / before;
+    this.rebuild(i);
+    return true;
+  }
+  isLoop() {
+    return this.centers[0].distanceTo(this.centers[this.n]) < Math.max(this.w[0], this.w[this.n]) * 1.65 &&
+      Math.abs(this.bend.reduce((a, b) => a + b, 0)) > 4.7;
   }
   get length() { let s = 0; for (let i = 0; i < this.n; i++) s += this.ds[i]; return s; }
   get maxTemp() { let m = 0; for (let i = 0; i <= this.n; i++) if (this.temp[i] > m) m = this.temp[i]; return m; }
@@ -124,7 +187,12 @@ export class Workpiece {
   /** after a shape change: the physics box follows the new bounding box */
   syncBody() {
     const b = this.body; if (!b) return;
-    const bb = this.geometry.boundingBox; bb.getSize(b.half).multiplyScalar(0.5); bb.getCenter(b.offset);
+    const bb = this.geometry.boundingBox.clone(), total = this.components.reduce((sum, c) => {
+      bb.union(c.piece.geometry.boundingBox.clone().applyMatrix4(c.piece.mesh.matrix));
+      return sum + c.piece.mass;
+    }, this.mass);
+    b.mass = Math.max(0.015, total);
+    bb.getSize(b.half).multiplyScalar(0.5); bb.getCenter(b.offset);
     b.half.x = Math.max(b.half.x, 0.012); b.half.y = Math.max(b.half.y, 0.012); b.half.z = Math.max(b.half.z, 0.012);
     if (!b.held) b.syncFromObject(); else b.updateExt();
   }
@@ -161,41 +229,48 @@ export class Workpiece {
    * power 0..1. Returns { moved, plastic } (moved = the shape changed).
    */
   strike(i, side = 0, mode = 'face', power = 1) {
-    const n = this.n, pl = this.plasticAt(i);
+    const n = this.n, pl = this.material === 'steel' ? this.plasticAt(i) : 0;
+    if (this.material === 'wood') return { moved: false, plastic: 0 };
     this.temp[i] = Math.max(22, this.temp[i] - 6); this.strikes++;
-    if (pl < 0.04 || (mode === 'soft' && pl < 0.3)) return { moved: false, plastic: pl };
+    if (pl < 0.04 || (mode === 'soft' && pl < 0.3)) {
+      this.damage[i] = Math.min(1, this.damage[i] + 0.08 * power);
+      return { moved: false, plastic: pl };
+    }
+    const before = [this.w[i], this.t[i], this.ds[Math.min(i, n - 1)], this.bend[i], this.eL[i], this.eR[i]];
     const k = 0.2 * power * pl * (mode === 'soft' ? 0.25 : 1), sig = 1.7;
     const nearEnd = Math.min(i, n - i) / n < 0.16, endDir = i < n / 2 ? -1 : 1;
     const sweep = side >= 0 ? -1 : 1; // the struck edge stretches, so the bar curves away from it
     for (let j = 0; j <= n; j++) {
       const g = Math.exp(-((j - i) ** 2) / (2 * sig * sig)); if (g < 0.02) continue;
+      this.hardness[j] = Math.max(0.28, this.hardness[j] - k * g * 0.4);
       if (mode === 'horn') { // over the horn: a sweep (in the plane of the flat) and a little squash
-        this.bend[j] += sweep * k * 0.32 * g;
+        this.bend[j] = THREE.MathUtils.clamp(this.bend[j] + sweep * k * 0.45 * g, -0.85, 0.85);
         this.t[j] = Math.max(0.0035, this.t[j] * (1 - k * 0.3 * g));
-        if (j < n) this.ds[j] *= 1 + k * 0.1 * g;
+        if (j < n) this.ds[j] = Math.min(0.12, this.ds[j] * (1 + k * 0.1 * g));
         continue;
       }
       if (nearEnd && (j - i) * endDir >= -2) { // drawing a point: narrower and thinner toward the end it is near
         const f = THREE.MathUtils.clamp(0.4 + ((j - i) * endDir) / 4, 0.3, 1.3);
         this.w[j] = Math.max(0.0025, this.w[j] * (1 - k * 0.85 * f * g));
         this.t[j] = Math.max(0.0028, this.t[j] * (1 - k * 0.3 * f * g));
-        if (j < n) this.ds[j] *= 1 + k * 0.55 * g;
+        if (j < n) this.ds[j] = Math.min(0.12, this.ds[j] * (1 + k * 0.55 * g));
         continue;
       }
       // the face of the hammer on the face of the anvil: thinner, wider, longer
       this.t[j] = Math.max(0.0035, this.t[j] * (1 - k * g));
       this.w[j] = Math.min(0.085, this.w[j] * (1 + k * 0.5 * g));
-      if (j < n) this.ds[j] *= 1 + k * 0.42 * g;
+      if (j < n) this.ds[j] = Math.min(0.12, this.ds[j] * (1 + k * 0.42 * g));
       // on an edge: that edge goes thin (the start of a bevel) and the blade begins to curve away from it
       if (Math.abs(side) > 0.42) {
         const e = k * 1.7 * g * Math.min(1, Math.abs(side));
         if (side > 0) this.eR[j] = Math.max(0.06, this.eR[j] * (1 - e)); else this.eL[j] = Math.max(0.06, this.eL[j] * (1 - e));
-        this.bend[j] += sweep * k * 0.05 * g;
+        this.bend[j] = THREE.MathUtils.clamp(this.bend[j] + sweep * k * 0.05 * g, -0.85, 0.85);
       }
     }
     for (let j = 0; j <= n; j++) this.polish[j] *= 0.9; // fresh scale
     this.rebuild(i); this.writeAttrs(true);
-    return { moved: true, plastic: pl };
+    const after = [this.w[i], this.t[i], this.ds[Math.min(i, n - 1)], this.bend[i], this.eL[i], this.eR[i]];
+    return { moved: after.some((v, j) => Math.abs(v - before[j]) > 0.00008), plastic: pl };
   }
 
   /**
@@ -203,36 +278,41 @@ export class Workpiece {
    * Only does the work when it is warm or near a heat source (the caller checks distance).
    */
   heatStep(dt, env) {
-    const n = this.n, T = this.temp; let steam = 0, inWater = 0, any = false;
+    const n = this.n, T = this.temp;
+    let steam = 0, inWater = 0, any = false, cooled = 0, forged = 0;
+    if (this.material === 'wood') return { steam, inWater, hot: false, cooled, forged };
     this.mesh.updateMatrixWorld();
     for (let i = 0; i <= n; i++) {
       const p = this.ringWorld(i, _c), e = env(i, p);
       let t = T[i];
-      if (e.forge > 0) { const Tf = 900 + 430 * e.forge; t += (Tf - t) * (0.16 + 0.42 * e.forge) * dt; if (t > 660) this.polish[i] = Math.max(0, this.polish[i] - dt * 0.35); }
-      else if (e.water) { inWater++; if (t > 100) steam += (t - 100) / 900; if (t > 730) this.hardened = true; t += (22 - t) * 3.2 * dt; }
+      if (e.forge > 0) { const Tf = 900 + 430 * e.forge; t += (Tf - t) * (0.16 + 0.42 * e.forge) * dt; if (t > 800) { forged++; this.hardness[i] = Math.max(0.28, this.hardness[i] - dt * 0.3); } if (t > 660) this.polish[i] = Math.max(0, this.polish[i] - dt * 0.35); }
+      else if (e.water) { inWater++; if (t > 100) steam += (t - 100) / 900; if (t > 730) { this.hardened = true; cooled++; this.hardness[i] = Math.max(this.hardness[i], 0.82); } t += (22 - t) * 3.2 * dt; }
       else t += (22 - t) * (0.011 + t * 0.000021) * Math.pow(0.02 / Math.max(0.005, this.t[i]), 0.4) * dt; // a thin tip goes dark first
       T[i] = t; if (t > 60) any = true;
     }
     // a little conduction along the bar
     for (let i = 1; i < n; i++) T[i] += (T[i - 1] + T[i + 1] - 2 * T[i]) * Math.min(0.3, 0.9 * dt);
     this.writeAttrs();
-    return { steam, inWater, hot: any };
+    return { steam, inWater, hot: any, cooled, forged };
   }
 
   /** the belt (or the stone): weights per ring (0..1, contact), side +1/-1 = that edge to the belt, 0 = a flat; rate 1 = belt */
   grind(weights, side, dt, rate = 1) {
-    let any = false;
+    if (this.material !== 'steel') return 0;
+    const before = this.volume();
+    let change = 0;
     for (let i = 0; i <= this.n; i++) {
-      const g = weights[i]; if (!g) continue; any = true;
+      const g = weights[i]; if (!g) continue; const finish = this.polish[i], edge = this.eR[i] + this.eL[i], thick = this.t[i];
       this.polish[i] = Math.min(1, this.polish[i] + dt * 1.7 * g * rate);
       if (side > 0) this.eR[i] = Math.max(0.05, this.eR[i] - dt * 0.55 * g * rate);
       else if (side < 0) this.eL[i] = Math.max(0.05, this.eL[i] - dt * 0.55 * g * rate);
-      else this.t[i] = Math.max(0.004, this.t[i] * (1 - dt * 0.05 * g * rate));
-      if (rate >= 1) this.temp[i] = Math.min(340, this.temp[i] + dt * 95 * g);
+      else this.t[i] = Math.max(Math.min(0.004, thick), thick * (1 - dt * 0.05 * g * rate));
+      if (rate >= 1 && this.temp[i] < 340) this.temp[i] = Math.min(340, this.temp[i] + dt * 95 * g);
+      change += this.polish[i] - finish + edge - (this.eR[i] + this.eL[i]) + 50 * (thick - this.t[i]);
       if (this.polish[i] > 0.5) this.temperC[i] = Math.max(this.temperC[i], THREE.MathUtils.clamp((this.temp[i] - 190) / 140, 0, 1));
     }
-    if (any) { this.ground += dt; this.rebuild(-1); this.writeAttrs(true); }
-    return any;
+    if (change > 0) { this.mass *= this.volume() / before; this.ground += dt; this.rebuild(this.n >> 1); this.writeAttrs(true); }
+    return change;
   }
   /** everything back to plain stock (a fresh bar from the rack) */
   reset() {
@@ -241,7 +321,8 @@ export class Workpiece {
     if (k.head) for (let i = 0; i < 3; i++) { this.w[i] = k.w * (i < 2 ? 1.9 : 1.3); this.t[i] = k.t * (i < 2 ? 0.75 : 1); }
     if (k.point) for (let i = 0; i < 4; i++) { const j = n - i, f = (4 - i) / 4; this.w[j] *= 1 - 0.75 * f; this.t[j] *= 1 - 0.3 * f; }
     if (k.tang) for (let i = 0; i < 7; i++) { const f = (7 - i) / 7; this.w[i] *= 1 - 0.55 * f; this.t[i] *= 1 + 0.25 * f; }
-    this.hardened = false; this.strikes = 0; this.ground = 0; this.rebuild(Math.floor(n / 2)); this.writeAttrs(true);
+    this.holes.fill(0); this.damage.fill(0); this.hardness.fill(this.material === 'wood' ? 0.16 : 0.35); this.reindex();
+    this.hardened = false; this.strikes = 0; this.ground = 0; this.rebuild(Math.floor(n / 2)); this.mass = this.volume() * (this.material === 'wood' ? 690 : 7850); this.syncBody(); this.writeAttrs(true);
   }
   /** a small signature of the shape (tests): thickness / width / length per ring */
   shape() { return { length: +this.length.toFixed(4), t: Array.from(this.t, (v) => +v.toFixed(4)), w: Array.from(this.w, (v) => +v.toFixed(4)), eL: Array.from(this.eL, (v) => +v.toFixed(3)), eR: Array.from(this.eR, (v) => +v.toFixed(3)), bend: Array.from(this.bend, (v) => +v.toFixed(3)) }; }

@@ -270,7 +270,12 @@ export function initPhysics(ctx) {
       if (b.opts.persist) persistence.save();
     },
     /** the hint word at a prop ('' when none); only asked when nothing else is usable */
-    hint() { if (world.holding) return tools.held() ? '' : 'release'; return aim()?.body.anchored ? (assist ? 'hold turn to unanchor' : 'hold R to unanchor') : claim() ? 'hold' : world.offhand ? 'release' : ''; }, // (a tool in hand: E / click uses it, nothing to say)
+    hint() {
+      if (world.holding) return world.holding.opts.hint ?? (tools.held() ? '' : 'release');
+      const target = aim()?.body;
+      if (target?.anchored) return target.opts.persist ? (assist ? 'hold turn to unanchor' : 'hold R to unanchor') : '';
+      return world.canLift(target) ? target.opts.hint ?? 'hold' : world.offhand ? 'release' : '';
+    }, // (a tool in hand: E / click uses it, nothing to say)
     /** a poke / slap at a prop: it takes the hit (hook for fp.reach target.onHit); null if no prop in reach */
     reactionAt() {
       const h = aim(); if (!h || world.holding) return null; const b = h.body;

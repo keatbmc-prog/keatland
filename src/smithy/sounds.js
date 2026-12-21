@@ -90,6 +90,26 @@ export function smithySounds(getAudio) {
       if (!L) return; const t = L.a.ctx.currentTime;
       setG(L, 'g', on ? 0.16 : 0, on ? 0.35 : 0.6); setG(L, 'lg', on ? load * 0.4 : 0, 0.05); L.o.frequency.setTargetAtTime(on ? 118 - load * 14 : 30, t, on ? 0.4 : 0.9);
     },
+    rumble(at, k) {
+      if (!k && !loops.cinderpeed) return;
+      const L = loop('cinderpeed', (a) => {
+        const ctx = a.ctx, pan = out(a, at, 12), g = ctx.createGain();
+        g.gain.value = 0; g.connect(pan);
+        const src = a.noiseSrc(), low = ctx.createBiquadFilter(), clatter = ctx.createBiquadFilter();
+        low.type = 'lowpass'; low.frequency.value = 95;
+        clatter.type = 'bandpass'; clatter.frequency.value = 620; clatter.Q.value = 0.8;
+        const rattle = ctx.createGain(); rattle.gain.value = 0;
+        src.connect(low).connect(g); src.connect(clatter).connect(rattle).connect(g);
+        const wheel = ctx.createOscillator(), wheelGain = ctx.createGain();
+        wheel.type = 'triangle'; wheel.frequency.value = 39; wheelGain.gain.value = 0.5;
+        wheel.connect(wheelGain).connect(g); wheel.start();
+        return { pan, g, rattle, wheel };
+      });
+      if (!L) return;
+      move(L, at);
+      setG(L, 'g', k * 1.45, 0.17); setG(L, 'rattle', k * k * 0.8, 0.1);
+      L.wheel.frequency.setTargetAtTime(34 + k * 26, L.a.ctx.currentTime, 0.09);
+    },
     dusk(on) {
       const L = loop('dusk', (a) => {
         const ctx = a.ctx, g = ctx.createGain(); g.gain.value = 0; g.connect(a.master);

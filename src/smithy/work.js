@@ -15,6 +15,7 @@ import { Workpiece } from './metal.js';
 import { SM, SPOTS, V, W } from './layout.js';
 import { Bin, box, cyl, C } from './kit.js';
 import { toolPose } from '../fun/physics/tools.js';
+import { attachComponent, equipmentKind } from './crafting.js';
 import { load as loadSaved, applyRecord, CAP } from './persist.js';
 
 const _ax = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
@@ -37,32 +38,74 @@ export function tongsGeometry() {
   return b.mesh(null).geometry;
 }
 
-export function buildWork({ root, quality, physics, stations: S, fx, sounds, camera, player, fp, audio, collision }) {
+export function buildWork({ root, quality, physics, stations: S, fx, sounds, camera, player, fp, audio, collision, mark, changed }) {
   const world = physics.world, tools = physics.tools, mob = !!quality.mobile, assist = !!quality.touch;
   const tm = toolMaterial(quality);
   // every piece of steel in the shop, at most MAX (the phone keeps fewer); persist.js keeps them between visits
-  const pieces = [], MAX = mob ? 16 : CAP;
+  const pieces = [], MAX = CAP;
   const onFace = SPOTS.anvil.face, onHorn = SPOTS.anvil.horn;
 
   // ---------------------------------------------------------------- the steel
   const settle = (b) => { world.settle(b); };
   let serial = 0; const now = () => Date.now() + (serial++) * 1e-3; // (a strict order, even within one millisecond)
-  const BODY = { realm: 'smithy', mass: 0.5, metal: true, turn: true, place: true }; // steel turns over in the hand (R / the turn button) and is set down where you aim
-  const bodyFor = (wp) => { wp.mesh.updateMatrixWorld(true); const body = world.add(wp.mesh, { ...BODY, id: 'smithy:' + wp.kind + ':' + serial++ }); wp.body = body; wp.syncBody(); return body; };
-  /** a piece that can go to make room: never one in a hand, the tongs or the smith's; plain stock before worked steel, then the least recently touched */
-  const spare = (skip = null) => pieces.filter((p) => p !== skip && p.body && !p.body.held && !p.clamped && !p.demo).sort((a, b) => (+worked(a) - +worked(b)) || (a.touched || 0) - (b.touched || 0))[0] ?? null;
-  const worked = (p) => !!(p.strikes > 0 || p.ground > 0 || p.hardened || p.fromDemo);
-  function dropPiece(wp) { world.remove(wp.body); wp.mesh.geometry.dispose(); pieces.splice(pieces.indexOf(wp), 1); }
+  const BODY = { realm: 'smithy', turn: true, place: true };
+  const bodyFor = (wp) => {
+    wp.mesh.updateMatrixWorld(true);
+    const body = world.add(wp.mesh, { ...BODY, mass: wp.mass, metal: wp.material === 'steel',
+      id: 'smithy:piece:' + wp.id });
+    wp.body = body; wp.syncBody();
+    return body;
+  };
+  const worked = (p) => p.transformed || p.strikes > 0 || p.ground > 0 || p.hardened || p.fromDemo || p.displayed != null;
+  function detachBody(wp) {
+    tools.specs.delete(wp.body);
+    world.remove(wp.body); wp.body = null;
+    pieces.splice(pieces.indexOf(wp), 1);
+  }
+  function discard(wp) {
+    detachBody(wp);
+    wp.mesh.geometry.dispose();
+    for (const c of wp.components) c.piece.mesh.geometry.dispose();
+  }
+  // Renew loose stock at capacity. Worked pieces and assemblies stay until reclaimed.
+  function room(skip = null) {
+    if (pieces.length < MAX) return true;
+    const old = pieces.filter((p) => p !== skip && !p.body.held && !p.clamped && !worked(p))
+      .sort((a, b) => a.touched - b.touched)[0];
+    if (!old) return false;
+    discard(old);
+    return true;
+  }
+  function addExisting(wp) {
+    root.add(wp.mesh);
+    bodyFor(wp); wp.touched = now();
+    pieces.push(wp);
+    if (wp.displayed != null) wp.body.anchored = true;
+    else settle(wp.body);
+    return wp;
+  }
   function addPiece(kind, at, yaw = 0, rec = null) {
-    if (pieces.length >= MAX) { const old = spare(); if (old) dropPiece(old); }
-    const wp = new Workpiece(kind, { quality }); const m = wp.mesh; m.position.copy(at); m.rotation.y = yaw; root.add(m);
-    let placed = true; if (rec) placed = applyRecord(wp, rec); else wp.touched = now();
-    bodyFor(wp); if (!placed) { wp.mesh.position.copy(at); wp.mesh.updateMatrixWorld(true); wp.body.syncFromObject(); }
-    settle(wp.body); pieces.push(wp); return wp;
+    if (!room()) return null;
+    const wp = new Workpiece(kind, { quality });
+    wp.mesh.position.copy(at); wp.mesh.rotation.y = yaw;
+    if (rec && !applyRecord(wp, rec)) wp.mesh.position.copy(at);
+    for (const c of rec?.components ?? []) {
+      const child = new Workpiece(c.piece.kind, { quality });
+      applyRecord(child, c.piece, true);
+      attachComponent(wp, child, c.joint, c.at);
+    }
+    return addExisting(wp);
   }
   const saved = loadSaved();
-  if (saved?.pieces.length) { saved.pieces.slice(0, MAX).sort((a, b) => a.touched - b.touched).forEach((r, i) => addPiece(r.kind, W(0.1 + (i % 6) * 0.25, 0.62, -4.25), 0, r)); }
-  else { addPiece('bar', W(0.45, 0.62, -4.25), 0.08); addPiece('flat', W(1.1, 0.62, -4.22), -0.12); addPiece('spike', W(-0.42, 0.8, -1.78), 1.4); addPiece('file', W(5.42, 0.95, -0.85), 1.45); }
+  if (saved?.pieces.length) {
+    saved.pieces.slice(0, MAX).sort((a, b) => a.touched - b.touched)
+      .forEach((r, i) => addPiece(r.kind, W(0.1 + (i % 6) * 0.25, 0.62, -4.25), 0, r));
+  } else if (!saved?.empty) {
+    addPiece('bar', W(0.45, 0.62, -4.25), 0.08);
+    addPiece('flat', W(1.1, 0.62, -4.22), -0.12);
+    addPiece('spike', W(-0.42, 0.8, -1.78), 1.4);
+    addPiece('file', W(5.42, 0.95, -0.85), 1.45);
+  }
   const pieceOf = (b) => pieces.find((p) => p.body === b) ?? null;
 
   // ---------------------------------------------------------------- the hammer and the tongs
@@ -79,7 +122,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const aimBar = (tolAdd, reach = 2.3, skip = null, clamped = false) => {
     const o = camera.position, d = camera.getWorldDirection(_d); let best = null;
     for (const wp of pieces) {
-      if (wp === skip || wp.demo || !wp.body || (wp.clamped && !clamped) || wp.body.held) continue;
+      if (wp === skip || wp.demo || wp.displayed != null || !wp.body || (wp.clamped && !clamped) || wp.body.held) continue;
       if ((wp.clamped ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center).distanceTo(o) > reach + 0.5) continue;
       wp.mesh.updateMatrixWorld();
       for (let i = 0; i <= wp.n; i++) {
@@ -110,10 +153,13 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     strikes.count++; strikes.last = { kind: hit.kind, mode: hit.mode, ring: hit.ring, side: hit.side };
     const P = hit.point, lp = local(P);
     if (hit.kind === 'bar') {
-      const wp = hit.wp, r = wp.strike(hit.ring, hit.side, hit.mode, power), hot = r.plastic > 0.04; wp.touched = now();
+      const wp = hit.wp;
+      if ((!wp.body && !wp.demo) || wp.components.length || wp.displayed != null) { sounds.strike(P, 'cold', 0.55); return null; }
+      const r = wp.strike(hit.ring, hit.side, hit.mode, power), hot = r.plastic > 0.04; wp.touched = now();
       strikes.last.moved = r.moved;
-      sounds.strike(P, hit.mode === 'soft' ? (hot ? 'hot' : 'soft') : hot ? 'hot' : 'cold', power);
-      if (hot) fx.scale(lp, Math.round(5 + r.plastic * 18 * power)); else if (hit.mode !== 'soft') fx.scale(lp, 5, 0.5);
+      if (r.moved && !wp.demo) { wp.transformed = true; mark('strike', wp, P, hit.ring); changed(); }
+      sounds.strike(P, wp.material === 'wood' ? 'soft' : hit.mode === 'soft' ? (hot ? 'hot' : 'soft') : hot ? 'hot' : 'cold', power);
+      if (hot) fx.scale(lp, Math.round(5 + r.plastic * 18 * power)); else if (hit.mode !== 'soft' && wp.material === 'steel') fx.scale(lp, 5, 0.5);
       if (!wp.demo && !wp.clamped) { const b = wp.body; world.wake(b); b.vel.y += hot ? 0.3 : 0.9; b.vel.x += (Math.random() - 0.5) * 0.15; b.vel.z += (Math.random() - 0.5) * 0.15; }
       player.shake = Math.max(player.shake, hot ? 0.05 : 0.08);
       return r;
@@ -139,20 +185,21 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   // tongs
   let clamp = null; // { wp, grip (ring index held) }
   const jawLocal = new THREE.Vector3(0, 0, -0.465), relA = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)), relB = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
-  function grip(wp) {
+  const craftedBasis = new THREE.Quaternion().setFromAxisAngle(_up, Math.PI / 2);
+  function grip(wp, holder = tb, jaws = jawLocal, basis = null) {
     const o = camera.position; const d0 = wp.ringWorld(0, _w).distanceTo(o), d1 = wp.ringWorld(wp.n, _v).distanceTo(o);
     const i = world.bodies.indexOf(wp.body); if (i >= 0) world.bodies.splice(i, 1);
-    wp.clamped = true; wp.touched = now(); clamp = { wp, grip: d0 <= d1 ? 0 : wp.n, roll: 0, rollTo: 0 }; sounds.clang(wp.body.center, 0.5);
+    wp.clamped = true; wp.touched = now(); clamp = { wp, holder, jaws, basis, grip: d0 <= d1 ? 0 : wp.n, roll: 0, rollTo: 0 }; sounds.clang(wp.body.center, 0.5);
   }
   function letGo(vel = null) {
-    if (!clamp) return; const wp = clamp.wp; clamp = null; wp.clamped = false;
+    if (!clamp) return; const { wp, holder } = clamp; clamp = null; wp.clamped = false;
     const b = wp.body; if (!world.bodies.includes(b)) world.bodies.push(b);
-    b.syncFromObject(); b.state = 'sleep'; world.wake(b); b.vel.copy(vel ?? tb.vel).clampLength(0, 3.5);
+    b.syncFromObject(); b.state = 'sleep'; world.wake(b); b.vel.copy(vel ?? holder.vel).clampLength(0, 3.5);
   }
-  tools.registerTool(tb, {
-    kind: 'tongs',
+  const tongsSpec = (holder, jaws = jawLocal, basis = null) => ({
+    kind: holder === tb ? 'tongs' : 'crafted tongs',
     // close on the bar you aim at; the tongs then go to your other hand (the main hand is free)
-    use() { if (clamp) { letGo(); sounds.clang(tongs.position, 0.3); return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) { grip(h.wp); if (world.holding === tb) { world.stow(); fp.setHold(null); } } else sounds.clang(tongs.position, 0.15); return true; },
+    use() { if (clamp) { letGo(); sounds.clang(holder.object.position, 0.3); return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) { grip(h.wp, holder, jaws, basis); if (world.holding === holder) { world.stow(); fp.setHold(null); } } else sounds.clang(holder.object.position, 0.15); return true; },
     onDrop() { letGo(); onSurf = null; },
     // in the other hand, the grab press with the main hand empty: open the jaws (the steel stays where it lies), the tongs come back to the main hand
     offRelease() { if (clamp) { letGo(_v.set(0, 0, 0)); sounds.clang(tongs.position, 0.3); } onSurf = null; world.unstow(); fp.setHold({ grip: 1, spread: 0.3 }); return true; },
@@ -160,12 +207,14 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     turn() { if (!clamp) return false; clamp.rollTo += Math.PI / 2; sounds.clang(tongs.position, 0.2); return true; },
     canTurn: () => !!clamp,
   });
+  tools.registerTool(tb, tongsSpec(tb));
   // ---- the off hand's tongs over the anvil or the fire: where the steel lies (null: low on the left, in the air)
   let onSurf = null; const lastForge = new THREE.Vector3(), forgeDir = new THREE.Vector3(0, 0, -1); const _qT = new THREE.Quaternion(), _rel = new THREE.Vector3(), _M = new THREE.Vector3(), _eu = new THREE.Euler();
   const surfaceAim = () => {
     const o = camera.position, d = camera.getWorldDirection(_d);
     const hit = (r, y, m) => { if (d.y > -0.05) return null; const t = (SM.y + y - o.y) / d.y; if (t < 0 || t > 2.5) return null; const l = local(_v.copy(o).addScaledVector(d, t)); return inRect(l, r, m) ? l.clone() : null; };
     const F = SPOTS.forge.bed;
+    const horn = hit(onHorn, onHorn.y, 0.01); if (horn) return { at: 'horn', l: horn };
     let l = hit(onFace, onFace.y, onSurf === 'anvil' ? 0.4 : 0.25); if (l) return { at: 'anvil', l };
     l = hit(F, F.y, onSurf === 'forge' ? 0.35 : 0.2); if (l) return { at: 'forge', l };
     // in the fire, it stays in the fire while you turn to the blower's crank (or glance about): until you look well away or walk off
@@ -177,31 +226,68 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   };
   /** the tongs' pose so that the clamped bar's middle sits at world point M, the bar running along the horizontal dir */
   function offAim(b, T, q) {
-    const s = clamp && b === tb && world.offhand === tb ? surfaceAim() : null; onSurf = s?.at ?? null; if (!s) return;
+    const s = clamp && b === clamp.holder && world.offhand === b ? surfaceAim() : null; onSurf = s?.at ?? null; if (!s) return;
     const wp = clamp.wp, mid = wp.n >> 1, F = SPOTS.forge.bed;
     const dir = _ax;
-    if (s.at === 'anvil') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
+    if (s.at !== 'forge') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
     else if (s.stay) dir.copy(forgeDir); else { camera.getWorldDirection(dir).setY(0).normalize(); dir.set(-dir.z, 0, dir.x); } // across the fire, so the bar and the tongs read from the side
     _qT.setFromEuler(_eu.set(s.at === 'forge' ? -0.3 : 0, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')); q.copy(_qT); // (over the fire the reins rise toward your hand, over the forge's rim)
     const r = clamp.rollTo, half = Math.abs(Math.cos(r)) * wp.t[mid] / 2 + Math.abs(Math.sin(r)) * wp.w[mid] / 2;
     if (s.at === 'anvil') _M.set((onFace.x0 + onFace.x1) / 2, onFace.y + half + 0.003, (onFace.z0 + onFace.z1) / 2);
+    else if (s.at === 'horn') _M.set((onHorn.x0 + onHorn.x1) / 2, onHorn.y + half + 0.003, (onHorn.z0 + onHorn.z1) / 2);
     else { if (s.l !== lastForge) lastForge.copy(s.l); _M.set(THREE.MathUtils.clamp(s.l.x, F.x0 + 0.1, F.x1 - 0.1), F.y + 0.1, THREE.MathUtils.clamp(s.l.z, F.z0 + 0.08, F.z1 - 0.08)); } // down in the coals
     _M.add(SM);
     // object position X: jaw = X + qT*jawLocal; bar = jaw - qB*grip; mid = X + qT*jawLocal + qB*(c[mid] - grip). The body centre = X + qT*offset
     const qB = _q.copy(_qT).multiply(clamp.grip === 0 ? relA : relB).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), clamp.roll));
     _rel.copy(wp.centers[mid]).sub(wp.centers[clamp.grip]); _rel.x -= clamp.grip === 0 ? 0.015 : -0.015; _rel.applyQuaternion(qB);
-    T.copy(_M).sub(_rel).sub(_w.copy(jawLocal).applyQuaternion(_qT)).add(_v.copy(b.offset).applyQuaternion(_qT));
+    if (clamp.basis) q.multiply(clamp.basis);
+    T.copy(_M).sub(_rel).sub(_w.copy(clamp.jaws).applyQuaternion(q)).add(_v.copy(b.offset).applyQuaternion(q));
   }
   const placeClamped = () => {
-    if (!clamp) return; const wp = clamp.wp, m = wp.mesh; tongs.updateMatrixWorld();
-    const jaw = tongs.localToWorld(_w.copy(jawLocal)); m.quaternion.copy(tongs.quaternion).multiply(clamp.grip === 0 ? relA : relB).multiply(_q.setFromAxisAngle(_ax.set(1, 0, 0), clamp.roll));
+    if (!clamp) return;
+    const { wp, holder, jaws, basis } = clamp, m = wp.mesh, tool = holder.object;
+    tool.updateMatrixWorld();
+    const jaw = tool.localToWorld(_w.copy(jaws));
+    m.quaternion.copy(tool.quaternion);
+    if (basis) m.quaternion.multiply(_q.copy(basis).invert());
+    m.quaternion.multiply(clamp.grip === 0 ? relA : relB).multiply(_q.setFromAxisAngle(_ax.set(1, 0, 0), clamp.roll));
     _v.copy(wp.centers[clamp.grip]); _v.x += clamp.grip === 0 ? 0.015 : -0.015; _v.applyQuaternion(m.quaternion);
     m.position.copy(jaw).sub(_v); m.updateMatrixWorld();
   };
 
   // ---------------------------------------------------------------- reactions: a hot bar in a bare hand, steel landing
   let ouch = null;
-  world.on('grab', (b) => { const wp = pieceOf(b); if (wp) wp.touched = now(); if (wp && wp.maxTemp > 280) ouch = wp; });
+
+  function refreshEquipment(wp) {
+    const b = wp.body, kind = equipmentKind(wp);
+    if (!b || (b.tool ?? null) === kind) return;
+    tools.specs.delete(b); b.tool = null;
+    if (!kind) return;
+    if (kind === 'crafted tongs') {
+      const jaws = wp.centers[wp.n].clone();
+      b.opts.hold = { ...tb.opts.hold, q: tb.opts.hold.q.clone().multiply(craftedBasis) };
+      b.opts.offHold = { ...tb.opts.offHold, q: tb.opts.offHold.q.clone().multiply(craftedBasis) };
+      b.opts.offAim = offAim;
+      tools.registerTool(b, tongsSpec(b, jaws, craftedBasis));
+      return;
+    }
+    tools.registerTool(b, { kind, use() {
+      if (world.t < (wp.nextUse ?? 0)) return true;
+      wp.nextUse = world.t + 0.38;
+      if (kind === 'crafted chisel') api.crafting?.use('cut');
+      else applyStrike(aimStrike(), Math.min(1, 0.5 + b.mass));
+      return true;
+    }, turn: (mode, amount) => world.turnHeld(mode, amount) });
+  }
+  for (const wp of pieces) refreshEquipment(wp);
+  world.on('grab', (b) => {
+    const wp = pieceOf(b);
+    if (!wp) return;
+    wp.touched = now();
+    if (wp.displayed != null) { wp.displayed = null; changed(); }
+    if (wp.maxTemp > 280) ouch = wp;
+  });
+  world.on('release', (b) => { if (pieceOf(b)) changed(); });
   world.on('impact', (b, { speed = 3 }) => { if (!b.opts.metal) return; sounds.clang(b.center, Math.min(1, speed / 6)); const wp = pieceOf(b); if (wp && wp.maxTemp > 650) fx.scale(local(b.center), 6, 0.4); });
 
   // ---------------------------------------------------------------- per frame
@@ -209,6 +295,15 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const across = new THREE.Vector3(), beltN = new THREE.Vector3(0, 0, 1);
   const sideFacing = (wp, i, n) => { across.set(-wp._tz[i], 0, wp._tx[i]).applyQuaternion(wp.mesh.quaternion); const v = across.dot(n); return Math.abs(v) > 0.55 ? (v < 0 ? 1 : -1) : 0; };
   let smokeT = 0;
+  const air = () => ({ forge: 0, water: false });
+  function finish(wp, amount, ring) {
+    if (amount <= 0) return;
+    wp.finish = (wp.finish || 0) + amount;
+    if (wp.finish >= 1.35) {
+      wp.finish -= 1.35; mark('finish', wp, wp.ringWorld(ring), ring);
+      refreshEquipment(wp); changed();
+    }
+  }
   function update(dt) {
     if (clamp && clamp.roll !== clamp.rollTo) clamp.roll = Math.min(clamp.rollTo, clamp.roll + dt * 9);
     if (ouch) { const b = ouch.body; if (world.holding === b) { world.release(0); fp.setHold(null); b.vel.set((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6); sounds.sizzle(b.center); audio?.grunt?.(0.7, 1.15); player.shake = Math.max(player.shake, 0.3); fx.smoke(local(b.center), 2); } ouch = null; }
@@ -235,12 +330,19 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     // heat, quench, grind
     let steamAll = 0, hottest = null, hotT = 520; load = 0;
     for (const wp of pieces) {
-      wp.mesh.updateMatrixWorld();
+      if (wp.components.length) {
+        if (wp.maxTemp > 40) wp.heatStep(dt, air);
+        for (const { piece } of wp.components) if (piece.maxTemp > 40) piece.heatStep(dt, air);
+        continue;
+      }
+      if (wp.material === 'wood' || wp.displayed != null) continue;
       const c = wp.clamped || wp.demo || !wp.body ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center;
       const lc = local(c, _v), f = SPOTS.forge, q = SPOTS.quench;
       const near = Math.hypot(lc.x - f.x, lc.z - f.z) < 1.4 || Math.hypot(lc.x - q.x, lc.z - q.z) < 0.9;
       if (near || wp.maxTemp > 40) {
         const was = wp.inWater; const r = wp.heatStep(dt, S.env); wp.inWater = r.inWater > 0;
+        if (r.forged >= 4 && !wp.heatCredit && !wp.demo) { wp.heatCredit = true; mark('heat', wp, c); changed(); }
+        if (r.cooled >= 2 && !wp.quenchCredit && !wp.demo) { wp.quenchCredit = true; mark('quench', wp, c); changed(); }
         if (wp.inWater && !was) S.splash(wp.ringWorld(wp.hottest(), _w));
         if (r.steam > 0) { steamAll += r.steam; for (let i = 0; i <= wp.n; i += 4) if (wp.temp[i] > 110 && S.inWater(wp.ringWorld(i, _w))) { const l = local(_w); if (Math.random() < Math.min(1, r.steam * 0.6)) fx.steam(l.setY(q.water + 0.02), 1, 0.06); hissAt.copy(_w); } if (Math.random() < r.steam * 0.15) sounds.bubble(hissAt); }
         const k = wp.hottest(); if (wp.temp[k] > hotT) { hotT = wp.temp[k]; hottest = { wp, k }; }
@@ -249,28 +351,28 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
       if (wp.body && (wp.body.held || wp.clamped)) { // on the belt, on the stone
         let g = 0, h = 0, gi = -1; const n = wp.n;
         for (let i = 0; i <= n; i++) { const p = wp.ringWorld(i, _w); weights[i] = S.grindAt(p); wW[i] = S.whetAt(p); if (weights[i]) { g++; gi = i; } if (wW[i]) h++; }
-        if (g) { const side = sideFacing(wp, gi, beltN); wp.grind(weights.subarray(0, n + 1), side, dt, 1); load = Math.min(1, g / 5); const sp = local(wp.ringWorld(gi, _w)); sp.z = -3.6; fx.grind(sp, _d.set(0, -0.55, 1).normalize(), mob ? 2 : 4); }
-        const vel = wp.clamped ? tb.vel.length() : wp.body.vel.length();
-        if (h && vel > 0.12) { const side = sideFacing(wp, wp.n >> 1, _up); wp.grind(wW.subarray(0, n + 1), side, dt, 0.3); whetT -= dt; if (whetT < 0) { whetT = 0.22; sounds.whet(wp.ringWorld(wp.n >> 1, _w), Math.min(1, vel)); } }
+        if (g) { const side = sideFacing(wp, gi, beltN); finish(wp, wp.grind(weights.subarray(0, n + 1), side, dt, 1), gi); load = Math.min(1, g / 5); const sp = local(wp.ringWorld(gi, _w)); sp.z = -3.6; fx.grind(sp, _d.set(0, -0.55, 1).normalize(), mob ? 2 : 4); }
+        const vel = wp.clamped ? clamp.holder.vel.length() : wp.body.vel.length();
+        if (h && vel > 0.12) { const side = sideFacing(wp, wp.n >> 1, _up); finish(wp, wp.grind(wW.subarray(0, n + 1), side, dt, 0.3), wp.n >> 1); whetT -= dt; if (whetT < 0) { whetT = 0.22; sounds.whet(wp.ringWorld(wp.n >> 1, _w), Math.min(1, vel)); } }
       }
     }
     hiss = THREE.MathUtils.damp(hiss, Math.min(1, steamAll * 0.8), 8, dt); api.hissPeak = Math.max(api.hissPeak, hiss); if (load > 0) api.grindT += dt; sounds.hiss(hissAt, hiss);
     sounds.grinder(W(SPOTS.grinder.x, 1.1, -3.9), S.grinderOn, Math.max(load, api.demoLoad));
     if (hottest) { S.hotLight.position.copy(local(hottest.wp.ringWorld(hottest.k, _w))); S.hotLight.intensity = Math.pow((hotT - 500) / 800, 1.4) * 5; } else S.hotLight.intensity = 0;
   }
-  // fresh stock from the half drum: it never runs dry. A new bar on the shelf; at the cap, the piece that can best go
-  // (plain stock first, then the least recently touched; never one in use) makes room
-  function restock() {
-    const at = W(0.62 + (Math.random() - 0.5) * 0.4, 0.66, -4.24);
-    const wp = addPiece(Math.random() < 0.5 ? 'bar' : 'flat', at, (Math.random() - 0.5) * 0.3); sounds.clang(at, 0.6); world.wake(wp.body); return wp;
+  function restock(kind = null, at = W(0.62 + (Math.random() - 0.5) * 0.4, 0.66, -4.24)) {
+    const wp = addPiece(kind ?? (Math.random() < 0.5 ? 'bar' : 'flat'), at, (Math.random() - 0.5) * 0.3);
+    if (!wp) { sounds.strike(at, 'soft', 0.25); return null; }
+    if (wp.material === 'steel') sounds.clang(at, 0.6);
+    world.wake(wp.body); changed(); return wp;
   }
-  /** a demonstration piece becomes yours: a body like the others (pick it up, heat it, hammer it, quench it, grind it; it is saved) */
+  /** The demonstration piece can be picked up and worked like any other steel. */
   function adopt(wp) {
-    while (pieces.length + (pieces.includes(wp) ? 0 : 1) > MAX) { const old = spare(wp); if (!old) break; dropPiece(old); }
-    bodyFor(wp); wp.demo = false; wp.fromDemo = true; wp.touched = now();
-    if (!pieces.includes(wp)) pieces.push(wp); world.wake(wp.body); return wp;
+    if (!room()) { wp.mesh.removeFromParent(); wp.mesh.geometry.dispose(); return null; }
+    wp.demo = false; wp.fromDemo = true;
+    addExisting(wp); world.wake(wp.body); changed(); return wp;
   }
-  S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: 'take', touch: 'poke', run: restock });
-  const api = { demoLoad: 0, hissPeak: 0, grindT: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, MAX, get clamp() { return clamp; }, get onSurface() { return onSurf; }, grip, letGo, pieceOf, toolMaterial: tm };
+  S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: () => pieces.length < MAX || pieces.some((p) => !p.body.held && !p.clamped && !worked(p)) ? 'take' : 'reclaim a piece to make room', touch: 'poke', run: restock });
+  const api = { demoLoad: 0, hissPeak: 0, grindT: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, MAX, room, discard, detachBody, addExisting, refreshEquipment, get clamp() { return clamp; }, get onSurface() { return onSurf; }, grip, letGo, pieceOf, toolMaterial: tm };
   return api;
 }

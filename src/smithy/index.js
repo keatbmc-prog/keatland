@@ -13,6 +13,8 @@ import { SM, SPOTS, BAY, APRON, ARRIVAL, smithyFloor, V, W } from './layout.js';
 import { buildShop } from './shop.js';
 import { buildStations } from './stations.js';
 import { makeFx } from './fx.js';
+import { buildCinderpeed } from './cinderpeed.js';
+import { buildCrafting } from './crafting.js';
 import { buildWork } from './work.js';
 import { buildGallery } from './gallery.js';
 import { buildDemo } from './demo.js';
@@ -30,12 +32,26 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   const shop = buildShop({ site, quality });
   const fx = makeFx(quality); for (const p of fx.group) site.add(p);
   const stations = buildStations({ site, quality, materials: shop.materials, fx, sounds, time });
-  const work = buildWork({ root, quality, physics, stations, fx, sounds, camera, player, fp, audio, collision });
+  const state = { active: false };
+  let dirty = false;
+  const changed = () => { dirty = true; };
+  const mark = (...args) => resident.mark(...args);
+  const work = buildWork({ root, quality, physics, stations, fx, sounds, camera, player, fp, audio, collision, mark, changed });
   const gallery = buildGallery({ site, materials: shop.materials, quality });
   const demo = buildDemo({ site, root, quality, stations, work, fx, sounds, time, camera });
-  { const s = loadShop(); if (s?.lights) stations.setWorkLights(true, true); } // (work.js has already taken back the steel)
-  const saveNow = () => saveShop(work, { lights: stations.lightsOn });
-  addEventListener('pagehide', saveNow); addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+  const previous = loadShop();
+  const resident = buildCinderpeed({ site, quality, camera, player, sounds, demo, stations, work, changed, saved: previous?.resident });
+  const crafts = buildCrafting({ root, site, world: physics.world, tools: physics.tools, stations, work, quality, fx, sounds,
+    mark, changed, scraps: resident.scatter, savedScrap: previous?.scrap });
+  work.crafting = crafts;
+  if (previous?.lights) stations.setWorkLights(true, true);
+  const saveNow = () => {
+    dirty = false;
+    return saveShop(work, { lights: stations.lightsOn, resident: resident.snapshot(), scrap: crafts.stock });
+  };
+  const saveWhileActive = () => { if (state.active) saveNow(); };
+  addEventListener('pagehide', saveWhileActive);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveWhileActive(); });
 
   // ---------------------------------------------------------------- the way back: the other half of the sword's stone, split open
   const R = SPOTS.stone, ry = R.yaw, n = V(Math.sin(ry), 0, Math.cos(ry)), tg = V(Math.cos(ry), 0, -Math.sin(ry));
@@ -56,6 +72,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   for (let x = 2.35; x <= 3.6; x += 0.4) block(x, -4.1, 0.38);
   for (let z = -3.0; z <= 1.2; z += 0.45) block(5.45, z, 0.5);
   for (let x = 0; x <= 1.5; x += 0.4) block(x, -4.3, 0.25);
+  block(2.86, -0.84, 0.43);
   block(-2.35, -4.0, 0.22); block(0.25, -4.3, 0.32); block(-5.6, 2.9, 0.45); block(5.7, 3.4, 0.5); block(-5.4, -1.8, 0.32);
   const wall = (x1, z1, x2, z2) => { const [a, b] = L(x1, z1), [c, d] = L(x2, z2); collision.addWall({ x1: a, z1: b, x2: c, z2: d, r: 0.12 }); };
   wall(BAY.x0, BAY.z0, BAY.x1, BAY.z0); wall(BAY.x0, BAY.z0, BAY.x0, BAY.z1); wall(BAY.x1, BAY.z0, BAY.x1, BAY.z1);
@@ -86,26 +103,47 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
       const perp = Math.sqrt(Math.max(0, dist * dist - t * t)); if (perp > a.r + (quality.touch ? 0.1 : 0)) continue;
       if (perp < bd) { bd = perp; best = a; }
     }
-    if (best) return { label: best.label, touchStyle: best.touch ?? 'poke', run: best.run ?? RUN[best.id], repeat: !!best.repeat };
+    if (best) return { label: typeof best.label === 'function' ? best.label() : best.label, touchStyle: best.touch ?? 'poke', run: best.run ?? RUN[best.id], repeat: !!best.repeat };
     return null;
   }
 
   // ---------------------------------------------------------------- per frame
-  const forgeAt = W(SPOTS.forge.x, 1.0, SPOTS.forge.z), state = { active: false };
-  let flyT = 0, saveT = 4;
+  const forgeAt = W(SPOTS.forge.x, 1.0, SPOTS.forge.z);
+  let flyT = 0, saveT = 4, dirtyT = 0, departed = 0;
   function setActive(on) {
-    state.active = on; root.visible = on;
+    if (state.active === on) return;
+    state.active = on; root.visible = on; resident.setActive(on);
+    if (on && departed) {
+      const cool = Math.exp(-(Date.now() - departed) / 90000);
+      const coolPiece = (wp) => {
+        for (let i = 0; i <= wp.n; i++) wp.temp[i] = 22 + (wp.temp[i] - 22) * cool;
+        wp.writeAttrs();
+      };
+      for (const wp of work.pieces) {
+        coolPiece(wp);
+        for (const { piece } of wp.components) coolPiece(piece);
+      }
+    }
+    if (!on) departed = Date.now();
     sounds.dusk(on); if (!on) { sounds.forge(forgeAt, 0); sounds.hiss(forgeAt, 0); sounds.grinder(forgeAt, false, 0); }
     if (!on) saveNow();
   }
   function update(dt, t) {
     if (!state.active) return;
-    saveT -= dt; if (saveT < 0) { saveT = 4; saveNow(); } // every few seconds while you are here
-    stations.update(dt, t); work.update(dt); demo.update(dt, t); fx.update(dt, 0.005);
+    saveT -= dt; dirtyT = dirty ? dirtyT + dt : 0;
+    if (saveT < 0 || dirtyT > 0.8) { saveT = 4; dirtyT = 0; saveNow(); }
+    stations.update(dt, t); work.update(dt); resident.update(dt, t); demo.update(dt, t); fx.update(dt, 0.005);
     sounds.forge(forgeAt, stations.intensity());
     shop.sky.material.uniforms.uTime.value = t; shop.sky.position.copy(camera.position).sub(SM);
     flyT -= dt; if (flyT < 0) { flyT = mob ? 0.7 : 0.35; const a = Math.random() * Math.PI * 2, r = 7.5 + Math.random() * 9; fx.firefly(V(Math.cos(a) * r, 0.4 + Math.random() * 1.8, 1.5 + Math.sin(a) * r)); }
   }
   const api = { root, site, shop, stations, work, gallery, demo, fx, stone, returnPortal: back, returnNormal: n, arrival: ARRIVAL, portalPos, atReturn, action, setActive, update, state, floor: smithyFloor, saveNow };
+  if (import.meta.env.DEV) api.dev = {
+    cinderpeed: resident.debug,
+    stock: (kind) => work.restock(kind, W(5.44, 1.01, -2.2)),
+    heat: (wp, temperature = 1120) => { wp.temp.fill(temperature); wp.writeAttrs(true); },
+    operate: (kind, wp, ring, mode = 'face') => crafts.operate(kind, { kind: 'bar', wp, ring, mode, point: wp.ringWorld(ring) }),
+    save: saveNow,
+  };
   return api;
 }

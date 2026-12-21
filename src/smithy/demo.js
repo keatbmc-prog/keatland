@@ -180,8 +180,26 @@ export function buildDemo({ site, root, quality, stations: S, work, fx, sounds, 
     st.on = false; st.leaving = false; st.step = -1; ghost.visible = false; hammer.visible = tongs.visible = false; st.fade = 0; mat.uniforms.uFade.value = 0; ghost.position.y = SM.y;
     if (st.wp) { const wp = st.wp; st.wp = null; work.adopt(wp); }
   }
+  let shrugT = 0;
+  function shrug() { shrugT = 0.9; }
+  function raiseShoulders(k) {
+    arms[0].position.y = arms[1].position.y = 1.44 + k * 0.09;
+    body.position.y = k * 0.025;
+    for (const [i, arm] of arms.entries()) arm.rotateZ((i === 0 ? -1 : 1) * k * 0.43);
+  }
   function update(dt, t) {
-    if (!st.on) return;
+    const shrugging = shrugT > 0;
+    shrugT = Math.max(0, shrugT - dt);
+    const k = Math.sin(Math.PI * shrugT / 0.9);
+    if (!st.on) {
+      if (!shrugging) return;
+      ghost.visible = shrugT > 0;
+      ghost.position.copy(P.stool).add(SM); ghost.rotation.y = 0;
+      mat.uniforms.uFade.value = Math.min(0.8, k * 2.8);
+      restArm(arms[0], -1); restArm(arms[1], 1); raiseShoulders(k);
+      return;
+    }
+    raiseShoulders(0);
     mat.uniforms.uHeat.value = 0.3 + S.intensity() * 0.7;
     if (st.leaving) {
       st.t += dt; const cam = camera.position.clone().sub(SM); face(yawTo(V(ghost.position.x - SM.x, 0, ghost.position.z - SM.z), cam), dt);
@@ -198,7 +216,8 @@ export function buildDemo({ site, root, quality, stations: S, work, fx, sounds, 
       fn?.(u, dt, t); if (u >= 1) next();
     } else { fn?.(Math.min(1, st.t / d), dt, t); if (st.t >= d) next(); }
     mat.uniforms.uFade.value = st.fade;
+    if (shrugging && st.on) raiseShoulders(k);
   }
   S.onBell = begin;
-  return { ghost, state: st, begin, leave, update, get active() { return st.on; } };
+  return { ghost, state: st, begin, leave, update, shrug, get active() { return st.on; } };
 }

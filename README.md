@@ -864,3 +864,42 @@ awake/total caps, the button adds a hard total of its own); without it a small f
 for the session and be stood on, capped at 8 (4 on phones). Held pokes are a small, backward-compatible
 addition to `fpBody.reach()` targets (`onPoke`, `hold`, `onRelease`). Test: `node tools/test-oddities.mjs [url] [mobile]`;
 stills: `node tools/shoot-oddities.mjs [url] [outDir]`.
+
+## Cinder Smith workshop
+
+Pull the lever beside the sword and step into the heat portal. The split stone outside
+the workshop takes you back. Workshop saves are local to the browser and are shared
+between visits to the forge in the regular game. The `?realm=smithy` playtest route
+starts in the workshop with a temporary save that lasts until reload.
+
+- **Pick up and place.** Aim at a piece or tool and press **E** (phone **X**). Press
+  again to set it down. **R** or the phone turn button rolls the piece in your hand.
+  Use a held tool with **F** or a mouse click (phone tool/throw button). Using tongs
+  on stock transfers them to your off hand so your main hand is free.
+- **Forge and finish.** Work hot steel on the anvil face, with the end toward the
+  hammer for a taper. Aim over the horn to bend it. Use the punch on hot steel and
+  work the hot cut over the same spot to split a piece. Keep both fragments. Quench
+  steel in the drum and use the running belt or the whetstone to clean up a surface.
+- **Build at the side bench.** Take a handle blank from the front end of the bench.
+  Set work on the dark steel plate. The drawknife takes wood off around your aim
+  point. The brace drills wood and cold steel. Place two drilled parts near each
+  other and aim the rivet set at a hole to join them. The same tool links two loops
+  shaped on the horn when their rims are close. A shaved wooden handle riveted to
+  a short steel head can swing as a hammer. A pair of long, straight steel arms
+  riveted together can grip stock. Harden and polish a tapered steel end to make
+  a working chisel.
+- **Store and reclaim.** Set cooled work on the shelves and bench. For the display
+  board, put a piece on the small front bench pad and interact with a display
+  ledge. Interact with an occupied ledge to unpin it. Put unwanted pieces in the
+  freestanding scrap tray, pull its lever, then aim at the tray's front lip to take
+  reclaimed stock. The steel drum and blank rack both replenish loose stock.
+  A full shop recycles untouched stock first. If every piece has been worked,
+  reclaim one to make room.
+- **Developer shortcuts.** Run `npm run dev`. In the browser console, use
+  `__keatland.smithyGo(4, -2)` and `const dev = __keatland.smithy.dev`. Use
+  `dev.cinderpeed.stage(0)` through `stage(8)` to see a stage immediately.
+  `dev.cinderpeed.qualify(50)` makes it possible to repeat a maximum-stage pass.
+  Use `dev.stock('bar')`, `dev.stock('wood')`, `dev.heat(piece)`, and
+  `dev.operate('cut', piece, ring)` to set up a crafting check. Bench operations
+  still require a piece on the plate. Call `dev.save()` in the regular game URL
+  to test browser reloads. Shortcuts are available in Vite development builds.
