@@ -14,7 +14,7 @@ import { buildShop } from './shop.js';
 import { buildStations } from './stations.js';
 import { makeFx } from './fx.js';
 import { buildCinderpeed } from './cinderpeed.js';
-import { buildCrafting } from './crafting.js';
+import { buildCrafting, SCRAP_TRAY } from './crafting.js';
 import { buildWork } from './work.js';
 import { buildGallery } from './gallery.js';
 import { buildDemo } from './demo.js';
@@ -72,7 +72,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   for (let x = 2.35; x <= 3.6; x += 0.4) block(x, -4.1, 0.38);
   for (let z = -3.0; z <= 1.2; z += 0.45) block(5.45, z, 0.5);
   for (let x = 0; x <= 1.5; x += 0.4) block(x, -4.3, 0.25);
-  block(2.86, -0.84, 0.43);
+  block(SCRAP_TRAY.x, SCRAP_TRAY.z, 0.43);
   block(-2.35, -4.0, 0.22); block(0.25, -4.3, 0.32); block(-5.6, 2.9, 0.45); block(5.7, 3.4, 0.5); block(-5.4, -1.8, 0.32);
   const wall = (x1, z1, x2, z2) => { const [a, b] = L(x1, z1), [c, d] = L(x2, z2); collision.addWall({ x1: a, z1: b, x2: c, z2: d, r: 0.12 }); };
   wall(BAY.x0, BAY.z0, BAY.x1, BAY.z0); wall(BAY.x0, BAY.z0, BAY.x0, BAY.z1); wall(BAY.x1, BAY.z0, BAY.x1, BAY.z1);

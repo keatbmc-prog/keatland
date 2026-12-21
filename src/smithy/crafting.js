@@ -5,8 +5,9 @@ import { Bin, box, cyl } from './kit.js';
 import { toolPose } from '../fun/physics/tools.js';
 
 const PAD = { x0: 5.01, x1: 5.87, z0: -2.92, z1: -1.47, y: 0.925 };
-const TRAY = { x0: 2.45, x1: 3.26, z0: -1.15, z1: -0.52, y: 0.46 };
-const TRAY_LEVER = V(3.21, 0.87, -0.95);
+export const SCRAP_TRAY = { x: -4.9, z: 0.31 };
+const TRAY = { x0: SCRAP_TRAY.x - 0.4, x1: SCRAP_TRAY.x + 0.41, z0: SCRAP_TRAY.z - 0.31, z1: SCRAP_TRAY.z + 0.32, y: 0.46 };
+const TRAY_LEVER = V(SCRAP_TRAY.x + 0.36, 0.87, SCRAP_TRAY.z - 0.11);
 const DISPLAY = Array.from({ length: 5 }, (_, i) => V(5.76, 1.29 + (i % 2) * 0.31, -0.16 + i * 0.29));
 const within = (p, r, margin = 0) => p.x >= r.x0 - margin && p.x <= r.x1 + margin && p.z >= r.z0 - margin && p.z <= r.z1 + margin;
 const rivetGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.016, 7);
@@ -96,11 +97,12 @@ export function buildCrafting({ root, site, world, tools, stations, work, qualit
   const furniture = new Bin();
   furniture.add(box(0.86, 0.025, 1.45, 5.44, PAD.y - 0.0125, -2.195), 0x544136);
   for (const z of [-2.8, -1.6]) furniture.add(box(0.47, 0.065, 0.035, 5.61, PAD.y + 0.02, z), 0x544b42);
-  furniture.add(box(0.83, 0.09, 0.66, 2.85, 0.414, -0.84), 0x473829);
-  for (const x of [2.47, 3.23]) furniture.add(box(0.06, 0.16, 0.66, x, 0.49, -0.84), 0x514339);
-  for (const z of [-1.14, -0.55]) furniture.add(box(0.83, 0.16, 0.06, 2.85, 0.49, z), 0x514339);
-  for (const x of [2.53, 3.17]) furniture.add(box(0.09, 0.41, 0.52, x, 0.205, -0.84), 0x3e312a);
-  furniture.add(box(0.045, 0.48, 0.045, 3.21, 0.66, -0.95, 0.12), 0x716660);
+  const { x: sx, z: sz } = SCRAP_TRAY;
+  furniture.add(box(0.83, 0.09, 0.66, sx, 0.414, sz), 0x473829);
+  for (const dx of [-0.38, 0.38]) furniture.add(box(0.06, 0.16, 0.66, sx + dx, 0.49, sz), 0x514339);
+  for (const dz of [-0.3, 0.29]) furniture.add(box(0.83, 0.16, 0.06, sx, 0.49, sz + dz), 0x514339);
+  for (const dx of [-0.32, 0.32]) furniture.add(box(0.09, 0.41, 0.52, sx + dx, 0.205, sz), 0x3e312a);
+  furniture.add(box(0.045, 0.48, 0.045, TRAY_LEVER.x, 0.66, TRAY_LEVER.z, 0.12), 0x716660);
   furniture.add(cyl(0.048, 0.031, 0.065, TRAY_LEVER.x, TRAY_LEVER.y, TRAY_LEVER.z), 0x976247);
   for (const p of DISPLAY) furniture.add(box(0.34, 0.024, 0.27, 5.86, p.y - 0.04, p.z), 0x5a4439);
   site.add(furniture.mesh(material, 'smithy:workbench-and-scrap'));
@@ -255,13 +257,13 @@ export function buildCrafting({ root, site, world, tools, stations, work, qualit
       within(wp.body.center.clone().sub(SM), TRAY) && wp.body.bottom < SM.y + 0.65);
     if (!p) return;
     for (const piece of [p, ...p.components.map((c) => c.piece)]) stock[piece.material] += piece.mass;
-    work.discard(p); scraps(V(2.85, TRAY.y + 0.09, -0.84), 1);
-    sounds.clang(W(2.85, 0.5, -0.84), 0.55); changed();
+    work.discard(p); scraps(V(sx, TRAY.y + 0.09, sz), 1);
+    sounds.clang(W(sx, 0.5, sz), 0.55); changed();
   });
-  aim(V(3.19, 0.52, -0.42), 'take reclaimed stock', () => {
+  aim(V(sx + 0.34, 0.52, sz + 0.42), 'take reclaimed stock', () => {
     const type = stock.steel >= 0.035 ? 'steel' : stock.wood >= 0.012 ? 'wood' : null;
     if (!type) return;
-    const p = take(type === 'steel' ? 'bar' : 'wood', V(2.82, 0.56, -0.82));
+    const p = take(type === 'steel' ? 'bar' : 'wood', V(sx - 0.03, 0.56, sz + 0.02));
     if (!p) return;
     const mass = Math.min(stock[type], p.mass);
     const scale = Math.cbrt(mass / p.mass);

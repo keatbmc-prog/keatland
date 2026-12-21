@@ -52,7 +52,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const bodyFor = (wp) => {
     wp.mesh.updateMatrixWorld(true);
     const body = world.add(wp.mesh, { ...BODY, mass: wp.mass, metal: wp.material === 'steel',
-      id: 'smithy:piece:' + wp.id });
+      id: 'smithy:' + wp.kind + ':' + wp.id });
     wp.body = body; wp.syncBody();
     return body;
   };
@@ -336,6 +336,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
         continue;
       }
       if (wp.material === 'wood' || wp.displayed != null) continue;
+      if (wp.body.held || wp.clamped || !wp.body.sleeping) wp.mesh.updateMatrixWorld();
       const c = wp.clamped || wp.demo || !wp.body ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center;
       const lc = local(c, _v), f = SPOTS.forge, q = SPOTS.quench;
       const near = Math.hypot(lc.x - f.x, lc.z - f.z) < 1.4 || Math.hypot(lc.x - q.x, lc.z - q.z) < 0.9;

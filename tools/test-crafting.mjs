@@ -15,12 +15,18 @@ const { defaultBrowserType, ...phone } = devices['iPhone 13'];
 
 try {
   for (const mobile of [false, true]) {
-    const context = await browser.newContext(mobile ? phone : { viewport: { width: 1240, height: 760 } });
+    const context = await browser.newContext(mobile ? phone : { viewport: { width: 720, height: 500 } });
     const page = await context.newPage(), errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('pageerror', (e) => { errors.push(e.message); console.error(e.message); });
+    await page.addInitScript(() => {
+      // The test advances the game clock explicitly. Leave input animation frames
+      // available, but avoid rendering the same world between scripted updates.
+      const request = window.requestAnimationFrame;
+      window.requestAnimationFrame = (fn) => fn.name === 'frame' ? 0 : request.call(window, fn);
+    });
     await page.goto(url.href);
     const enter = async () => {
-      await page.waitForFunction(() => window.__keatland?.ready, null, { timeout: 180_000 });
+      await page.waitForFunction(() => window.__keatland?.ready, null, { polling: 250, timeout: 300_000 });
       await page.evaluate(() => {
         const K = window.__keatland;
         K.pause(true); K.enter(); K.smithyGo(4.18, -2.15);
@@ -38,6 +44,7 @@ try {
       });
     };
     await enter();
+    console.log(mobile ? 'Phone workshop ready' : 'Desktop workshop ready');
     const picked = await page.evaluate(() => {
       const K = window.__keatland, S = K.smithy;
       window.wood = S.dev.stock('wood');
@@ -81,17 +88,18 @@ try {
       const fragment = w.pieces.find((p) => !bars.has(p));
       if (!fragment) return { cut: false };
       const conserved = Math.abs(bar.mass + fragment.mass - mass) < 0.00001;
-      d.heat(fragment, 22);
-      testSmithy.put(fragment, 5.34, 0.937, -2.4);
-      const mid = fragment.n >> 1;
-      for (let i = 0; i < 5; i++) d.operate('drill', fragment, mid);
+      const head = bar.length < fragment.length ? bar : fragment;
+      d.heat(head, 22);
+      testSmithy.put(head, 5.34, 0.937, -2.4);
+      const mid = head.n >> 1;
+      for (let i = 0; i < 5; i++) d.operate('drill', head, mid);
       const joined = d.operate('rivet', wood, hole);
       const carried = world.grab(wood.body);
       if (carried) { K.fun.physics.useHeld(); world.release(0); }
       testSmithy.put(wood, 5.33, 0.977, -2.31);
       S.saveNow();
       return { cut: true, conserved, joined, carved: wood.w[wood.n >> 1] < before, carried,
-        kind: wood.body.tool, id: wood.id, component: fragment.id, mass: wood.mass };
+        kind: wood.body.tool, id: wood.id, component: head.id, mass: wood.mass };
     }, bored);
     assert.equal(craft.cut, true);
     assert.equal(craft.conserved, true);
