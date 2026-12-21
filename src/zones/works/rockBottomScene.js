@@ -2,6 +2,7 @@ import opening from './openingDialogue.json';
 import sales from '../../story/live/salesDialogue.json';
 import accumulation from './accumulationDialogue.json';
 import jettison from './jettisonRecordings.json';
+import recordings from './rockBottomRecordings.json';
 
 // Matching words and delivery, drawn from the existing production masters.
 const pickups = {
@@ -36,6 +37,12 @@ const pickups = {
   'road-31': jettison.admit,
 };
 
+// The supplied duet master is Keaten's side. Moss answers with matching Works takes.
+const duetPartners = {
+  'investment-23': jettison['no-dale'],
+  'investment-72': jettison.dale,
+};
+
 // Revised Hybrid Part Six, from the first shovel strike through the end card.
 export const rockBottomCues = {};
 const roles = { K:'Keaten', M:'Moss', D:'Dale', Y:'Yesterkeat', P:'Intercom', A:'Keaten and Moss', W:'Wreckage', V:'Distant voice' };
@@ -46,9 +53,12 @@ function beat(id, script) {
     const actions = action ? [{type:'stage',action}] : [];
     if (speaker === '-') return {seconds:Number(text),actions};
     const key = id+'-'+(index+1);
-    const media=pickups[key]?.media;
+    const take=recordings[key] ?? pickups[key];
+    const media=take?.media;
+    const partner=duetPartners[key];
     rockBottomCues[key] = {
-      speaker:roles[speaker],text,identifySpeaker:true,media,
+      speaker:roles[speaker],text,identifySpeaker:true,media,subtitles:take?.subtitles,
+      additionalVoices:partner ? [partner] : undefined,
       projected:id==='projection' && speaker==='K',
       pa:speaker==='Y'||speaker==='P',
       seconds:media ? media.end-media.start : Math.max(.72,text.split(/\s+/).length*.33+.36+(text.split('…').length-1)*.21),

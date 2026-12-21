@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 const require=createRequire(import.meta.url);
 const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
@@ -8,6 +9,19 @@ const base=process.argv[2]||'http://127.0.0.1:4176/';
 const {defaultBrowserType,...phone}=devices['iPhone 13'];
 const sceneKey='keatland:scene:motors-works-rock-bottom-v1';
 const errors=[];
+const newTakes=Object.values(JSON.parse(await readFile(new URL('../src/zones/works/rockBottomRecordings.json',import.meta.url))));
+const legacyFiles=[
+  'sales-rep-101-7587b3023bdb',
+  'works-accumulation-ef4fc6be53fd',
+  'works-accumulation-keaten-d34fefb76cb2',
+  'works-jettison-dale-5b9bc7c987c1',
+  'works-jettison-keaten-f3ed64da7af1',
+  'works-jettison-moss-e05a647403a1',
+  'works-jettison-projects-6760ddb24a80',
+  'works-opening-cast-5bb90e459908',
+  'works-opening-cf2a21586fa8',
+].map(name=>'story/audio/'+name+'.mp3');
+const files=[...new Set([...newTakes.map(cue=>cue.media.file),...legacyFiles])];
 async function open(context,path) {
   const page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.stack));
@@ -23,23 +37,46 @@ try {
   const page=await open(desktop,'?q=mobile&realm=works&checkpoint=rock-bottom');
   await page.locator('#enter-status').click();
   await page.evaluate(()=>window.__keatland.advance(.08));
-  await page.waitForFunction(()=>{
+  // The synthetic full run advances faster than the browser can fetch and decode.
+  // Preload every beat for this coverage check. The mobile run uses normal caching.
+  await page.evaluate(files=>{
     const {wAudio}=window.__keatland.works;
-    return wAudio.E.ctx?.state==='running' &&
-      [...(wAudio.dialogueBuffers?.values()??[])].filter(Boolean).length>=9;
-  },null,{timeout:60000,polling:120});
+    wAudio.prepareDialogue(files.map(file=>({media:{file}})));
+    wAudio.dialogueBuffers.delete=()=>false;
+  },files);
+  await page.waitForFunction(names=>{
+    const {wAudio}=window.__keatland.works;
+    return wAudio.E.ctx?.state==='running' && names.every(file=>wAudio.dialogueBuffers?.get(file));
+  },files,{timeout:60000,polling:120});
   const result=await page.evaluate(key=>{
     const game=window.__keatland;
     const {works,player,camera,collision}=game;
     const director=works.rockBottomDirector;
     const checkpoints=new Set(), lines=[];
-    let voiced=0;
+    let voiced=0, duets=0, routed=false, projectorNarration=false, distantSmokes=false;
+    const ctx=works.wAudio.E.ctx;
+    const makeFilter=ctx.createBiquadFilter.bind(ctx);
     const play=works.wAudio.dialogue.bind(works.wAudio);
-    works.wAudio.dialogue=(cue,...args)=>{
-      lines.push(cue.text);
-      const sound=play(cue,...args);
-      if(sound)voiced++;
-      return sound;
+    works.wAudio.dialogue=(cue,position,options)=>{
+      const filters=[];
+      ctx.createBiquadFilter=()=>{const node=makeFilter();filters.push(node);return node;};
+      try {
+        const sound=play(cue,position,options);
+        if (!cue.text) { if(sound)duets++; return sound; }
+        lines.push(cue.text);
+        if(sound) voiced++;
+        if(cue.speaker==='Yesterkeat') {
+          if (!cue.media.intercomProcessed || filters.length) throw new Error('Yesterkeat intercom preset stacked');
+        } else if(cue.speaker==='Intercom') {
+          routed=options.pa&&filters.length===1&&filters[0].type==='bandpass';
+        }
+        if(cue.projected && sound) {
+          const source=position().sub(works.root.position);
+          projectorNarration ||= source.y>2.4&&source.y<3.2&&Math.abs(source.z-.3)<.1;
+        }
+        if(cue.text==='…smokes?') distantSmokes=!!sound&&position().x<player.position.x;
+        return sound;
+      } finally { delete ctx.createBiquadFilter; }
     };
     const [yaw,pitch]=[player.yaw,player.pitch];
     let film=false,quarryWhileProjecting=false,doorCrossed=false,walking=false,support=false;
@@ -71,7 +108,7 @@ try {
       stocked ||= director.checkpoint==='promotion'&&quarry?.visible;
     }
     return {
-      finished:director.complete,voiced,checkpoints:[...checkpoints],lines,film,quarryWhileProjecting,walking,support,doorCrossed,road,stocked,
+      finished:director.complete,voiced,duets,routed,projectorNarration,distantSmokes,checkpoints:[...checkpoints],lines,film,quarryWhileProjecting,walking,support,doorCrossed,road,stocked,
       aim:[player.yaw,player.pitch,yaw,pitch],saved:localStorage.getItem(key),
     };
   },sceneKey);
@@ -80,13 +117,16 @@ try {
   for(const evidence of ['film','quarryWhileProjecting','walking','support','doorCrossed','road','stocked'])
     assert.equal(result[evidence],true,evidence);
   assert.equal(result.lines.length,307);
-  assert.equal(result.voiced,29);
+  assert.equal(newTakes.length,278);
+  assert.equal(result.voiced,307);
+  assert.equal(result.duets,2);
+  assert.ok(result.routed&&result.projectorNarration&&result.distantSmokes);
   assert.ok(result.lines.includes('FUN-CTION.'));
   assert.equal(result.lines.at(-1),'…that motherfucker got my cigarette.');
   assert.deepEqual(result.aim.slice(0,2),result.aim.slice(2));
   assert.equal(result.saved,null);
   await desktop.close();
-  console.log('PASS desktop film-to-quarry reveal, free movement, factory return, Freedomland passage and 307-cue ending');
+  console.log('PASS desktop all 307 recorded cues, both duets, PA and projector routing, and Freedomland passage');
 
   const mobile=await browser.newContext({...phone,deviceScaleFactor:1});
   await mobile.addInitScript(({sceneKey})=>{

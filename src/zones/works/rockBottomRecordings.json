@@ -1,0 +1,2373 @@
+{
+  "projection-2": {
+    "media": {
+      "start": 0.0,
+      "end": 8.0343,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "We’re gunna take ol’ Keat from a mess to the best. Makin’ me go from slop to the top."
+      },
+      {
+        "at": 5.64,
+        "text": "Setting me up to thrive instead of dive."
+      }
+    ]
+  },
+  "projection-4": {
+    "media": {
+      "start": 8.1143,
+      "end": 8.8834,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-5": {
+    "media": {
+      "start": 8.9634,
+      "end": 10.9741,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-6": {
+    "media": {
+      "start": 11.0541,
+      "end": 12.5324,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-7": {
+    "media": {
+      "start": 12.6124,
+      "end": 15.3219,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-9": {
+    "media": {
+      "start": 15.4019,
+      "end": 19.5423,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-10": {
+    "media": {
+      "start": 19.6223,
+      "end": 23.0093,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "projection-11": {
+    "media": {
+      "start": 23.0893,
+      "end": 26.3508,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-12": {
+    "media": {
+      "start": 26.4308,
+      "end": 29.939,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-13": {
+    "media": {
+      "start": 30.019,
+      "end": 42.2298,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Think about a black hole. Fighting your way out makes you trapped in it. Dive in harder,"
+      },
+      {
+        "at": 4.761,
+        "text": "break out through the singularity. Dante’s Inferno."
+      },
+      {
+        "at": 7.831,
+        "text": "They had to go all the way to the bottom of Hell. Cross the literal devil to get out."
+      }
+    ]
+  },
+  "projection-14": {
+    "media": {
+      "start": 42.3098,
+      "end": 44.8217,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "projection-15": {
+    "media": {
+      "start": 44.9017,
+      "end": 46.6369,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-16": {
+    "media": {
+      "start": 46.7169,
+      "end": 47.5535,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-17": {
+    "media": {
+      "start": 47.6335,
+      "end": 48.9815,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-18": {
+    "media": {
+      "start": 49.0615,
+      "end": 50.0974,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-19": {
+    "media": {
+      "start": 50.1774,
+      "end": 51.2338,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-20": {
+    "media": {
+      "start": 51.3138,
+      "end": 52.6621,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "projection-21": {
+    "media": {
+      "start": 52.7421,
+      "end": 53.6131,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "projection-22": {
+    "media": {
+      "start": 53.6931,
+      "end": 54.9181,
+      "file": "story/audio/works-rock-bottom-projection-1836f7766d18.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-2": {
+    "media": {
+      "start": 0.0,
+      "end": 1.4339,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "quarry-3": {
+    "media": {
+      "start": 1.5139,
+      "end": 3.1676,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "8-33_Keaten_Rock_Bottom_A.mp3.mp3"
+  },
+  "quarry-4": {
+    "media": {
+      "start": 3.2476,
+      "end": 5.4495,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-5": {
+    "media": {
+      "start": 5.5295,
+      "end": 7.2739,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-6": {
+    "media": {
+      "start": 7.3539,
+      "end": 8.0057,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-7": {
+    "media": {
+      "start": 8.0857,
+      "end": 10.4793,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-8": {
+    "media": {
+      "start": 10.5593,
+      "end": 12.9393,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-9": {
+    "media": {
+      "start": 13.0193,
+      "end": 14.9723,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-10": {
+    "media": {
+      "start": 15.0523,
+      "end": 16.8073,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-11": {
+    "media": {
+      "start": 16.8873,
+      "end": 17.9105,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-13": {
+    "media": {
+      "start": 17.9905,
+      "end": 19.9401,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-14": {
+    "media": {
+      "start": 20.0201,
+      "end": 24.7295,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-15": {
+    "media": {
+      "start": 24.8095,
+      "end": 26.0355,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-16": {
+    "media": {
+      "start": 26.1155,
+      "end": 30.2739,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-17": {
+    "media": {
+      "start": 30.3539,
+      "end": 31.2149,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-18": {
+    "media": {
+      "start": 31.2949,
+      "end": 31.9341,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-20": {
+    "media": {
+      "start": 32.0141,
+      "end": 35.0861,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-23": {
+    "media": {
+      "start": 35.1661,
+      "end": 38.2628,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-24": {
+    "media": {
+      "start": 38.3428,
+      "end": 41.9828,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-26": {
+    "media": {
+      "start": 42.0628,
+      "end": 43.7734,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-28": {
+    "media": {
+      "start": 43.8534,
+      "end": 44.4536,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-29": {
+    "media": {
+      "start": 44.5336,
+      "end": 46.9554,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-30": {
+    "media": {
+      "start": 47.0354,
+      "end": 47.8139,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-31": {
+    "media": {
+      "start": 47.8939,
+      "end": 48.7537,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-32": {
+    "media": {
+      "start": 48.8337,
+      "end": 50.1941,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-33": {
+    "media": {
+      "start": 50.2741,
+      "end": 52.6212,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-35": {
+    "media": {
+      "start": 52.7012,
+      "end": 54.1946,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-36": {
+    "media": {
+      "start": 54.2746,
+      "end": 55.6798,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-37": {
+    "media": {
+      "start": 55.7598,
+      "end": 57.4535,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-38": {
+    "media": {
+      "start": 57.5335,
+      "end": 59.5072,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-39": {
+    "media": {
+      "start": 59.5872,
+      "end": 62.0692,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-40": {
+    "media": {
+      "start": 62.1492,
+      "end": 64.0981,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-42": {
+    "media": {
+      "start": 64.1781,
+      "end": 64.5637,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-43": {
+    "media": {
+      "start": 64.6437,
+      "end": 66.0277,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-44": {
+    "media": {
+      "start": 66.1077,
+      "end": 67.8198,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "quarry-45": {
+    "media": {
+      "start": 67.8998,
+      "end": 68.9122,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-47": {
+    "media": {
+      "start": 68.9922,
+      "end": 69.7194,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "quarry-48": {
+    "media": {
+      "start": 69.7994,
+      "end": 70.9044,
+      "file": "story/audio/works-rock-bottom-quarry-9b302d98e9f1.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-1": {
+    "media": {
+      "start": 0.0,
+      "end": 7.2987,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "EVERYBODY, EMPTY YOUR FUCKING POCKETS. THROW ALL YOUR TRASH IN THE HOLE. LET YOUR SHIT GO."
+      },
+      {
+        "at": 5.129,
+        "text": "WE’RE TURNING THE LANDSLIDE INTO A LANDFILL."
+      }
+    ]
+  },
+  "landfill-2": {
+    "media": {
+      "start": 7.3787,
+      "end": 10.4037,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-3": {
+    "media": {
+      "start": 10.4837,
+      "end": 12.5398,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-4": {
+    "media": {
+      "start": 12.6198,
+      "end": 14.7155,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-5": {
+    "media": {
+      "start": 14.7955,
+      "end": 16.0395,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-7": {
+    "media": {
+      "start": 16.1195,
+      "end": 18.3815,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-8": {
+    "media": {
+      "start": 18.4615,
+      "end": 19.2423,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-9": {
+    "media": {
+      "start": 19.3223,
+      "end": 20.4443,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-10": {
+    "media": {
+      "start": 20.5243,
+      "end": 23.7399,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-12": {
+    "media": {
+      "start": 23.8199,
+      "end": 24.4737,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-13": {
+    "media": {
+      "start": 24.5537,
+      "end": 25.2337,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-14": {
+    "media": {
+      "start": 25.3137,
+      "end": 26.4104,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-15": {
+    "media": {
+      "start": 26.4904,
+      "end": 28.6734,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-16": {
+    "media": {
+      "start": 28.7534,
+      "end": 30.9113,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-19": {
+    "media": {
+      "start": 30.9913,
+      "end": 32.4331,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-20": {
+    "media": {
+      "start": 32.5131,
+      "end": 35.893,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-22": {
+    "media": {
+      "start": 35.973,
+      "end": 36.5136,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-23": {
+    "media": {
+      "start": 36.5936,
+      "end": 40.9926,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-24": {
+    "media": {
+      "start": 41.0726,
+      "end": 42.0594,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-25": {
+    "media": {
+      "start": 42.1394,
+      "end": 43.5604,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-26": {
+    "media": {
+      "start": 43.6404,
+      "end": 44.6737,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "landfill-27": {
+    "media": {
+      "start": 44.7537,
+      "end": 45.7454,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-29": {
+    "media": {
+      "start": 45.8254,
+      "end": 46.6394,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-30": {
+    "media": {
+      "start": 46.7194,
+      "end": 47.3423,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-31": {
+    "media": {
+      "start": 47.4223,
+      "end": 48.7213,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-32": {
+    "media": {
+      "start": 48.8013,
+      "end": 49.5522,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-33": {
+    "media": {
+      "start": 49.6322,
+      "end": 51.0922,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-34": {
+    "media": {
+      "start": 51.1722,
+      "end": 51.8654,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-35": {
+    "media": {
+      "start": 51.9454,
+      "end": 53.6754,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-36": {
+    "media": {
+      "start": 53.7554,
+      "end": 54.6225,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-37": {
+    "media": {
+      "start": 54.7025,
+      "end": 56.2005,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-40": {
+    "media": {
+      "start": 56.2805,
+      "end": 57.6715,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "landfill-41": {
+    "media": {
+      "start": 57.7515,
+      "end": 60.3346,
+      "file": "story/audio/works-rock-bottom-landfill-00dda42bce06.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-2": {
+    "media": {
+      "start": 0.0,
+      "end": 0.7042,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-3": {
+    "media": {
+      "start": 0.7842,
+      "end": 1.8568,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-5": {
+    "media": {
+      "start": 1.9368,
+      "end": 2.62,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-6": {
+    "media": {
+      "start": 2.7,
+      "end": 3.3928,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-7": {
+    "media": {
+      "start": 3.4728,
+      "end": 4.7398,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-8": {
+    "media": {
+      "start": 4.8198,
+      "end": 5.5072,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-9": {
+    "media": {
+      "start": 5.5872,
+      "end": 7.2662,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-10": {
+    "media": {
+      "start": 7.3462,
+      "end": 9.4548,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-11": {
+    "media": {
+      "start": 9.5348,
+      "end": 18.9628,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Dale, you converted a durable cigarette reserve into a temporary drug reserve,"
+      },
+      {
+        "at": 4.62,
+        "text": "consumed the drug reserve, and have now returned requesting the original cigarette reserve."
+      }
+    ]
+  },
+  "investment-13": {
+    "media": {
+      "start": 19.0428,
+      "end": 21.8976,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-14": {
+    "media": {
+      "start": 21.9776,
+      "end": 23.697,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-16": {
+    "media": {
+      "start": 23.777,
+      "end": 24.3629,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-18": {
+    "media": {
+      "start": 24.4429,
+      "end": 25.0866,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-20": {
+    "media": {
+      "start": 25.1666,
+      "end": 27.3637,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-22": {
+    "media": {
+      "start": 27.4437,
+      "end": 28.8228,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-23": {
+    "media": {
+      "start": 28.9028,
+      "end": 30.5897,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "1-39A_Keaten_Rock_Bottom_Duet.mp3.mp3"
+  },
+  "investment-24": {
+    "media": {
+      "start": 30.6697,
+      "end": 33.0992,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-27": {
+    "media": {
+      "start": 33.1792,
+      "end": 34.2492,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-28": {
+    "media": {
+      "start": 34.3292,
+      "end": 34.9631,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-29": {
+    "media": {
+      "start": 35.0431,
+      "end": 38.0821,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-30": {
+    "media": {
+      "start": 38.1621,
+      "end": 39.1755,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-31": {
+    "media": {
+      "start": 39.2555,
+      "end": 42.3625,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-32": {
+    "media": {
+      "start": 42.4425,
+      "end": 43.601,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-33": {
+    "media": {
+      "start": 43.681,
+      "end": 45.6447,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-34": {
+    "media": {
+      "start": 45.7247,
+      "end": 52.322,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "It’s like the SpongeBob episode where he’s like, SpongeBob,"
+      },
+      {
+        "at": 3.017,
+        "text": "did you eat my chocolate candy bar? He had chocolate all over his mouth."
+      }
+    ]
+  },
+  "investment-35": {
+    "media": {
+      "start": 52.402,
+      "end": 60.349,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Dale Gribble is absolutely in the genetic code of our Dale. The cigarette,"
+      },
+      {
+        "at": 4.72,
+        "text": "the completely unearned confidence, the sideways logic…"
+      }
+    ]
+  },
+  "investment-36": {
+    "media": {
+      "start": 60.429,
+      "end": 62.7653,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-37": {
+    "media": {
+      "start": 62.8453,
+      "end": 65.8707,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-39": {
+    "media": {
+      "start": 65.9507,
+      "end": 66.4207,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-41": {
+    "media": {
+      "start": 66.5007,
+      "end": 67.0588,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-42": {
+    "media": {
+      "start": 67.1388,
+      "end": 69.1048,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-43": {
+    "media": {
+      "start": 69.1848,
+      "end": 70.1462,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-44": {
+    "media": {
+      "start": 70.2262,
+      "end": 71.7912,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-45": {
+    "media": {
+      "start": 71.8712,
+      "end": 72.7939,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-46": {
+    "media": {
+      "start": 72.8739,
+      "end": 76.5269,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-47": {
+    "media": {
+      "start": 76.6069,
+      "end": 77.8974,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-48": {
+    "media": {
+      "start": 77.9774,
+      "end": 79.3128,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-49": {
+    "media": {
+      "start": 79.3928,
+      "end": 81.1318,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-50": {
+    "media": {
+      "start": 81.2118,
+      "end": 87.7068,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "…Last time I got to play around with radioactive shit,"
+      },
+      {
+        "at": 2.679,
+        "text": "I was selling stolen oil-field pipe to the scrapyard and the Feds showed up."
+      }
+    ]
+  },
+  "investment-51": {
+    "media": {
+      "start": 87.7868,
+      "end": 88.9668,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-52": {
+    "media": {
+      "start": 89.0468,
+      "end": 89.9628,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-55": {
+    "media": {
+      "start": 90.0428,
+      "end": 91.9213,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-56": {
+    "media": {
+      "start": 92.0013,
+      "end": 93.1496,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-57": {
+    "media": {
+      "start": 93.2296,
+      "end": 95.0246,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-58": {
+    "media": {
+      "start": 95.1046,
+      "end": 95.922,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-59": {
+    "media": {
+      "start": 96.002,
+      "end": 99.518,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-60": {
+    "media": {
+      "start": 99.598,
+      "end": 101.9932,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-61": {
+    "media": {
+      "start": 102.0732,
+      "end": 103.143,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-62": {
+    "media": {
+      "start": 103.223,
+      "end": 106.1008,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-63": {
+    "media": {
+      "start": 106.1808,
+      "end": 107.8638,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-64": {
+    "media": {
+      "start": 107.9438,
+      "end": 109.7951,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-65": {
+    "media": {
+      "start": 109.8751,
+      "end": 110.6291,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-66": {
+    "media": {
+      "start": 110.7091,
+      "end": 111.6891,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-67": {
+    "media": {
+      "start": 111.7691,
+      "end": 113.9391,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-68": {
+    "media": {
+      "start": 114.0191,
+      "end": 115.076,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-69": {
+    "media": {
+      "start": 115.156,
+      "end": 120.902,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-71": {
+    "media": {
+      "start": 120.982,
+      "end": 122.2738,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-72": {
+    "media": {
+      "start": 122.3538,
+      "end": 123.4732,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "1-39A_Keaten_Rock_Bottom_Duet.mp3.mp3"
+  },
+  "investment-73": {
+    "media": {
+      "start": 123.5532,
+      "end": 130.3747,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-74": {
+    "media": {
+      "start": 130.4547,
+      "end": 137.3897,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "You are proposing an international radioactive-smoke-detector export business because the local scrapyard"
+      },
+      {
+        "at": 5.92,
+        "text": "remembers you."
+      }
+    ]
+  },
+  "investment-76": {
+    "media": {
+      "start": 137.4697,
+      "end": 138.599,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-77": {
+    "media": {
+      "start": 138.679,
+      "end": 141.0353,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-78": {
+    "media": {
+      "start": 141.1153,
+      "end": 142.2913,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-79": {
+    "media": {
+      "start": 142.3713,
+      "end": 145.0441,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-80": {
+    "media": {
+      "start": 145.1241,
+      "end": 145.9491,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-81": {
+    "media": {
+      "start": 146.0291,
+      "end": 147.1255,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-82": {
+    "media": {
+      "start": 147.2055,
+      "end": 148.1555,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-83": {
+    "media": {
+      "start": 148.2355,
+      "end": 149.6964,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-84": {
+    "media": {
+      "start": 149.7764,
+      "end": 153.3174,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-85": {
+    "media": {
+      "start": 153.3974,
+      "end": 154.9527,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-86": {
+    "media": {
+      "start": 155.0327,
+      "end": 156.8794,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-87": {
+    "media": {
+      "start": 156.9594,
+      "end": 158.7744,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-89": {
+    "media": {
+      "start": 158.8544,
+      "end": 163.3213,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-90": {
+    "media": {
+      "start": 163.4013,
+      "end": 164.131,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-91": {
+    "media": {
+      "start": 164.211,
+      "end": 166.3193,
+      "intercomProcessed": true,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "9-37_Yesterkeat_Rock_Bottom.mp3-.mp3"
+  },
+  "investment-92": {
+    "media": {
+      "start": 166.3993,
+      "end": 175.4627,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Okay, Dale. This is what you gotta do."
+      },
+      {
+        "at": 2.16,
+        "text": "Now where do you think all the catalytic converters in the world go by?"
+      },
+      {
+        "at": 5.75,
+        "text": "Where they all hang out, day in, day out? Think about it, bud."
+      }
+    ]
+  },
+  "investment-94": {
+    "media": {
+      "start": 175.5427,
+      "end": 177.151,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-95": {
+    "media": {
+      "start": 177.231,
+      "end": 183.4725,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "All you gotta do is get you a little dustpan and a"
+      },
+      {
+        "at": 2.37,
+        "text": "little bucket and go get in between the four lane out there"
+      },
+      {
+        "at": 5.12,
+        "text": "and sweep up the powder."
+      }
+    ]
+  },
+  "investment-96": {
+    "media": {
+      "start": 183.5525,
+      "end": 184.5522,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-97": {
+    "media": {
+      "start": 184.6322,
+      "end": 185.7465,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-98": {
+    "media": {
+      "start": 185.8265,
+      "end": 186.4673,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-99": {
+    "media": {
+      "start": 186.5473,
+      "end": 190.4046,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-101": {
+    "media": {
+      "start": 190.4846,
+      "end": 192.5142,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-103": {
+    "media": {
+      "start": 192.5942,
+      "end": 199.8321,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "I don’t know what happened to your dog when you were seven, Dale,"
+      },
+      {
+        "at": 2.904,
+        "text": "but I’m pretty sure he ran away to be on a nice farm with all the other puppies."
+      }
+    ]
+  },
+  "investment-104": {
+    "media": {
+      "start": 199.9121,
+      "end": 200.8316,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-105": {
+    "media": {
+      "start": 200.9116,
+      "end": 209.5286,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "Right. Absolutely. Dog is fine. Thriving. Huge farm. Acres of room. Excellent benefits."
+      },
+      {
+        "at": 6.76,
+        "text": "Probably middle management by now."
+      }
+    ]
+  },
+  "investment-106": {
+    "media": {
+      "start": 209.6086,
+      "end": 210.3272,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-107": {
+    "media": {
+      "start": 210.4072,
+      "end": 212.4132,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-108": {
+    "media": {
+      "start": 212.4932,
+      "end": 213.6227,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-109": {
+    "media": {
+      "start": 213.7027,
+      "end": 214.7242,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-110": {
+    "media": {
+      "start": 214.8042,
+      "end": 221.0252,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-111": {
+    "media": {
+      "start": 221.1052,
+      "end": 221.658,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-112": {
+    "media": {
+      "start": 221.738,
+      "end": 225.5761,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-113": {
+    "media": {
+      "start": 225.6561,
+      "end": 228.2001,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "investment-114": {
+    "media": {
+      "start": 228.2801,
+      "end": 229.3939,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-115": {
+    "media": {
+      "start": 229.4739,
+      "end": 232.7479,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "investment-116": {
+    "media": {
+      "start": 232.8279,
+      "end": 235.2282,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-118": {
+    "media": {
+      "start": 235.3082,
+      "end": 237.8397,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "investment-119": {
+    "media": {
+      "start": 237.9197,
+      "end": 239.0147,
+      "intercomProcessed": true,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "9-37_Yesterkeat_Rock_Bottom.mp3-.mp3"
+  },
+  "investment-120": {
+    "media": {
+      "start": 239.0947,
+      "end": 242.2347,
+      "file": "story/audio/works-rock-bottom-investment-2c79e675dfa7.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-1": {
+    "media": {
+      "start": 0.0,
+      "end": 5.6422,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "5-38_Intercom_Rock_Bottom.mp3-.mp3"
+  },
+  "promotion-2": {
+    "media": {
+      "start": 5.7222,
+      "end": 10.3883,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-3": {
+    "media": {
+      "start": 10.4683,
+      "end": 11.3742,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-4": {
+    "media": {
+      "start": 11.4542,
+      "end": 11.9272,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-5": {
+    "media": {
+      "start": 12.0072,
+      "end": 13.0777,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-6": {
+    "media": {
+      "start": 13.1577,
+      "end": 13.6954,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-7": {
+    "media": {
+      "start": 13.7754,
+      "end": 14.4567,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-8": {
+    "media": {
+      "start": 14.5367,
+      "end": 15.0492,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-9": {
+    "media": {
+      "start": 15.1292,
+      "end": 16.7305,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-10": {
+    "media": {
+      "start": 16.8105,
+      "end": 19.2056,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-11": {
+    "media": {
+      "start": 19.2856,
+      "end": 20.6047,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-13": {
+    "media": {
+      "start": 20.6847,
+      "end": 21.2897,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-14": {
+    "media": {
+      "start": 21.3697,
+      "end": 22.0876,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-15": {
+    "media": {
+      "start": 22.1676,
+      "end": 23.6236,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-16": {
+    "media": {
+      "start": 23.7036,
+      "end": 24.4945,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-17": {
+    "media": {
+      "start": 24.5745,
+      "end": 25.9485,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-19": {
+    "media": {
+      "start": 26.0285,
+      "end": 27.469,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-20": {
+    "media": {
+      "start": 27.549,
+      "end": 30.7995,
+      "intercomProcessed": true,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "9-37_Yesterkeat_Rock_Bottom.mp3-.mp3"
+  },
+  "promotion-22": {
+    "media": {
+      "start": 30.8795,
+      "end": 32.1425,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-23": {
+    "media": {
+      "start": 32.2225,
+      "end": 34.2315,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-24": {
+    "media": {
+      "start": 34.3115,
+      "end": 35.7305,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-25": {
+    "media": {
+      "start": 35.8105,
+      "end": 37.1957,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-26": {
+    "media": {
+      "start": 37.2757,
+      "end": 38.331,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-27": {
+    "media": {
+      "start": 38.411,
+      "end": 40.309,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-29": {
+    "media": {
+      "start": 40.389,
+      "end": 45.5235,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-30": {
+    "media": {
+      "start": 45.6035,
+      "end": 47.4705,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-31": {
+    "media": {
+      "start": 47.5505,
+      "end": 49.3476,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "promotion-32": {
+    "media": {
+      "start": 49.4276,
+      "end": 51.1656,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-33": {
+    "media": {
+      "start": 51.2456,
+      "end": 57.494,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3",
+    "subtitles": [
+      {
+        "at": 0,
+        "text": "To be twisted up so hard, instead of biting your own ass cheeks,"
+      },
+      {
+        "at": 3.751,
+        "text": "you’re licking your own taint. What a life."
+      }
+    ]
+  },
+  "promotion-34": {
+    "media": {
+      "start": 57.574,
+      "end": 59.4836,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-35": {
+    "media": {
+      "start": 59.5636,
+      "end": 62.8086,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "promotion-37": {
+    "media": {
+      "start": 62.8886,
+      "end": 63.9285,
+      "file": "story/audio/works-rock-bottom-promotion-2ae7fc333344.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "escape-1": {
+    "media": {
+      "start": 0.0,
+      "end": 4.986,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-2": {
+    "media": {
+      "start": 5.066,
+      "end": 7.6457,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-4": {
+    "media": {
+      "start": 7.7257,
+      "end": 9.3832,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-5": {
+    "media": {
+      "start": 9.4632,
+      "end": 10.9204,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-6": {
+    "media": {
+      "start": 11.0004,
+      "end": 12.6243,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-7": {
+    "media": {
+      "start": 12.7043,
+      "end": 14.0139,
+      "intercomProcessed": true,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "9-37_Yesterkeat_Rock_Bottom.mp3-.mp3"
+  },
+  "escape-8": {
+    "media": {
+      "start": 14.0939,
+      "end": 15.1999,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-9": {
+    "media": {
+      "start": 15.2799,
+      "end": 18.4274,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-10": {
+    "media": {
+      "start": 18.5074,
+      "end": 21.9383,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-11": {
+    "media": {
+      "start": 22.0183,
+      "end": 23.9623,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "escape-12": {
+    "media": {
+      "start": 24.0423,
+      "end": 26.2537,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-14": {
+    "media": {
+      "start": 26.3337,
+      "end": 27.5661,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-15": {
+    "media": {
+      "start": 27.6461,
+      "end": 29.1131,
+      "intercomProcessed": true,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "9-37_Yesterkeat_Rock_Bottom.mp3-.mp3"
+  },
+  "escape-16": {
+    "media": {
+      "start": 29.1931,
+      "end": 29.6387,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-17": {
+    "media": {
+      "start": 29.7187,
+      "end": 32.8266,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-18": {
+    "media": {
+      "start": 32.9066,
+      "end": 33.5895,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-20": {
+    "media": {
+      "start": 33.6695,
+      "end": 35.643,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-22": {
+    "media": {
+      "start": 35.723,
+      "end": 37.5159,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-24": {
+    "media": {
+      "start": 37.5959,
+      "end": 38.9944,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-26": {
+    "media": {
+      "start": 39.0744,
+      "end": 41.4535,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-27": {
+    "media": {
+      "start": 41.5335,
+      "end": 43.1566,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "escape-28": {
+    "media": {
+      "start": 43.2366,
+      "end": 44.7146,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-29": {
+    "media": {
+      "start": 44.7946,
+      "end": 47.2406,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "escape-30": {
+    "media": {
+      "start": 47.3206,
+      "end": 49.2912,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-31": {
+    "media": {
+      "start": 49.3712,
+      "end": 50.5472,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "escape-32": {
+    "media": {
+      "start": 50.6272,
+      "end": 51.6553,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-33": {
+    "media": {
+      "start": 51.7353,
+      "end": 54.4573,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "escape-34": {
+    "media": {
+      "start": 54.5373,
+      "end": 59.0149,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "escape-36": {
+    "media": {
+      "start": 59.0949,
+      "end": 61.1279,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "escape-39": {
+    "media": {
+      "start": 61.2079,
+      "end": 63.4256,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-41": {
+    "media": {
+      "start": 63.5056,
+      "end": 65.007,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "escape-42": {
+    "media": {
+      "start": 65.087,
+      "end": 66.351,
+      "file": "story/audio/works-rock-bottom-escape-dae932b1edf6.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-1": {
+    "media": {
+      "start": 0.0,
+      "end": 3.0009,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "road-2": {
+    "media": {
+      "start": 3.0809,
+      "end": 4.0635,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "road-3": {
+    "media": {
+      "start": 4.1435,
+      "end": 7.4615,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-4": {
+    "media": {
+      "start": 7.5415,
+      "end": 9.2944,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-5": {
+    "media": {
+      "start": 9.3744,
+      "end": 10.9755,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-6": {
+    "media": {
+      "start": 11.0555,
+      "end": 12.0525,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-8": {
+    "media": {
+      "start": 12.1325,
+      "end": 13.7295,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-9": {
+    "media": {
+      "start": 13.8095,
+      "end": 17.4385,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-10": {
+    "media": {
+      "start": 17.5185,
+      "end": 18.6783,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-11": {
+    "media": {
+      "start": 18.7583,
+      "end": 20.0582,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "road-12": {
+    "media": {
+      "start": 20.1382,
+      "end": 20.7585,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-14": {
+    "media": {
+      "start": 20.8385,
+      "end": 22.7335,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-16": {
+    "media": {
+      "start": 22.8135,
+      "end": 24.1691,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-18": {
+    "media": {
+      "start": 24.2491,
+      "end": 26.4583,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "6-40_Wreckage_Voices_Rock_Bottom.mp3.mp3"
+  },
+  "road-19": {
+    "media": {
+      "start": 26.5383,
+      "end": 29.1633,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "6-40_Wreckage_Voices_Rock_Bottom.mp3.mp3"
+  },
+  "road-20": {
+    "media": {
+      "start": 29.2433,
+      "end": 31.6176,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "6-40_Wreckage_Voices_Rock_Bottom.mp3.mp3"
+  },
+  "road-21": {
+    "media": {
+      "start": 31.6976,
+      "end": 34.5534,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "6-40_Wreckage_Voices_Rock_Bottom.mp3.mp3"
+  },
+  "road-25": {
+    "media": {
+      "start": 34.6334,
+      "end": 35.3943,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-27": {
+    "media": {
+      "start": 35.4743,
+      "end": 36.3584,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-29": {
+    "media": {
+      "start": 36.4384,
+      "end": 37.3527,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  },
+  "road-32": {
+    "media": {
+      "start": 37.4327,
+      "end": 38.5602,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "3-34_Keaten_Rock_Bottom_B.mp3.mp3"
+  },
+  "road-33": {
+    "media": {
+      "start": 38.6402,
+      "end": 39.2912,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "4-35_Moss_Rock_Bottom.mp3.mp3"
+  },
+  "road-34": {
+    "media": {
+      "start": 39.3712,
+      "end": 42.1402,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "1-41_Distant_Smokes_Rock_Bottom.mp3.mp3"
+  },
+  "road-35": {
+    "media": {
+      "start": 42.2202,
+      "end": 44.3107,
+      "file": "story/audio/works-rock-bottom-road-84cfdb67b92d.mp3"
+    },
+    "source": "2-36_Dale_Rock_Bottom.mp3.mp3"
+  }
+}

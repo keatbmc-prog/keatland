@@ -25,10 +25,15 @@ export function buildRockBottom({root,factory,cast,collision,quality,audio,surfa
   const {keaten:k,moss:m,dale:d}=cast;
   const actors=[k,m,d];
   const byRole={Keaten:k,Moss:m,Dale:d};
-  const recordings=Object.values(rockBottomCues).filter(cue=>cue.media);
+  const recordings=rockBottomBeats.map(beat=>beat.steps.flatMap(step=>step.actions
+    .filter(action=>action.type==='dialogue')
+    .flatMap(({id})=>{
+      const cue=rockBottomCues[id];
+      return cue.media?[cue,...(cue.additionalVoices??[])]:[];
+    })));
   let props, active=false, mode='factory', filmPanel='title', filmCaption='', filmTime=0;
   let slideAge=null, blastAge=null, filmReveal=null, door=0;
-  let heldMotion, pending=null, requested=false;
+  let heldMotion, pending=null, prepared=-1;
   let handTargets=[];
   const voice=buildLiveDialogue({
     cues:rockBottomCues,sound:audio,surface,actors:{Keaten:k.fig,Moss:m.fig,Dale:d.fig},
@@ -388,21 +393,40 @@ export function buildRockBottom({root,factory,cast,collision,quality,audio,surfa
 
   function playDialogue(args,ctx) {
     const cue=rockBottomCues[args.id];
-    if(props.film.group.visible) filmCaption=cue.text;
+    if(props.film.group.visible) filmCaption=cue.subtitles?.[0].text??cue.text;
     else {
       const speaker=byRole[cue.speaker];
       if(speaker) for(const actor of actors) if(actor!==speaker&&!actor.path.length) aim(actor,speaker);
     }
     const dialogue=voice.dialogue(args,ctx);
-    return {...dialogue,finish(interrupted){dialogue.finish(interrupted);filmCaption='';}};
+    let piece=0;
+    return {...dialogue,
+      update(dt,elapsed) {
+        dialogue.update(dt,elapsed);
+        if (!props.film.group.visible) return;
+        while (cue.subtitles?.[piece+1]?.at<=elapsed) filmCaption=cue.subtitles[++piece].text;
+      },
+      finish(interrupted){dialogue.finish(interrupted);filmCaption='';},
+    };
   }
 
   const director = new SceneDirector({
     id:SCENE_IDS.rockBottom,beats:rockBottomBeats,restore,
     actions:{stage:({action},ctx)=>actions[action](null,ctx),dialogue:playDialogue},
   });
-  function prepare() {
-    if(audio.E.ctx&&!requested){requested=true;audio.prepareDialogue(recordings);}
+  // Keep the current and next beat available without decoding every master on entry.
+  function prepare(index) {
+    if (!audio.E.ctx || prepared===index) return;
+    prepared=index;
+    const batch=[...(recordings[index]??[]),...(recordings[index+1]??[])];
+    audio.prepareDialogue(batch);
+    const keep=new Set(batch.map(cue=>cue.media.file));
+    releasePacks(keep);
+  }
+  function releasePacks(keep) {
+    for (const [file,buffer] of audio.dialogueBuffers??[]) {
+      if (buffer && file.startsWith('story/audio/works-rock-bottom-') && !keep.has(file)) audio.dialogueBuffers.delete(file);
+    }
   }
   function activate() {
     if(active)return;
@@ -410,8 +434,9 @@ export function buildRockBottom({root,factory,cast,collision,quality,audio,surfa
   }
   function start(ctx) {
     if(playing())return false;
-    activate();prepare();
+    activate();
     const replay=director.complete;
+    prepare(replay?0:director.index);
     if(replay && ctx.player.position.x>WORKS.x+19) {
       ctx.player.teleport(W(quarryArrival),ctx.player.yaw,ctx.player.pitch,{grounded:true});
     }
@@ -422,6 +447,7 @@ export function buildRockBottom({root,factory,cast,collision,quality,audio,surfa
   function leave() {
     if(!active)return;
     pending=null;director.suspend();voice.clear();reset();active=false;
+    prepared=-1;releasePacks(new Set());
   }
   function update(dt,t,ctx) {
     if(!active)return;
@@ -430,11 +456,12 @@ export function buildRockBottom({root,factory,cast,collision,quality,audio,surfa
     if(!busy&&!reading) {
       if(pending) {
         pending.elapsed+=dt;
-        if(pending.elapsed>=3||recordings.every(cue=>audio.dialogueBuffers?.get(cue.media.file))) {
+        if(pending.elapsed>=3||(recordings[pending.replay?0:director.index]??[]).every(cue=>audio.dialogueBuffers?.get(cue.media.file))) {
           director.start(ctx,pending);pending=null;
         }
       }
       director.update(dt,ctx);
+      if (director.running) prepare(director.index);
     }
     if(props.film.group.visible) {
       filmTime+=dt;
