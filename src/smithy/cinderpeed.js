@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V, SM } from './layout.js';
 import { lump } from './kit.js';
+import { CINDERPEED, cinderpeedNote } from '../naturalist/nativeSpecies.js';
 
 export const THRESHOLDS = [0, 3, 10, 25, 45, 75, 110, 160, 220];
 // Segment count, radius, spacing and crawling speed, in local metres.
@@ -32,6 +33,13 @@ export function buildCinderpeed({ site, quality, camera, player, sounds, demo, s
   const anchor = V(-1.56, -0.16, -1.16);
   const outside = V(-25, -0.18, 13);
   const root = new THREE.Group(); root.name = 'smithy:cinderpeed'; root.visible = false; site.add(root);
+  root.userData.collisionManaged = true; // Animated sightings never become static scenery or footholds.
+  const sightingPool = Array.from({ length: CAP }, () => {
+    const sighting = { mesh: root, entry: CINDERPEED, target: V(), radius: 0, reach: 0, form: 0, setting: 'floor' };
+    sighting.observation = () => cinderpeedNote(sighting.form, sighting.setting);
+    return sighting;
+  });
+  const sightings = [];
   const shell = new THREE.MeshStandardMaterial({ color: 0x292126, roughness: 0.78, emissive: 0x45110a, emissiveIntensity: 0.34, fog: false });
   const ember = new THREE.MeshBasicMaterial({ color: 0xff6a27, fog: false });
   const limb = new THREE.MeshStandardMaterial({ color: 0x332526, roughness: 0.8, emissive: 0x260903, emissiveIntensity: 0.24, fog: false });
@@ -127,6 +135,7 @@ export function buildCinderpeed({ site, quality, camera, player, sounds, demo, s
     const reduced = quality.mobile || localCamera.distanceTo(pos) > 14;
     const step = reduced && count > 30 ? 2 : 1;
     let n = 0, nl = 0;
+    sightings.length = 0;
     for (let i = 0; i < count; i += step) {
       const s = dist - i * gap;
       if (s < 0 || s > path.length) continue;
@@ -142,6 +151,18 @@ export function buildCinderpeed({ site, quality, camera, player, sounds, demo, s
       right.normalize(); normal.crossVectors(fwd, right).normalize();
       const r = radius * (i === 0 ? 1.13 : 0.56 + 0.44 * Math.sin(Math.PI * (0.25 + 0.75 * i / count)));
       front.copy(pos).addScaledVector(normal, r * 0.65);
+      if (front.y > 0.015) {
+        const sighting = sightingPool[n];
+        sighting.target.copy(front).add(SM);
+        sighting.radius = r * 1.45;
+        sighting.reach = huge ? 360 : stage >= 6 ? 60 : 2.8 + r * 8;
+        sighting.form = stage;
+        sighting.setting = huge ? 'sky' : stage >= 6 ? 'woods' :
+          surface.y < 0 ? 'rafters' : surface.x !== 0 ? 'wall' :
+            activity === 'feeding' ? 'scale' : activity === 'warmth' && front.y > 0.3 ? 'warmth' :
+              activity === 'anvil' ? 'anvil' : 'floor';
+        sightings.push(sighting);
+      }
       bases.makeBasis(right, normal, fwd);
       rig.position.copy(front); rig.quaternion.setFromRotationMatrix(bases);
       rig.scale.set(r, r, gap * (step === 2 ? 1.01 : 0.59));
@@ -230,7 +251,7 @@ export function buildCinderpeed({ site, quality, camera, player, sounds, demo, s
     draw(route, distance);
   }
 
-  const api = { mark, scatter, setActive, update, snapshot: () => ({ score, seen, event, visit, crumbs: crumbs.map((p) => p.toArray()) }) };
+  const api = { mark, scatter, setActive, update, sightings: () => active && root.visible ? sightings : [], snapshot: () => ({ score, seen, event, visit, crumbs: crumbs.map((p) => p.toArray()) }) };
   if (import.meta.env?.DEV) api.debug = {
     stage(i) {
       stage = THREE.MathUtils.clamp(Math.trunc(i) || 0, 0, 8);

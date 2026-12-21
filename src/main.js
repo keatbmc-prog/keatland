@@ -69,6 +69,7 @@ import { BATCH3 } from './naturalist/batch3.js';
 import { BATCH4 } from './naturalist/batch4.js';
 import { hubFieldGuide } from './naturalist/batch3Habitats.js';
 import { specimenAction } from './naturalist/specimens.js';
+import { NATIVE_SPECIES } from './naturalist/nativeSpecies.js';
 import { diag } from './diagnostics/index.js'; // F3 / corner button: the performance overlay (lazy-loaded chunk)
 import { createFun } from './fun/index.js';
 
@@ -438,9 +439,10 @@ async function boot() {
     // creatures, null = either, at random
     if (realm === 'encounters' && nearPortal(enc.departure.portal, 3.1)) return { label: 'return', travel: true, touchStyle: 'poke', run: depart };
     if (notes.has(JOURNAL)) {
-      const specimens = specimensHere();
+      const specimens = realm === 'smithy'
+        ? (fun.physics.world.holding ? [] : smithy.sightings()) : specimensHere();
       if (specimens.length) {
-        const observation = specimenAction(specimens, camera, collision, (entry) => inventory.show('specimen', entry));
+        const observation = specimenAction(specimens, camera, collision, (entry, fieldNote) => inventory.show('specimen', entry, fieldNote));
         if (observation) return observation;
       }
     }
@@ -527,7 +529,7 @@ async function boot() {
     if (inventory.open || transitions.busy || !player.enabled) return;
     let a = currentAction();
     if (touchMode && a?.scene) { actionsFired++; a.run(); return; }
-    const recentAction = lastAction && !(touchMode && lastAction.scene) && simTime - lastActionT < 0.45 ? lastAction : null;
+    const recentAction = lastAction && !lastAction.freshOnly && !(touchMode && lastAction.scene) && simTime - lastActionT < 0.45 ? lastAction : null;
     // FUN:physics: the main hand empty, the other hand holding (the tongs), nothing to use here: the other hand lets go of its work
     if (!a && !recentAction && fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; }
     if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
@@ -637,7 +639,7 @@ async function boot() {
     if (realm === 'gallery') return gallery.specimens;
     if (realm === 'story') return story.specimens;
     if (realm === 'works') return works.specimens;
-    return []; // (the smithy: nothing to note down, only things to make)
+    return []; // Living sightings are supplied by their realm without changing actor visibility.
   };
   const inventory = new Inventory({
     notes, backpack: fun.physics.backpack,
@@ -657,7 +659,7 @@ async function boot() {
       if (relock) canvas.requestPointerLock?.()?.catch?.(() => {});
     },
   });
-  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2, ...BATCH3, ...BATCH4];
+  inventory.entries = [...(encManifest?.entries ?? []), ...FUNGI, ...BATCH2, ...BATCH3, ...BATCH4, ...NATIVE_SPECIES];
 
   const hubArrival = { pos: L.spawn, yaw: L.spawnYaw, pitch: .1 };
   const destination = {

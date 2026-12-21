@@ -129,3 +129,10 @@ html:has(.field-dialog[open]), body:has(.field-dialog[open]) { touch-action: pan
   stroke: rgba(235, 230, 215, .64); stroke-width: 1.75;
   stroke-dasharray: 100; stroke-dashoffset: var(--throw-fill, 100);
 }
+
+.field-dialog article:has(.field-note) { grid-column: 1 / -1; }
+.field-note { border-top: 1px solid #ccb897; margin-top: 12px; padding-top: 8px; }
+.field-note dl { display: grid; grid-template-columns: minmax(6.5em, max-content) 1fr; gap: 4px 10px; margin: 0; }
+.field-note dt { font: 700 0.82em/1.6 Georgia, serif; color: #694b34; }
+.field-note dd { margin: 0; }
+.field-dialog .field-note p { font-style: italic; margin: 9px 0 3px; }

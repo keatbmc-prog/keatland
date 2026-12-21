@@ -29,9 +29,20 @@ export function specimenAction(specimens, camera, collision, inspect) {
     const aim = offset.dot(forward) / distance;
     const rank = distance + 2 * (1 - aim);
     if (aim <= 0.92 || rank >= score) continue;
-    if (collision.probe(camera.position, offset.divideScalar(distance), distance - 0.15)) continue;
+    const radius = specimen.radius;
+    if (radius && distance ** 2 * (1 - aim ** 2) > Math.max(0.15, radius) ** 2) continue;
+    const direction = offset.divideScalar(distance);
+    const sightline = distance - (radius ? Math.max(0.025, radius * 0.55) : 0.15);
+    if (collision.probe(camera.position, direction, Math.min(sightline, 28))) continue;
+    if (sightline > 28 && collision.geometry.probe(camera.position, direction, sightline) !== null) continue;
     best = specimen;
     score = rank;
   }
-  return best ? { label: 'observe', touchStyle: 'poke', run: () => inspect(best.entry) } : null;
+  if (!best) return null;
+  return {
+    label: 'observe',
+    touchStyle: 'poke',
+    freshOnly: !!best.observation,
+    run: () => inspect(best.entry, best.observation?.()),
+  };
 }

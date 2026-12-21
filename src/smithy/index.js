@@ -137,7 +137,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
     shop.sky.material.uniforms.uTime.value = t; shop.sky.position.copy(camera.position).sub(SM);
     flyT -= dt; if (flyT < 0) { flyT = mob ? 0.7 : 0.35; const a = Math.random() * Math.PI * 2, r = 7.5 + Math.random() * 9; fx.firefly(V(Math.cos(a) * r, 0.4 + Math.random() * 1.8, 1.5 + Math.sin(a) * r)); }
   }
-  const api = { root, site, shop, stations, work, gallery, demo, fx, stone, returnPortal: back, returnNormal: n, arrival: ARRIVAL, portalPos, atReturn, action, setActive, update, state, floor: smithyFloor, saveNow };
+  const api = { root, site, shop, stations, work, gallery, demo, fx, sightings: resident.sightings, stone, returnPortal: back, returnNormal: n, arrival: ARRIVAL, portalPos, atReturn, action, setActive, update, state, floor: smithyFloor, saveNow };
   if (import.meta.env.DEV) api.dev = {
     cinderpeed: resident.debug,
     stock: (kind) => work.restock(kind, W(5.44, 1.01, -2.2)),

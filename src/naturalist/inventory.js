@@ -3,6 +3,8 @@ import './inventory.css';
 import { propName, propPreview } from './propPreview.js';
 
 const SECTIONS = { mushroom: 'Fungi', plant: 'Plants' };
+const sectionFor = (entry) => SECTIONS[entry.category] ||
+  (['bones', 'nest', 'galleries', 'person'].includes(entry.category) ? 'Other' : 'Animals');
 const ITEMS = {
   [JOURNAL]: { label: 'Observation journal', view: 'journal' },
 };
@@ -48,7 +50,7 @@ export class Inventory {
 
   refreshButton(entered) { this.button.hidden = !entered || !this.notes.has(BACKPACK); }
 
-  show(view, entry) {
+  show(view, entry, observation) {
     if (view === 'pack' && !this.notes.has(BACKPACK)) return;
     if ((view === 'journal' || view === 'specimen') && !this.notes.has(JOURNAL)) return;
     if (!this.open) {
@@ -75,11 +77,11 @@ export class Inventory {
     } else if (view === 'dossier') {
       entry(body, this.control.bind(this));
     } else {
-      this.card(body, entry);
-      const recorded = this.notes.found.has(entry.id);
+      this.card(body, entry, observation ? [observation] : []);
+      const recorded = this.notes.hasObservation(entry.id, observation?.id);
       body.append(this.control(recorded ? 'Open journal' : 'Record in journal', () => {
-        this.notes.record(entry.id);
-        this.tab = SECTIONS[entry.category] || 'Other';
+        if (!recorded) this.notes.record(entry.id, observation);
+        this.tab = sectionFor(entry);
         this.show('journal');
       }));
     }
@@ -144,10 +146,9 @@ export class Inventory {
   pages(body) {
     const groups = new Map([['Animals', []], ['Fungi', []], ['Plants', []]]);
     for (const entry of this.entries) {
-      const name = SECTIONS[entry.category] ||
-        (['bones', 'nest', 'galleries', 'person'].includes(entry.category) ? 'Other' : 'Animals');
+      const name = sectionFor(entry);
       if (!groups.has(name)) groups.set(name, []);
-      if (this.notes.found.has(entry.id)) groups.get(name).push(entry);
+      if (this.notes.hasObservation(entry.id)) groups.get(name).push(entry);
     }
     const nav = node('nav');
     nav.setAttribute('aria-label', 'Observation categories');
@@ -166,14 +167,14 @@ export class Inventory {
     body.append(grid);
     const records = groups.get(this.tab) ?? [];
     if (!records.length) grid.append(node('p', 'No observations yet.'));
-    for (const entry of records) this.card(grid, entry);
+    for (const entry of records) this.card(grid, entry, this.notes.observations(entry.id));
   }
 
-  card(parent, entry) {
+  card(parent, entry, observations = []) {
     const card = node('article');
     if (entry.photo || (!entry.placeholder && !entry.noPhoto)) {
       const img = node('img');
-      img.alt = entry.label;
+      img.alt = entry.imageAlt ?? entry.label;
       img.loading = 'lazy';
       img.src = './encounters/photos/' + (entry.photo || entry.id + '.jpg');
       img.addEventListener('error', () => img.remove());
@@ -197,6 +198,15 @@ export class Inventory {
     if (entry.note) card.append(node('p', entry.note));
     if (entry.place || entry.year) card.append(node('small', [entry.place, entry.year].filter(Boolean).join(' · ')));
     if (entry.observed) card.append(node('small', entry.observed, 'field-observed'));
+    for (const observation of observations) {
+      const note = node('section', null, 'field-note');
+      const facts = node('dl');
+      for (const [key, label] of [['appearance', 'Appearance'], ['size', 'Estimated size'], ['habitat', 'Habitat'], ['behavior', 'Behavior']]) {
+        facts.append(node('dt', label), node('dd', observation[key]));
+      }
+      note.append(facts, node('p', observation.note));
+      card.append(note);
+    }
     parent.append(card);
   }
 }
