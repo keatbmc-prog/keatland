@@ -877,8 +877,8 @@ starts in the workshop with a temporary save that lasts until reload.
   Use a held tool with **F** or a mouse click (phone tool/throw button). Using tongs
   on stock transfers them to your off hand so your main hand is free.
 - **Forge and finish.** Work hot steel on the anvil face, with the end toward the
-  hammer for a taper. Aim over the horn to bend it. Use the punch on hot steel and
-  work the hot cut over the same spot to split a piece. Keep both fragments. Quench
+  hammer for a taper. Aim over the horn to bend it. Take the punch and hot cut
+  from the ledge above the side bench. Use the punch on hot steel and work the hot cut over the same spot to split a piece. Keep both fragments. Quench
   steel in the drum and use the running belt or the whetstone to clean up a surface.
 - **Build at the side bench.** Take a handle blank from the front end of the bench.
   Set work on the dark steel plate. The drawknife takes wood off around your aim

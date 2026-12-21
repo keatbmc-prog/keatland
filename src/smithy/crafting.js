@@ -4,6 +4,7 @@ import { SM, SPOTS, V, W } from './layout.js';
 import { Bin, box, cyl } from './kit.js';
 import { toolPose } from '../fun/physics/tools.js';
 
+const TOOL_LEDGE = { x0: 5.59, x1: 6.09, z0: -2.73, z1: -1.86, y: 1.24 };
 const PAD = { x0: 5.01, x1: 5.87, z0: -2.92, z1: -1.47, y: 0.925 };
 export const SCRAP_TRAY = { x: -4.9, z: 0.31 };
 const TRAY = { x0: SCRAP_TRAY.x - 0.4, x1: SCRAP_TRAY.x + 0.41, z0: SCRAP_TRAY.z - 0.31, z1: SCRAP_TRAY.z + 0.32, y: 0.46 };
@@ -95,6 +96,7 @@ export function buildCrafting({ root, site, world, tools, stations, work, qualit
   const stock = { steel: 0, wood: 0 };
   for (const k of Object.keys(stock)) if (Number.isFinite(savedScrap?.[k])) stock[k] = Math.max(0, Math.min(30, savedScrap[k]));
   const furniture = new Bin();
+  furniture.add(box(0.5, 0.028, 0.87, 5.84, TOOL_LEDGE.y - 0.014, -2.295), 0x5a4439);
   furniture.add(box(0.86, 0.025, 1.45, 5.44, PAD.y - 0.0125, -2.195), 0x544136);
   for (const z of [-2.8, -1.6]) furniture.add(box(0.47, 0.065, 0.035, 5.61, PAD.y + 0.02, z), 0x544b42);
   const { x: sx, z: sz } = SCRAP_TRAY;
@@ -108,7 +110,7 @@ export function buildCrafting({ root, site, world, tools, stations, work, qualit
   site.add(furniture.mesh(material, 'smithy:workbench-and-scrap'));
   world.addSurface((x, z, maxY) => {
     const lx = x - SM.x, lz = z - SM.z;
-    for (const r of [PAD, TRAY]) if (SM.y + r.y <= maxY && lx >= r.x0 && lx <= r.x1 && lz >= r.z0 && lz <= r.z1) return SM.y + r.y;
+    for (const r of [TOOL_LEDGE, PAD, TRAY]) if (SM.y + r.y <= maxY && lx >= r.x0 && lx <= r.x1 && lz >= r.z0 && lz <= r.z1) return SM.y + r.y;
     return null;
   });
 
@@ -227,8 +229,8 @@ export function buildCrafting({ root, site, world, tools, stations, work, qualit
   }
 
   const rack = [
-    ['punch', 'Hot punch', -0.68, 0.77, -1.73],
-    ['cut', 'Hot cut / wood chisel', -0.31, 0.77, -2.06],
+    ['punch', 'Hot punch', 5.9, 1.27, -2.54],
+    ['cut', 'Hot cut / wood chisel', 5.9, 1.27, -2.07],
     ['drill', 'Brace drill', 5.57, 0.97, -1.36],
     ['rivet', 'Rivet set / link', 5.76, 0.97, -2.96],
     ['shave', 'Drawknife', 5.39, 0.97, -1.67],
