@@ -2,7 +2,7 @@
 // Streamed through one <audio> element (no up-front decode, so phones don't stall) and fed into the
 // engine's master gain, so it follows the master level like everything else. It is not spatial and
 // skips the shared reverb and compressor. It ducks under spoken lines and dips a little during transitions.
-const TRACKS = ['./audio/keaten-01.mp3', './audio/soundtrack.mp3'];
+const TRACKS = ['./audio/keaten-01.mp3', './audio/soundtrack.mp3', './audio/keaten-02.mp3'];
 
 export class Music {
   /** @param engine AudioEngine (ctx, master); `level` = the music gain at rest */

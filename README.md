@@ -240,9 +240,10 @@ fungus, debris) or merged into one geometry per material. Animation is in the sh
 
 ## The soundtrack
 
-A two-song playlist plays everywhere in the world: the hub, the gallery, the jungle, the story realm and
+A three-song playlist plays everywhere in the world: the hub, the gallery, the jungle, the story realm and
 the Works (`src/audio/music.js`). `public/audio/keaten-01.mp3` (about 2:09, 192 kbps) is first, then
-`public/audio/soundtrack.mp3` (about 1:57, 192 kbps), then back to the start. It is not positional. It is
+`public/audio/soundtrack.mp3` (about 1:57, 192 kbps), then `public/audio/keaten-02.mp3` (about 2:55,
+176 kbps), then back to the start. It is not positional. It is
 streamed through one `<audio>` element (nothing is decoded up front) into the WebAudio master gain, so it
 follows the master level. It skips the shared reverb and compressor. It starts with the first click or tap
 (the same gesture that unlocks audio) and fades in over 2.5 s. Portals never restart it: it dips 2.5 dB
