@@ -79,7 +79,8 @@ try {
   const interact = async () => {
     if (mobile) {
       await page.waitForTimeout(275);
-      await page.locator('.t-act').tap();
+      const { x, y, width, height } = await page.locator('.t-act').boundingBox();
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
     } else await page.keyboard.press('KeyE');
   };
   const dialog = page.getByRole('dialog');
@@ -147,7 +148,11 @@ try {
   assert.deepEqual(portals, { out: 'hub', back: 'smithy', notes: 2 });
   await page.reload();
   await boot();
-  await page.keyboard.press('KeyJ');
+  if (mobile) {
+    await page.evaluate(() => window.__keatland.advance(0.05));
+    await page.getByRole('button', { name: 'Backpack' }).tap();
+    await dialog.getByRole('button', { name: 'Observation journal' }).tap();
+  } else await page.keyboard.press('KeyJ');
   await dialog.getByRole('heading', { name: 'Observation journal' }).waitFor();
   assert.equal(await card.count(), 1);
   assert.deepEqual(await notes().allTextContents(), [first, latest]);
