@@ -12,10 +12,10 @@ body.touch .manipulation-note { bottom: calc(var(--play-bottom) + 122px); }
   display: grid; gap: 6px; color: #f3eadb; font: 12px/1.15 system-ui, sans-serif;
   pointer-events: none;
 }
-#hand-controls[hidden], #hand-controls [hidden] { display: none; }
 #hand-controls .hand-row, #hand-controls .hand-actions { display: flex; flex-wrap: wrap; gap: 6px; width: 146px; }
-#hand-controls .hand-actions { grid-row: 1; }
-#hand-controls .position-pads { display: grid; grid-template-columns: repeat(2, 70px); gap: 6px; grid-row: 1; }
+#hand-controls .hand-row { grid-area: 2 / 1; }
+#hand-controls .hand-actions { grid-area: 1 / 1; }
+#hand-controls .position-pads { display: grid; grid-template-columns: repeat(2, 70px); gap: 6px; grid-area: 1 / 1; }
 #hand-controls button {
   min-height: 48px; min-width: 48px; padding: 4px 7px; border: 1px solid #eee0ba76; border-radius: 7px;
   background: #211b18da; color: inherit; touch-action: none; pointer-events: auto; font: inherit;
@@ -26,8 +26,8 @@ body.touch .manipulation-note { bottom: calc(var(--play-bottom) + 122px); }
   #hand-controls .hand-row, #hand-controls .hand-actions, #hand-controls .position-pads { margin-inline-start: 96px; }
   #hand-controls .hand-row { width: auto; }
   #hand-controls .hand-actions, #hand-controls .position-pads { display: flex; flex-wrap: wrap; width: min(320px, calc(100vw - 295px)); }
-  #hand-controls .hand-actions[hidden], #hand-controls .position-pads[hidden] { display: none; }
 }
+#hand-controls[hidden], #hand-controls [hidden] { display: none; }
 `;
 
 export function installHandStyles() {

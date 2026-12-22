@@ -65,18 +65,26 @@ export class TouchControls {
     this.useText = el.querySelector('.t-use');
     const viewport = window.visualViewport;
     const fitViewport = () => {
-      // Safari can move or shrink the visual viewport without changing orientation.
-      const top = viewport?.offsetTop ?? 0, left = viewport?.offsetLeft ?? 0;
-      const bottom = Math.max(0, innerHeight - top - (viewport?.height ?? innerHeight));
-      const right = Math.max(0, innerWidth - left - (viewport?.width ?? innerWidth));
-      for (const [side, inset] of Object.entries({ top, left, right, bottom })) {
-        document.body.style.setProperty('--view-' + side, inset + 'px');
-      }
+      // Fixed positioning can still use the larger layout viewport while
+      // Safari reports the smaller visible height through window.innerHeight.
+      const frame = el.getBoundingClientRect();
+      const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+      const right = left + (viewport?.width || innerWidth);
+      const bottom = top + (viewport?.height || innerHeight);
+      document.body.style.setProperty('--view-left', Math.max(0, left - frame.left) + 'px');
+      document.body.style.setProperty('--view-right', Math.max(0, frame.right - right) + 'px');
+      document.body.style.setProperty('--view-bottom', Math.max(0, frame.bottom - bottom) + 'px');
+    };
+    let fitFrame = 0;
+    const scheduleFit = () => {
+      if (!fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fitViewport(); });
     };
     fitViewport();
-    window.addEventListener('resize', fitViewport);
-    viewport?.addEventListener('resize', fitViewport);
-    viewport?.addEventListener('scroll', fitViewport);
+    window.addEventListener('resize', scheduleFit);
+    window.addEventListener('pageshow', scheduleFit);
+    viewport?.addEventListener('resize', scheduleFit);
+    viewport?.addEventListener('scroll', scheduleFit);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleFit).observe(el);
     const opt = { passive: false };
     el.addEventListener('touchstart', (e) => this.start(e), opt);
     el.addEventListener('touchmove', (e) => this.moveEv(e), opt);
@@ -277,8 +285,14 @@ export const TOUCH_CSS = `
   body.touch {
     --play-left: max(12px, calc(env(safe-area-inset-left, 0px) + 8px));
     --play-right: max(12px, calc(env(safe-area-inset-right, 0px) + 8px));
-    --play-bottom: calc(var(--view-bottom, 0px) + max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px)));
+    --bottom-inset: var(--view-bottom, 0px);
+    --play-bottom: calc(var(--bottom-inset) + max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px)));
     --touch-size: 52px; --touch-step: 58px;
+  }
+  @supports (height: 100svh) {
+    /* Keep the lowest targets above browser chrome even during a toolbar
+       animation, when VisualViewport measurements can still be stale. */
+    body.touch { --bottom-inset: max(var(--view-bottom, 0px), calc(100% - 100svh)); }
   }
   #touch-ui { position: fixed; inset: 0; z-index: 3; touch-action: none; color: rgba(232,226,208,.9); }
   #touch-ui .tj-base { position: absolute; left: 0; top: 0; width: ${R * 2}px; height: ${R * 2}px; border-radius: 50%; border: 1px solid rgba(225,220,205,.32); opacity: 0; transition: opacity .25s; pointer-events: none; }
