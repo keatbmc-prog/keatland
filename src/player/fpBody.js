@@ -7,6 +7,17 @@ import { toonify } from '../story/style/toon.js';
 import { buildHandSurface, handBoneSpec, fingerBones, THUMB_BONES, SKIN as HAND_SKIN } from './handMesh.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HAMMER_GRIP = V(0, 0, -0.045); // across the handle, just below the end
+const PALM_GRIP = V(0, -0.027, -0.093); // in the curled fingers, relative to the wrist
+const hammerHandPose = (side) => {
+  const across = V(0, 0, side);
+  const towardSleeve = V(side * 0.66, -0.75, 0).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(across, towardSleeve.clone().cross(across), towardSleeve),
+  );
+};
+const HAMMER_HAND = { right: hammerHandPose(1), left: hammerHandPose(-1) };
+
 /** piecewise ease between keys [[k, v], ...] (k ascending): smoothstep within each span */
 function keyed(k, keys) {
   if (k <= keys[0][0]) return keys[0][1];
@@ -278,6 +289,26 @@ export class FirstPersonBody {
     }
     root.position.y -= (1 - this.leftVis) * dt * 2;
     root.rotation.set(0.69, -0.16, -0.32, 'YXZ');
+  }
+
+  /** Follow the hammer's rendered grip, after the Smithy has posed its swing. */
+  followHammer(hammer, side) {
+    const right = side === 'right';
+    const root = right ? this.handRoot : this.leftHand?.root;
+    if (!root?.visible) return;
+
+    const cam = this.camera;
+    const rotation = this._qRest;
+    cam.getWorldQuaternion(this._qCam).invert();
+    hammer.getWorldQuaternion(rotation).premultiply(this._qCam).multiply(HAMMER_HAND[side]);
+    hammer.localToWorld(this._vX.copy(HAMMER_GRIP));
+    root.position.copy(cam.worldToLocal(this._vX)).sub(this._vY.copy(PALM_GRIP).applyQuaternion(rotation));
+
+    if (right) {
+      root.quaternion.identity();
+      this.handPivot.quaternion.copy(rotation);
+      this.hand.bones[1].rotation.set(0, 0, 0);
+    } else root.quaternion.copy(rotation);
   }
 
   /** a small, quickly fading tilt of the view on contact. The player rewrites the camera each frame it

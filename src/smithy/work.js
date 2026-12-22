@@ -350,6 +350,10 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
         if (swing && !swing.done && s >= 0.13) { swing.done = true; applyStrike(swing.hit); }
       }
     }
+    // Carry and swing share the exact hammer grip. Only the hand holding it
+    // follows the pose, so the other hand can keep the tongs steady.
+    if (world.holding === hb) fp.followHammer(hammer, 'right');
+    else if (world.offhand === hb) fp.followHammer(hammer, 'left');
     // heat, quench, grind
     let steamAll = 0, hottest = null, hotT = 520; load = 0;
     for (const wp of pieces) {
