@@ -619,6 +619,11 @@ async function boot() {
     // FUN:physics: the X button grabs a prop at once (canGrab: nothing else is usable here), lifting the thumb drops it, a later tap on X while carrying also drops, the throw button tosses it
     onHold: () => !!fun.physics.holdStart?.(), onRelease: () => fun.physics.holdEnd?.(), holding: () => !!fun.physics.world.holding, offHolding: () => !!fun.physics.holdingOff?.(),
     canGrab: () => !!fun.physics.canGrab?.() && !currentAction(),
+    toolAction: () => fun.physics.tools.action('right'),
+    canThrow: () => {
+      const world = fun.physics.world, body = world.holding;
+      return !!body && !body.tool && !body.pinned && !world.braced(body);
+    },
     onThrowStart: () => fun.physics.beginThrow(),
     onThrow: (charged) => charged ? fun.physics.finishThrow() : fun.physics.holdingTool() && fun.physics.useHeld(),
     onThrowCancel: () => fun.physics.cancelThrow(),
@@ -817,7 +822,7 @@ async function boot() {
     status.hidden = true;
   } else {
     const prompt = touchMode ? 'tap to enter' : 'click to enter';
-    status.textContent = playtest ? (targetAvailable ? `playtest · ${prompt}` : `destination unavailable · ${prompt}`) : prompt;
+    status.textContent = playtest ? (targetAvailable ? `temporary playtest · ${prompt}` : `destination unavailable · ${prompt}`) : prompt;
   }
 
   // --- simulation

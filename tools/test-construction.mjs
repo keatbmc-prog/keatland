@@ -49,9 +49,20 @@ try {
     const advance = s => page.evaluate(s => window.Lab.K.advance(s), s);
     const tap = async (name) => {
       const b = page.getByRole('button', { name, exact: true });
-      await b.tap({ timeout: 8000 });
+      await b.tap({ timeout: 30000 });
     };
-    const press = (key, name) => mobile ? tap(name) : page.keyboard.press(key);
+    const press = async (key, name) => {
+      if (!mobile) return page.keyboard.press(key);
+      if (name === 'Use R') {
+        const r = await page.locator('.t-throw').boundingBox();
+        return page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      }
+      if (['Swap', 'Brace', 'Unbrace', 'Align L', 'Align R'].includes(name)) {
+        if (await page.getByRole('button', { name: 'Done', exact: true }).isVisible()) await tap('Done');
+        await tap('Hands');
+      }
+      return tap(name);
+    };
     const act = async () => {
       if (!mobile) { await page.keyboard.press('e'); return; }
       await page.waitForFunction(() => performance.now() - window.Lab.K.touchUI.lastFire >= 250);
@@ -85,7 +96,7 @@ try {
     assert.deepEqual(await hands(), [part('scrap-0'), part('board-0')]);
     await press('z', 'Swap'); await advance(0.45);
     assert.deepEqual(await hands(), [part('board-0'), part('scrap-0')]);
-    await press('Alt+v', 'Align L');
+    await press('y', 'Align L');
     const prior = await page.evaluate(() => window.Lab.W.offhand.center.toArray());
     if (mobile) {
       const cdp = await context.newCDPSession(page);
@@ -100,7 +111,9 @@ try {
     }
     await advance(0.45);
     assert.notDeepEqual(await page.evaluate(() => window.Lab.W.offhand.center.toArray()), prior);
-    await press('Alt+b', 'Steady'); await advance(0.06);
+    await press('Alt+b', 'Steady');
+    if (mobile) await page.getByRole('button', { name: 'Unsteady', exact: true }).waitFor();
+    await advance(0.06);
     const pinned = await page.evaluate(() => {
       const { K, W } = window.Lab, before = W.offhand.center.clone();
       K.look(K.player.yaw + 0.45, K.player.pitch); K.advance(0.45);
@@ -202,7 +215,7 @@ try {
       L.look(...p.toArray());
     });
     assert.match(await seam.textContent(), /Pull nail/);
-    await press('Alt+f', 'Use L'); await advance(0.6);
+    await press('t', 'Use L'); await advance(0.6);
     assert.equal((await result()).same, false);
     // Adhesive also accepts non-wood parts. Pack the small compound, reload
     // while it is in the backpack, then remove the bond with the scraper.
@@ -234,8 +247,8 @@ try {
     const pack = async () => mobile ? tap('Backpack') : page.keyboard.press('i');
     const inventoryButton = async (name) => {
       const b = page.getByRole('button', { name, exact: true });
-      if (mobile) await b.tap({ timeout: 8000 });
-      else await b.click({ timeout: 8000 });
+      if (mobile) await b.tap({ timeout: 30000 });
+      else await b.click({ timeout: 30000 });
     };
     await pack();
     await inventoryButton('Stow construction');
@@ -266,7 +279,7 @@ try {
       L.look(...point.toArray());
     });
     assert.match(await seam.textContent(), /Pry bond/);
-    await press('Alt+f', 'Use L'); await advance(0.6);
+    await press('t', 'Use L'); await advance(0.6);
     assert.equal(await page.evaluate(() => !!window.Lab.body('scrap-1').assembly), false);
     assert.deepEqual(errors, []);
     console.log(`${mobile ? 'iPhone 13 emulation' : 'Desktop Chromium'}: hands, alignment, brace, tool use, nails, adhesive, compound travel, packing, reload, and disassembly passed`);

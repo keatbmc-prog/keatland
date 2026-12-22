@@ -16,7 +16,7 @@ import { SM, SPOTS, V, W } from './layout.js';
 import { Bin, box, cyl, C } from './kit.js';
 import { toolPose } from '../fun/physics/tools.js';
 import { attachComponent, equipmentKind } from './crafting.js';
-import { load as loadSaved, applyRecord, CAP } from './persist.js';
+import { applyRecord, CAP } from './persist.js';
 
 const _ax = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 const local = (p, o = new THREE.Vector3()) => o.copy(p).sub(SM);
@@ -38,7 +38,7 @@ export function tongsGeometry() {
   return b.mesh(null).geometry;
 }
 
-export function buildWork({ root, quality, physics, stations: S, fx, sounds, camera, player, fp, audio, collision, mark, changed }) {
+export function buildWork({ root, quality, physics, stations: S, fx, sounds, camera, player, fp, audio, collision, mark, changed, saved }) {
   const world = physics.world, tools = physics.tools, mob = !!quality.mobile, assist = !!quality.touch;
   const tm = toolMaterial(quality);
   // every piece of steel in the shop, at most MAX (the phone keeps fewer); persist.js keeps them between visits
@@ -68,9 +68,11 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     for (const c of wp.components) c.piece.mesh.geometry.dispose();
   }
   // Renew loose stock at capacity. Worked pieces and assemblies stay until reclaimed.
+  const reclaimable = p => p.body && !p.body.held && !p.clamped && !worked(p);
   function room(skip = null) {
-    if (pieces.length < MAX) return true;
-    const old = pieces.filter((p) => p !== skip && !p.body.held && !p.clamped && !worked(p))
+    const stock = pieces.filter(p => p.body);
+    if (stock.length < MAX) return true;
+    const old = stock.filter(p => p !== skip && reclaimable(p))
       .sort((a, b) => a.touched - b.touched)[0];
     if (!old) return false;
     discard(old);
@@ -96,7 +98,6 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
     }
     return addExisting(wp);
   }
-  const saved = loadSaved();
   if (saved?.pieces.length) {
     saved.pieces.slice(0, MAX).sort((a, b) => a.touched - b.touched)
       .forEach((r, i) => addPiece(r.kind, W(0.1 + (i % 6) * 0.25, 0.62, -4.25), 0, r));
@@ -199,10 +200,31 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const tongsSpec = (holder, jaws = jawLocal, basis = null) => ({
     kind: holder === tb ? 'tongs' : 'crafted tongs',
     // close on the bar you aim at; the tongs then go to your other hand (the main hand is free)
-    use() { if (clamp) { if (clamp.holder === holder) { letGo(); sounds.clang(holder.object.position, 0.3); } return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) { grip(h.wp, holder, jaws, basis); if (world.holding === holder && world.stow()) fp.setHold(null); } else sounds.clang(holder.object.position, 0.15); return true; },
+    actionLabel: () => clamp?.holder === holder ? 'Open' : 'Grip',
+    use() {
+      if (clamp?.holder === holder) {
+        letGo(_v.set(0, 0, 0));
+        onSurf = null;
+        sounds.clang(holder.object.position, 0.3);
+      } else if (!clamp) {
+        const hit = aimBar(assist ? 0.1 : 0.06, 2.4);
+        if (hit) {
+          grip(hit.wp, holder, jaws, basis);
+          if (world.holding === holder && world.stow()) fp.setHold(null);
+        } else sounds.clang(holder.object.position, 0.15);
+      }
+      return true;
+    },
     onDrop() { if (clamp?.holder === holder) { letGo(); onSurf = null; } },
-    // in the other hand, the grab press with the main hand empty: open the jaws (the steel stays where it lies), the tongs come back to the main hand
-    offRelease() { if (clamp?.holder === holder) { letGo(_v.set(0, 0, 0)); sounds.clang(tongs.position, 0.3); } onSurf = null; world.unstow(); fp.setHold({ grip: 1, spread: 0.3 }); return true; },
+    // The old empty-right-hand interaction opens the jaws and returns the tool to that hand.
+    canOffRelease: () => clamp?.holder === holder,
+    offRelease() {
+      if (clamp?.holder !== holder) return false;
+      letGo(_v.set(0, 0, 0)); onSurf = null;
+      sounds.clang(holder.object.position, 0.3);
+      if (world.unstow()) fp.setHold({ grip: 1, spread: 0.3 });
+      return true;
+    },
     // R / the turn button with a bar in the jaws: a quarter turn about its length, the way a smith turns the work
     turn() { if (clamp?.holder !== holder) return false; clamp.rollTo += Math.PI / 2; sounds.clang(tongs.position, 0.2); return true; },
     canTurn: () => clamp?.holder === holder,
@@ -226,7 +248,8 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   };
   /** the tongs' pose so that the clamped bar's middle sits at world point M, the bar running along the horizontal dir */
   function offAim(b, T, q) {
-    const s = clamp && b === clamp.holder && b.held ? surfaceAim() : null; onSurf = s?.at ?? null; if (!s) return;
+    if (clamp?.holder !== b || !b.held) return;
+    const s = surfaceAim(); onSurf = s?.at ?? null; if (!s) return;
     const wp = clamp.wp, mid = wp.n >> 1, F = SPOTS.forge.bed;
     const dir = _ax;
     if (s.at !== 'forge') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
@@ -336,7 +359,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
         continue;
       }
       if (wp.material === 'wood' || wp.displayed != null) continue;
-      if (wp.body.held || wp.clamped || !wp.body.sleeping) wp.mesh.updateMatrixWorld();
+      if (wp.body?.held || wp.clamped || !wp.body?.sleeping) wp.mesh.updateMatrixWorld();
       const c = wp.clamped || wp.demo || !wp.body ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center;
       const lc = local(c, _v), f = SPOTS.forge, q = SPOTS.quench;
       const near = Math.hypot(lc.x - f.x, lc.z - f.z) < 1.4 || Math.hypot(lc.x - q.x, lc.z - q.z) < 0.9;
@@ -369,11 +392,16 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   }
   /** The demonstration piece can be picked up and worked like any other steel. */
   function adopt(wp) {
+    if (wp.body) return wp;
+    // The demonstration already registers the animated blank for heating.
+    // Its finished workpiece must occupy a single stock/save slot.
+    const index = pieces.indexOf(wp);
+    if (index !== -1) pieces.splice(index, 1);
     if (!room()) { wp.mesh.removeFromParent(); wp.mesh.geometry.dispose(); return null; }
     wp.demo = false; wp.fromDemo = true;
     addExisting(wp); world.wake(wp.body); changed(); return wp;
   }
-  S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: () => pieces.length < MAX || pieces.some((p) => !p.body.held && !p.clamped && !worked(p)) ? 'take' : 'reclaim a piece to make room', touch: 'poke', run: restock });
+  S.aims.push({ id: 'stock', at: V(0.25, 0.9, -4.3), r: 0.3, reach: 2.2, label: () => pieces.filter(p => p.body).length < MAX || pieces.some(reclaimable) ? 'take' : 'reclaim a piece to make room', touch: 'poke', run: restock });
   const api = { demoLoad: 0, hissPeak: 0, grindT: 0, pieces, hammer: hb, tongs: tb, update, applyStrike, aimStrike, strikes, restock, adopt, MAX, room, discard, detachBody, addExisting, refreshEquipment, get clamp() { return clamp; }, get onSurface() { return onSurf; }, grip, letGo, pieceOf, toolMaterial: tm };
   return api;
 }

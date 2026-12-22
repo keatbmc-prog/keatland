@@ -19,7 +19,7 @@ import { buildWork } from './work.js';
 import { buildGallery } from './gallery.js';
 import { buildDemo } from './demo.js';
 import { makePortal } from './portal.js';
-import { save as saveShop, load as loadShop } from './persist.js';
+import { openSmithySave } from './persist.js';
 import { blobGeometry } from '../geometry/sweep.js';
 import { organicMaterial } from '../materials/library.js';
 
@@ -36,10 +36,11 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   let dirty = false;
   const changed = () => { dirty = true; };
   const mark = (...args) => resident.mark(...args);
-  const work = buildWork({ root, quality, physics, stations, fx, sounds, camera, player, fp, audio, collision, mark, changed });
+  const saveSession = openSmithySave();
+  const previous = saveSession.loaded;
+  const work = buildWork({ root, quality, physics, stations, fx, sounds, camera, player, fp, audio, collision, mark, changed, saved: previous });
   const gallery = buildGallery({ site, materials: shop.materials, quality });
   const demo = buildDemo({ site, root, quality, stations, work, fx, sounds, time, camera });
-  const previous = loadShop();
   const resident = buildCinderpeed({ site, quality, camera, player, sounds, demo, stations, work, changed, saved: previous?.resident });
   const crafts = buildCrafting({ root, site, world: physics.world, tools: physics.tools, stations, work, quality, fx, sounds,
     mark, changed, scraps: resident.scatter, savedScrap: previous?.scrap });
@@ -47,7 +48,7 @@ export function buildSmithy({ scene, quality, collision, physics, camera, player
   if (previous?.lights) stations.setWorkLights(true, true);
   const saveNow = () => {
     dirty = false;
-    return saveShop(work, { lights: stations.lightsOn, resident: resident.snapshot(), scrap: crafts.stock });
+    return saveSession.save(work, { lights: stations.lightsOn, resident: resident.snapshot(), scrap: crafts.stock });
   };
   const saveWhileActive = () => { if (state.active) saveNow(); };
   addEventListener('pagehide', saveWhileActive);

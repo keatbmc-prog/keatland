@@ -179,7 +179,7 @@ export function createWorkbench({ scene, world, camera, assembly, tools, supplie
       }
       let content = '';
       if (on) {
-        if (target) content = target.label + (touch ? (side === 'left' ? ' · Use L' : ' · Use R') : side === 'left' ? ' · T' : ' · F');
+        if (target) content = target.label + (touch ? (side === 'left' ? ' · Use L' : ' · Use') : side === 'left' ? ' · T' : ' · F');
         else if (until > world.t) content = notice;
         else if (tool === supplies.hammer) content = nailSupply() ? 'Claw hammer · aim at a seam' : 'Claw hammer · bring the nail box closer';
         else if (tool === supplies.adhesive) content = 'Adhesive · ' + tool.stock + ' uses left';

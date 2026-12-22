@@ -279,7 +279,7 @@ export function initPhysics(ctx) {
   addEventListener('blur', () => { S.down = false; S.held = false; turnStart = null; doinking.cancel(); }); // (what you hold stays held: a grab is a toggle)
 
   const hud = quality.touch ? createHandHud({
-    world, canHandle, toggleLeft, swap, brace, useHeld, canAlign,
+    world, canHandle, toggleLeft, swap, brace, useHeld, toolAction: tools.action, canAlign,
     select: toggleAlign, selected: () => selected, aligning: () => aligning,
     turn: turnHeld, adjust: (...args) => world.adjustHeld(...args), pin: side => world.pinHeld(side),
   }) : null;

@@ -1,22 +1,11 @@
 import { playerStorage } from '../core/playerStorage.js';
-// The Smithy remembers your steel: every bar, blade and spike in the shop (where it lies, how it is turned, its shape
-// ring by ring, its heat, whether it was quenched, how far it was ground and polished) and whether the work lights
-// are on, in localStorage, between visits and browser sessions.
-//   save(work, extra) / load() -> { pieces: [...], lights, savedAt } | null       (never throws)
-// Versioned (KEY + v); anything unreadable, the wrong shape or out of range is dropped (a bad piece alone, or the
-// whole record when it cannot be parsed), so a corrupt record can never stop the Smithy from loading. Heat left in
-// the steel cools toward the air while you are away. At most CAP pieces are kept (the least recently touched go).
+// Keep the established key and v1/v2 readers. A checkpoint belongs to the
+// revision this shop instance loaded, so an older tab cannot save over it.
 import { SM, BAY, APRON } from './layout.js';
 import { KINDS, RING_FIELDS } from './metal.js';
 
 export const KEY = 'keatland:smithy', VERSION = 2, CAP = 24;
-let memory = null; // when localStorage is not there (private modes, blocked storage): this session only
-const store = {
-  get() { try { const s = playerStorage.getItem(KEY); return s ?? memory; } catch { return memory; } },
-  set(s) { memory = s; try { playerStorage.setItem(KEY, s); return true; } catch { return false; } },
-  clear() { memory = null; try { playerStorage.removeItem(KEY); } catch { /* nothing to clear */ } },
-};
-export const clearSaved = () => store.clear();
+const BACKUP = KEY + ':previous';
 
 const R5 = (v) => Math.round(v * 1e5) / 1e5;
 const arr = (a, k = R5) => Array.from(a, k);
@@ -29,14 +18,6 @@ export function pieceRecord(wp, attached = false) {
     mid: [R5(wp.centers[wp.n >> 1].x), R5(wp.centers[wp.n >> 1].z)], hardened: !!wp.hardened, strikes: wp.strikes | 0, ground: R5(wp.ground || 0), fromDemo: !!wp.fromDemo, touched: wp.touched || 0,
     p: [R5(p.x - (attached ? 0 : SM.x)), R5(p.y - (attached ? 0 : SM.y)), R5(p.z - (attached ? 0 : SM.z))], q: [R5(q.x), R5(q.y), R5(q.z), R5(q.w)] };
 }
-export function save(work, extra = {}) {
-  if (globalThis.__smithyNoSave) return false; // (tests: leave a planted record alone)
-  try {
-    const list = work.pieces.filter((wp) => !wp.demo && wp.body && !wp.body.removed).sort((a, b) => (b.touched || 0) - (a.touched || 0)).slice(0, CAP);
-    return store.set(JSON.stringify({ v: VERSION, savedAt: Date.now(), ...extra, empty: list.length === 0, pieces: list.map((wp) => pieceRecord(wp)) }));
-  } catch { return false; }
-}
-
 // ---------------------------------------------------------------- reading it back (strictly)
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 function nums(a, len, lo, hi) {
@@ -63,19 +44,108 @@ function readPiece(r, coolK, attached = false) {
   }
   for (let i = 0; i < R; i++) s.temp[i] = 22 + (Math.max(22, s.temp[i]) - 22) * coolK; // it cooled while you were away
   s.mid = Array.isArray(r.mid) ? nums(r.mid, 2, -8, 8) : null;
-  const p = nums(r.p, 3, -50, 50), q = nums(r.q, 4, -1.01, 1.01), ql = Math.hypot(q[0], q[1], q[2], q[3]); if (ql < 0.5) throw 0;
+  // Off-map bodies can still have a valid shape and identity. The shelf
+  // fallback below is safe regardless of the distance they fell or flew.
+  const p = nums(r.p, 3, -Infinity, Infinity), q = nums(r.q, 4, -1.01, 1.01), ql = Math.hypot(q[0], q[1], q[2], q[3]); if (ql < 0.5) throw 0;
   const inside = p[0] > BAY.x0 + 0.1 && p[0] < Math.max(BAY.x1, APRON.x1) - 0.1 && p[2] > BAY.z0 + 0.1 && p[2] < APRON.z1 - 0.1 && p[1] > -0.3 && p[1] < 3.2;
   s.p = attached || inside ? p : null; s.q = [q[0] / ql, q[1] / ql, q[2] / ql, q[3] / ql];
   return s;
 }
-/** the saved Smithy, or null (nothing saved, another version, unreadable) */
-export function load(now = Date.now()) {
-  let o; try { const s = store.get(); if (!s) return null; o = JSON.parse(s); } catch { return null; }
-  if (!o || typeof o !== 'object' || (o.v !== 1 && o.v !== VERSION)) return null;
-  const away = fin(o.savedAt) ? Math.max(0, Math.min(1e8, (now - o.savedAt) / 1000)) : 1e8, coolK = Math.exp(-away / 90);
-  const pieces = []; for (const r of Array.isArray(o.pieces) ? o.pieces.slice(0, CAP) : []) { try { pieces.push(readPiece(r, coolK)); } catch { /* a bad piece is left out */ } }
-  return { pieces, empty: o.v === VERSION && o.empty === true && Array.isArray(o.pieces) && o.pieces.length === 0, resident: o.resident, scrap: o.scrap, lights: o.lights === true, savedAt: fin(o.savedAt) ? o.savedAt : 0, away };
+function decode(raw, now) {
+  let record;
+  try { record = JSON.parse(raw); } catch { return null; }
+  if (!record || (record.v !== 1 && record.v !== VERSION) || !Array.isArray(record.pieces)) return null;
+  const away = fin(record.savedAt) ? Math.max(0, Math.min(1e8, (now - record.savedAt) / 1000)) : 1e8;
+  const coolK = Math.exp(-away / 90), pieces = [], byId = new Map();
+  let readable = record.pieces.length <= CAP;
+  for (const r of record.pieces.slice(0, CAP)) {
+    try {
+      const piece = readPiece(r, coolK);
+      if (piece.id) {
+        const encoded = JSON.stringify(r);
+        const prior = byId.get(piece.id);
+        if (prior !== undefined) {
+          // Older demonstrations could serialize the same finished piece twice.
+          if (encoded !== prior) readable = false;
+          continue;
+        }
+        byId.set(piece.id, encoded);
+      }
+      pieces.push(piece);
+    } catch { readable = false; }
+  }
+  const empty = record.empty === true && record.pieces.length === 0;
+  const validResident = record.resident == null || residentScore(record) >= 0;
+  return {
+    record, pieces, empty, away, resident: validResident ? record.resident : undefined,
+    scrap: record.scrap, lights: record.lights === true,
+    writable: validResident && readable && (empty || pieces.length > 0),
+  };
 }
+
+function residentScore(record) {
+  const score = record?.resident?.score;
+  return Number.isSafeInteger(score) && score >= 0 && score <= 1e9 ? score : -1;
+}
+
+export function openSmithySave(now = Date.now()) {
+  let expected, backupRaw, saved, previous, readOK = false;
+  try {
+    expected = playerStorage.getItem(KEY);
+    backupRaw = playerStorage.getItem(BACKUP);
+    saved = decode(expected, now);
+    previous = decode(backupRaw, now);
+    readOK = true;
+  } catch { /* The shop can be played with storage unavailable. */ }
+  const storedScore = residentScore(saved?.record);
+  const backupScore = residentScore(previous?.record);
+  const recover = previous && (expected === null || backupScore > storedScore);
+  const loaded = saved
+    ? { ...saved, resident: recover ? previous.resident : saved.resident }
+    : recover ? previous : null;
+  let protectedRevision = false;
+  let warned = false;
+  function decline(reason) {
+    if (!warned) console.warn('Smithy progress was left on disk. ' + reason);
+    warned = true;
+    return false;
+  }
+
+  function save(work, extra) {
+    if (globalThis.__smithyNoSave) return false;
+    if (!readOK) return decline('Storage was unavailable when this visit began.');
+    if (expected !== null && !saved?.writable) return decline('The existing record could not be fully loaded.');
+    try {
+      if (playerStorage.getItem(KEY) !== expected) return decline('Another page changed the save. Reload to continue from it.');
+      const currentScore = residentScore({ resident: loaded?.resident });
+      const nextScore = residentScore(extra);
+      if (nextScore < Math.max(currentScore, residentScore(saved?.record))) return decline('The new record would reduce saved resident growth.');
+      const list = work.pieces.filter(wp => !wp.demo && wp.body && !wp.body.removed)
+        .sort((a, b) => (b.touched || 0) - (a.touched || 0)).slice(0, CAP);
+      const record = {
+        ...(saved?.record ?? loaded?.record), ...extra, v: VERSION, savedAt: Date.now(),
+        empty: list.length === 0, pieces: list.map(wp => pieceRecord(wp)),
+      };
+      const next = JSON.stringify(record);
+      // Keep the opening checkpoint for this visit. A newer or stronger
+      // surviving checkpoint is more useful than replacing it with defaults.
+      if (!protectedRevision && saved && residentScore(saved.record) >= backupScore) {
+        if (playerStorage.getItem(BACKUP) !== backupRaw) return decline('Another page changed the recovery checkpoint.');
+        playerStorage.setItem(BACKUP, expected);
+        backupRaw = expected;
+        protectedRevision = true;
+      }
+      playerStorage.setItem(KEY, next);
+      expected = next;
+      saved = { record, writable: true };
+      protectedRevision = true;
+      return true;
+    } catch { return decline('Storage rejected the write.'); }
+  }
+
+  return { loaded, save };
+}
+
 /** a loaded record onto a fresh Workpiece of the same kind (its shape rebuilt from the rings) */
 export function applyRecord(wp, s, attached = false) {
   for (const k of RING_FIELDS) wp[k].set(s[k]);

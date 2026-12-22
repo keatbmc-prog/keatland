@@ -912,13 +912,13 @@ The supply pile is in the hub cavern, a few steps down the hall from the startin
 | Action | Desktop | Phone |
 | --- | --- | --- |
 | Grab or set down | **E** right, **Q** left | **X** right, **Grab L / Set L** left |
-| Transfer, swap, or use both hands | **Z** swaps, **X** braces or unbraces | **Swap**, **Brace / Unbrace** |
-| Operate the held tool | **F** right, **T** left | **Use L**, **Use R** or the right-hand throw/use button |
-| Align a held object | **V** right, **Y** left. Arrows shift, Page Up/Down change depth, Shift makes nudges finer. Wheel turns, Shift+wheel rolls, Ctrl+wheel pitches. | **Align L / Align R** shows drag controls for movement, depth, roll, yaw and pitch |
+| Transfer, swap, or use both hands | **Z** swaps, **X** braces or unbraces | **Hands**, then **Swap** or **Brace / Unbrace** |
+| Operate the held tool | **F** right, **T** left | **Use**, **Grip** or **Open** for the right hand. Use the matching **L** button for a left-hand tool. |
+| Align a held object | **V** right, **Y** left. Arrows shift, Page Up/Down change depth, Shift makes nudges finer. Wheel turns, Shift+wheel rolls, Ctrl+wheel pitches. | **Hands**, then **Align L / Align R**, shows drag controls for movement, depth, roll, yaw and pitch |
 | Hold a workpiece steady | **B** for the aligned hand or right hand, **Alt+B** for left | **Steady** in the alignment controls |
 
 Bring two surfaces together and aim at the seam. Use the claw hammer with the nail box nearby to join wood to wood or metal, or use the adhesive tube on compatible movable props. A small dot marks the joint before you commit. Aim at the seam again with the claw hammer to pull a nail or the scraper to pry an adhesive bond. The game keeps the parts where you positioned them.
 
-Two hands extend your current strength by 30%. Constructions combine their components' mass and need more strength as they get heavier. Each construction can have up to 12 components and span up to 4 metres on an axis. The backpack checks the full dimensions and volume of a stowed construction. Nails and adhesive have 48 uses per supply, and your constructions save in the browser profile. Realm-specific playtest URLs use a temporary profile.
+Two hands extend your current strength by 30%. Constructions combine their components' mass and need more strength as they get heavier. Each construction can have up to 12 components and span up to 4 metres on an axis. The backpack checks the full dimensions and volume of a stowed construction. Nails and adhesive have 48 uses per supply, and your constructions save in the browser profile. Realm and checkpoint playtest URLs start a temporary profile. To resume Smithy and Cinderpeed progress, open the regular game in the same browser profile and at the same site address. The Smithy retains the previous valid checkpoint when it replaces a save.
 
 From a Vite development build, use `window.__keatland.fun.physics.constructionDev` to inspect components and supplies, aim at a body by ID, or checkpoint a save during testing.

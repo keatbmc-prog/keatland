@@ -27,7 +27,14 @@ export function createTools({ world, camera, player }) {
     turn(mode, amount, side) { const b = turner(side); return !!b && specs.get(b).turn(mode, amount, ctx(b)) !== false; },
     canTurn() { return !!turner(); },
     /** the off hand lets go of its work (the tongs open); spec.offRelease(ctx) -> handled? */
-    canOffRelease: () => !!specs.get(heldOff())?.offRelease,
+    action(side) {
+      const body = world.hand(side), spec = specs.get(body);
+      return spec?.use ? { body, label: spec.actionLabel?.() ?? 'Use' } : null;
+    },
+    canOffRelease() {
+      const spec = specs.get(heldOff());
+      return !!spec?.offRelease && (spec.canOffRelease?.() ?? true);
+    },
     offRelease() { const b = heldOff(); return specs.get(b)?.offRelease?.(ctx(b)) ?? false; },
     use(side) { const b = world.hand(side); return specs.get(b)?.use?.(ctx(b)) ?? false; },
     update(dt) { for (const [b, s] of specs) s.update?.(dt, ctx(b)); },

@@ -15,12 +15,12 @@
 // you look there; a blow then works that spot (hot) and cold steel does not move; the blower cranks with the tongs held (hold E / X);
 // the empty main hand's press opens the jaws; R rolls the steel in the off-hand tongs; on the phone, swipes (one starting on the
 // throw button) turn you more than half way round while both hands hold. usage adds: [hands] = only the two-hands desktop part
-// usage: node tools/test-smithy.mjs [url] [desktop|mobile|all]
+// usage: node tools/test-smithy.mjs [url] [desktop|refined|hands|mobile|all]
 import { createRequire } from 'module';
 const require = createRequire(process.env.PW_DIR || '/workspace/keatland/tests/');
 const { chromium, devices } = require('playwright');
 const URL = process.argv.slice(2).find((a) => /^https?:/.test(a)) || 'http://127.0.0.1:4511/';
-const PART = ['desktop', 'mobile', 'hands', 'all'].find((m) => process.argv.includes(m)) || 'all';
+const PART = ['desktop', 'refined', 'mobile', 'hands', 'all'].find((m) => process.argv.includes(m)) || 'all';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 let fails = 0; const ok = (n, c, d) => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined ? ' ' + JSON.stringify(d) : '')); };
@@ -459,7 +459,8 @@ async function mobile() {
   await P.page.context().close();
 }
 
-if (PART === 'desktop' || PART === 'all') { await desktop(); await refined(); }
+if (PART === 'desktop' || PART === 'all') await desktop();
+if (PART === 'desktop' || PART === 'refined' || PART === 'all') await refined();
 if (PART === 'desktop' || PART === 'all' || PART === 'hands') await hands();
 if (PART === 'mobile' || PART === 'all') await mobile();
 await browser.close();
