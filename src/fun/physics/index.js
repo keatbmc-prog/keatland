@@ -231,12 +231,12 @@ export function initPhysics(ctx) {
     if (e.code === 'KeyQ' && !e.repeat && toggleLeft()) { consume(e); return; }
     if (e.code === 'KeyZ' && !e.repeat && swap()) { consume(e); return; }
     if (e.code === 'KeyX' && !e.repeat && brace()) { consume(e); return; }
-    if (e.code === 'KeyV' && !e.repeat && toggleAlign(e.altKey ? 'left' : canAlign('right') ? 'right' : 'left')) { consume(e); return; }
+    if ((e.code === 'KeyV' || e.code === 'KeyY') && !e.repeat && toggleAlign(e.code === 'KeyY' || e.altKey || !canAlign('right') ? 'left' : 'right')) { consume(e); return; }
     if (e.code === 'KeyB' && !e.repeat && world.pinHeld(e.altKey ? 'left' : aligning ? selected : 'right')) { consume(e); return; }
     if (e.code === 'KeyE' && !e.repeat) { if (world.holding && !S.down) { e.stopImmediatePropagation(); if (live() && !(portable() && ctx.travelHeld?.())) letGo(); } else press(e); } // E again: put it down
     else if (e.code === 'KeyE' && S.down) e.stopImmediatePropagation();
     else if (e.code === 'KeyG' && !e.repeat && beginThrow()) { e.preventDefault(); e.stopImmediatePropagation(); }
-    else if (e.code === 'KeyF' && !e.repeat && useHeld(e.shiftKey ? 'thrust' : 'swing', e.altKey ? 'left' : 'right')) consume(e); // (F, a click, or right click: use the tool you carry)
+    else if ((e.code === 'KeyF' || e.code === 'KeyT') && !e.repeat && useHeld(e.shiftKey ? 'thrust' : 'swing', e.code === 'KeyT' || e.altKey ? 'left' : 'right')) consume(e); // (F, a click, or right click: use the tool you carry)
     else if (e.code === 'KeyR' && !e.repeat && (canTurn() || canAnchor() || world.offhand)) {
       turnStart = { time: performance.now(), side: e.altKey ? 'left' : aligning ? selected : undefined };
       e.stopImmediatePropagation();

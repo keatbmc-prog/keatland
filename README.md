@@ -913,8 +913,8 @@ The supply pile is in the hub cavern, a few steps down the hall from the startin
 | --- | --- | --- |
 | Grab or set down | **E** right, **Q** left | **X** right, **Grab L / Set L** left |
 | Transfer, swap, or use both hands | **Z** swaps, **X** braces or unbraces | **Swap**, **Brace / Unbrace** |
-| Operate the held tool | **F** right, **Alt+F** left | **Use L**, **Use R** or the right-hand throw/use button |
-| Align a held object | **V** right, **Alt+V** left. Arrows shift, Page Up/Down change depth, Shift makes nudges finer. Wheel turns, Shift+wheel rolls, Ctrl+wheel pitches. | **Align L / Align R** shows drag controls for movement, depth, roll, yaw and pitch |
+| Operate the held tool | **F** right, **T** left | **Use L**, **Use R** or the right-hand throw/use button |
+| Align a held object | **V** right, **Y** left. Arrows shift, Page Up/Down change depth, Shift makes nudges finer. Wheel turns, Shift+wheel rolls, Ctrl+wheel pitches. | **Align L / Align R** shows drag controls for movement, depth, roll, yaw and pitch |
 | Hold a workpiece steady | **B** for the aligned hand or right hand, **Alt+B** for left | **Steady** in the alignment controls |
 
 Bring two surfaces together and aim at the seam. Use the claw hammer with the nail box nearby to join wood to wood or metal, or use the adhesive tube on compatible movable props. A small dot marks the joint before you commit. Aim at the seam again with the claw hammer to pull a nail or the scraper to pry an adhesive bond. The game keeps the parts where you positioned them.

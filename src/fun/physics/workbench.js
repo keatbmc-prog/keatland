@@ -179,13 +179,13 @@ export function createWorkbench({ scene, world, camera, assembly, tools, supplie
       }
       let content = '';
       if (on) {
-        if (target) content = target.label + (touch ? (side === 'left' ? ' · Use L' : ' · Use R') : side === 'left' ? ' · Alt+F' : ' · F');
+        if (target) content = target.label + (touch ? (side === 'left' ? ' · Use L' : ' · Use R') : side === 'left' ? ' · T' : ' · F');
         else if (until > world.t) content = notice;
         else if (tool === supplies.hammer) content = nailSupply() ? 'Claw hammer · aim at a seam' : 'Claw hammer · bring the nail box closer';
         else if (tool === supplies.adhesive) content = 'Adhesive · ' + tool.stock + ' uses left';
         else if (tool === supplies.scraper) content = 'Scraper · aim at a bonded seam';
         else if (alignment && !touch) content = 'Align ' + (selectedSide === 'left' ? 'left' : 'right') + ' · arrows move · PgUp/PgDn depth · wheel turns · B steadies';
-        else if (!touch && (candidate || world.carried.length)) content = 'Q left · E right · Z swap · X brace · V align';
+        else if (!touch && (candidate || world.carried.length)) content = 'Q left · E right · Z swap · X brace · V/Y align';
         else if (candidate?.opts.kind) content = candidate.opts.kind;
       }
       if (hint.textContent !== content) hint.textContent = content;
