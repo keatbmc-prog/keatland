@@ -7,8 +7,8 @@ const css = `
 }
 body.touch .manipulation-note { bottom: auto; top: 53%; }
 #hand-controls {
-  position: fixed; z-index: 4; left: max(12px, env(safe-area-inset-left)); top: max(57px, calc(env(safe-area-inset-top) + 48px));
-  max-width: 310px; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px;
+  position: fixed; z-index: 4; left: calc(env(safe-area-inset-left, 0px) + 48px); top: max(57px, calc(env(safe-area-inset-top) + 48px));
+  max-width: min(280px, calc(100vw - 115px)); display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px;
   color: #f3eadb; font: 12px/1.15 system-ui, sans-serif; pointer-events: none;
 }
 #hand-controls[hidden], #hand-controls [hidden] { display: none; }
