@@ -134,7 +134,7 @@ try {
     await game(() => {
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
-        if (key.endsWith('.prop.reception-bucket')) throw new Error('storage unavailable');
+        if (key === 'keatland.movableProps.v2') throw new Error('storage unavailable');
         return set.call(this, key, value);
       };
     });

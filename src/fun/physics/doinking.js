@@ -50,11 +50,10 @@ export function createDoinking(world) {
   }
   world.on('impact', materialImpact);
   world.on('reset', (b) => { b.condition = 0; applyCondition(b, 0); });
-  world.on('release', () => { strike = null; charge = null; });
+  world.on('release', (b) => { if (strike?.b === b) strike = null; if (charge?.b === b) charge = null; });
 
-  function swing(mode = 'swing') {
-    const b = world.holding;
-    if (!b || b.tool || charge || strike) return false;
+  function swing(mode = 'swing', b = world.holding) {
+    if (!b || b.tool || b.pinned || charge || strike) return false;
     const length = 2 * Math.max(b.half.x, b.half.y, b.half.z);
     const inertia = Math.sqrt(b.mass) * (0.65 + length * 0.46);
     strike = {
@@ -68,7 +67,7 @@ export function createDoinking(world) {
 
   function heldPose(b, dt) {
     const s = strike;
-    if (!s || s.b !== b) { strike = null; return; }
+    if (!s || s.b !== b) return;
     s.t += dt;
     const t = Math.min(1, s.t / s.duration);
     const wind = Math.sin(Math.PI * t);
@@ -105,7 +104,7 @@ export function createDoinking(world) {
       }
     }
     for (const other of world.bodies) {
-      if (other === b || other.held || other.state === 'tip' || !world.inRealm(other) || s.hit.has(other)) continue;
+      if (other === b || other.assembly || other.held || other.state === 'tip' || !world.inRealm(other) || s.hit.has(other)) continue;
       const reach = b.half.length() + other.half.length() + sweep;
       if (b.center.distanceToSquared(other.center) > reach * reach) continue;
       for (let i = 1; i <= count; i++) {
@@ -134,7 +133,7 @@ export function createDoinking(world) {
     let contact = null;
     velocity.copy(b.vel);
     for (const other of world.bodies) {
-      if (other === b || other.held || other.state === 'tip' || !world.inRealm(other)) continue;
+      if (other === b || other.assembly || other.held || other.state === 'tip' || !world.inRealm(other)) continue;
       const reach = b.ext.length() + other.ext.length() + from.distanceTo(b.center);
       if (other.center.distanceToSquared(from) > reach ** 2) continue;
       if (from.y >= other.top + b.ext.y - 0.025 && b.vel.y <= 0 && !other.opts.fixture) continue; // stack support
@@ -194,7 +193,7 @@ export function createDoinking(world) {
 
   function startCharge() {
     const b = world.holding;
-    if (!b || b.tool || charge) return false;
+    if (!b || b.tool || world.braced(b) || b.pinned || charge) return false;
     strike = null;
     charge = { b, elapsed: 0, since: performance.now() };
     return true;
@@ -203,7 +202,7 @@ export function createDoinking(world) {
   const progress = () => charging() ? Math.min(1, Math.max(charge.elapsed, (performance.now() - charge.since) / 1000) / MAX_CHARGE_SECONDS) : 0;
   function launch(effort = 0) {
     const b = world.holding;
-    if (!b || b.tool) return false;
+    if (!b || b.tool || world.braced(b) || b.pinned) return false;
     camera.getWorldDirection(forward);
     const speed = throwSpeed(b.mass, world.strength, effort);
     world.release(0);
@@ -213,7 +212,7 @@ export function createDoinking(world) {
     return true;
   }
   return {
-    swing, handPose: () => strike?.wind ? strike : null,
+    swing, handPose: () => strike?.wind && strike.b === world.holding ? strike : null,
     nudgeFixture(b, direction, speed) {
       if (b.opts.fixture !== 'pendulum') return;
       b.fixtureVelocity ??= new Vector3();

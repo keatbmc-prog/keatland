@@ -89,7 +89,9 @@ export class TouchControls {
   /** which visible button a touch lands on (the nearest centre within its hit radius), or null */
   hitBtn(t) {
     let best = null, bd = Infinity;
+    const aligning = document.body.classList.contains('aligning-held');
     for (const k in this.btn) {
+      if (aligning && (k === 'strike' || k === 'throw' || k === 'turn')) continue;
       if (k === 'strike' && !this.canStrike?.()) continue;
       if (k === 'throw' && !this.holding?.()) continue; // hidden unless a prop is in the hand
       if (k === 'turn' && !(this.canTurn?.() || this.canAnchor?.())) continue;

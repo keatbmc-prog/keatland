@@ -7,7 +7,7 @@ const volumeOf = (size) => size.reduce((volume, edge) => volume * edge, 1);
 const saveError = 'The backpack could not save that move.';
 
 export function createBackpack({ world, persistence, player, canUse, buildScenery, resetInput, setGrip }) {
-  const items = () => world.bodies.filter((b) => b.packed);
+  const items = () => world.bodies.filter((b) => b.packed && !b.assembly);
   const used = () => items().reduce((sum, b) => sum + volumeOf(sizeOf(b)), 0);
   function stowIssue() {
     const b = world.holding;
@@ -31,10 +31,12 @@ export function createBackpack({ world, persistence, player, canUse, buildScener
       if (issue) return issue;
       if (!persistence.checkpoint(b, { packed: true, falling: false })) return saveError;
       world.holding = null;
+      if (world.offhand === b) world.offhand = null;
       b.packed = true;
       b.state = 'sleep';
       b.vel.set(0, 0, 0);
       b.object.visible = false;
+      b.syncParts();
       resetInput();
       setGrip(false);
       return '';
@@ -55,6 +57,11 @@ export function createBackpack({ world, persistence, player, canUse, buildScener
       b.object.position.copy(position);
       b.syncFromObject();
       b.recovery = { p: position, q: b.object.quaternion.clone() };
+      b.syncParts();
+      for (const { body } of b.parts ?? []) {
+        body.packed = false;
+        body.recovery = { p: body.object.position.clone(), q: body.object.quaternion.clone() };
+      }
       world.grab(b);
       world.stepHeld(b, 0, true);
       b.object.visible = true;

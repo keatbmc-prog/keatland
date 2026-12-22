@@ -144,6 +144,8 @@ export class FirstPersonBody {
     // world never cuts into the hand, and the hand never sinks into a wall you are standing against
     H.mesh.onBeforeRender = (renderer) => renderer.clearDepth();
     camera.add(this.handRoot);
+    this.leftCenter = null;
+    this.leftVis = 0;
     this.avatar = new PlayerAvatar();
     this.body = { mesh: this.avatar.rig.mesh, mat: this.avatar.mat };
     this.bodyRoot = this.avatar.root;
@@ -229,7 +231,53 @@ export class FirstPersonBody {
         charge: this.throwCharge, thrown,
       });
     }
+    this.updateLeftHand(dt, show && P.enabled && !external);
     if (!external) this.cameraNudge(dt);
+  }
+
+  updateLeftHand(dt, show) {
+    const target = show && !!this.leftCenter;
+    if (!target && !this.leftHand) return;
+    if (!this.leftHand) {
+      const { mesh, fb, ti, mat } = this.hand;
+      const left = new THREE.SkinnedMesh(mesh.geometry, mat);
+      const skeleton = makeBones(handBoneSpec());
+      left.add(skeleton[0]); left.updateMatrixWorld(true);
+      left.bind(new THREE.Skeleton(skeleton));
+      left.frustumCulled = false;
+      left.renderOrder = mesh.renderOrder - 1;
+      left.onBeforeRender = mesh.onBeforeRender;
+      const root = new THREE.Group();
+      root.name = 'fp:left-hand'; root.scale.x = -1;
+      root.add(left); this.camera.add(root);
+      this.leftHand = { root };
+      // Fixed palm grip. This arm follows the carry target independently of
+      // the right arm's reach, swing and throw animations.
+      for (const [i, [knuckle, mid, tip]] of fb.entries()) {
+        const curl = 0.86 + i * 0.06;
+        skeleton[knuckle].rotation.x = -curl;
+        skeleton[mid].rotation.x = -curl * 1.15;
+        skeleton[tip].rotation.x = -curl * 0.9;
+      }
+      skeleton[ti].rotation.set(0, 0.29, -0.18);
+      skeleton[ti + 1].rotation.x = -0.34;
+      skeleton[ti + 2].rotation.x = -0.31;
+    }
+    const { root } = this.leftHand;
+    this.leftVis += ((target ? 1 : 0) - this.leftVis) * Math.min(1, dt * 12);
+    root.visible = this.leftVis > 0.025 && show;
+    if (!root.visible) return;
+    const cam = this.camera;
+    if (target) {
+      const at = cam.worldToLocal(this._vX.copy(this.leftCenter));
+      const depth = THREE.MathUtils.clamp(-at.z * 0.62, 0.53, 0.94);
+      const scale = depth / Math.max(0.3, -at.z);
+      const halfWidth = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * depth;
+      root.position.set(THREE.MathUtils.clamp(at.x * scale - 0.075, -halfWidth * 0.86, halfWidth * 0.55),
+        at.y * scale - 0.1, -depth);
+    }
+    root.position.y -= (1 - this.leftVis) * dt * 2;
+    root.rotation.set(0.69, -0.16, -0.32, 'YXZ');
   }
 
   /** a small, quickly fading tilt of the view on contact. The player rewrites the camera each frame it

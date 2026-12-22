@@ -122,7 +122,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const aimBar = (tolAdd, reach = 2.3, skip = null, clamped = false) => {
     const o = camera.position, d = camera.getWorldDirection(_d); let best = null;
     for (const wp of pieces) {
-      if (wp === skip || wp.demo || wp.displayed != null || !wp.body || (wp.clamped && !clamped) || wp.body.held) continue;
+      if (wp === skip || wp.demo || wp.displayed != null || !wp.body || (wp.clamped && !clamped) || (wp.body.held && !(clamped && wp.body.pinned))) continue;
       if ((wp.clamped ? wp.ringWorld(wp.n >> 1, _w) : wp.body.center).distanceTo(o) > reach + 0.5) continue;
       wp.mesh.updateMatrixWorld();
       for (let i = 0; i <= wp.n; i++) {
@@ -199,13 +199,13 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   const tongsSpec = (holder, jaws = jawLocal, basis = null) => ({
     kind: holder === tb ? 'tongs' : 'crafted tongs',
     // close on the bar you aim at; the tongs then go to your other hand (the main hand is free)
-    use() { if (clamp) { letGo(); sounds.clang(holder.object.position, 0.3); return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) { grip(h.wp, holder, jaws, basis); if (world.holding === holder) { world.stow(); fp.setHold(null); } } else sounds.clang(holder.object.position, 0.15); return true; },
-    onDrop() { letGo(); onSurf = null; },
+    use() { if (clamp) { if (clamp.holder === holder) { letGo(); sounds.clang(holder.object.position, 0.3); } return true; } const h = aimBar(assist ? 0.1 : 0.06, 2.4); if (h) { grip(h.wp, holder, jaws, basis); if (world.holding === holder && world.stow()) fp.setHold(null); } else sounds.clang(holder.object.position, 0.15); return true; },
+    onDrop() { if (clamp?.holder === holder) { letGo(); onSurf = null; } },
     // in the other hand, the grab press with the main hand empty: open the jaws (the steel stays where it lies), the tongs come back to the main hand
-    offRelease() { if (clamp) { letGo(_v.set(0, 0, 0)); sounds.clang(tongs.position, 0.3); } onSurf = null; world.unstow(); fp.setHold({ grip: 1, spread: 0.3 }); return true; },
+    offRelease() { if (clamp?.holder === holder) { letGo(_v.set(0, 0, 0)); sounds.clang(tongs.position, 0.3); } onSurf = null; world.unstow(); fp.setHold({ grip: 1, spread: 0.3 }); return true; },
     // R / the turn button with a bar in the jaws: a quarter turn about its length, the way a smith turns the work
-    turn() { if (!clamp) return false; clamp.rollTo += Math.PI / 2; sounds.clang(tongs.position, 0.2); return true; },
-    canTurn: () => !!clamp,
+    turn() { if (clamp?.holder !== holder) return false; clamp.rollTo += Math.PI / 2; sounds.clang(tongs.position, 0.2); return true; },
+    canTurn: () => clamp?.holder === holder,
   });
   tools.registerTool(tb, tongsSpec(tb));
   // ---- the off hand's tongs over the anvil or the fire: where the steel lies (null: low on the left, in the air)
@@ -226,7 +226,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   };
   /** the tongs' pose so that the clamped bar's middle sits at world point M, the bar running along the horizontal dir */
   function offAim(b, T, q) {
-    const s = clamp && b === clamp.holder && world.offhand === b ? surfaceAim() : null; onSurf = s?.at ?? null; if (!s) return;
+    const s = clamp && b === clamp.holder && b.held ? surfaceAim() : null; onSurf = s?.at ?? null; if (!s) return;
     const wp = clamp.wp, mid = wp.n >> 1, F = SPOTS.forge.bed;
     const dir = _ax;
     if (s.at !== 'forge') { const cx = (onFace.x0 + onFace.x1) / 2; dir.set(Math.sign(cx - (player.position.x - SM.x)) || 1, 0, 0); } // along the face, away from you
@@ -277,7 +277,7 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
       if (kind === 'crafted chisel') api.crafting?.use('cut');
       else applyStrike(aimStrike(), Math.min(1, 0.5 + b.mass));
       return true;
-    }, turn: (mode, amount) => world.turnHeld(mode, amount) });
+    }, turn: (mode, amount) => world.turnHeld(mode, amount, world.offhand === b ? 'left' : 'right') });
   }
   for (const wp of pieces) refreshEquipment(wp);
   world.on('grab', (b) => {
@@ -306,12 +306,12 @@ export function buildWork({ root, quality, physics, stations: S, fx, sounds, cam
   }
   function update(dt) {
     if (clamp && clamp.roll !== clamp.rollTo) clamp.roll = Math.min(clamp.rollTo, clamp.roll + dt * 9);
-    if (ouch) { const b = ouch.body; if (world.holding === b) { world.release(0); fp.setHold(null); b.vel.set((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6); sounds.sizzle(b.center); audio?.grunt?.(0.7, 1.15); player.shake = Math.max(player.shake, 0.3); fx.smoke(local(b.center), 2); } ouch = null; }
+    if (ouch) { const b = ouch.body; if (b.held) { world.releaseHand(world.holding === b ? 'right' : 'left', 0); if (!world.holding) fp.setHold(null); b.vel.set((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6); sounds.sizzle(b.center); audio?.grunt?.(0.7, 1.15); player.shake = Math.max(player.shake, 0.3); fx.smoke(local(b.center), 2); } ouch = null; }
     placeClamped();
     // the hammer's swing over its carried pose
     if (swing) {
       swing.t += dt; const s = swing.t;
-      if (world.holding !== hb) swing = null;
+      if (!hb.held) swing = null;
       else {
         const restQ = hammer.quaternion.clone(), restP = hammer.position.clone();
         const right = _v.set(1, 0, 0).applyQuaternion(camera.quaternion);

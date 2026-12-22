@@ -25,6 +25,13 @@ const origin = new Vector3(), end = new Vector3();
 
 function proxies(b) {
   if (proxyCache.has(b)) return proxyCache.get(b);
+  if (b.parts) {
+    const shapes = b.parts.map(({ body, offset, q }) => ({
+      offset: offset.clone().sub(b.offset), orientation: q, size: body.half, radius: body.half.length(),
+    }));
+    proxyCache.set(b, shapes);
+    return shapes;
+  }
   const shapes = [];
   const root = b.object;
   if (root.isGroup && !b.opts.fixture) {

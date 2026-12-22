@@ -531,7 +531,7 @@ async function boot() {
     if (touchMode && a?.scene) { actionsFired++; a.run(); return; }
     const recentAction = lastAction && !lastAction.freshOnly && !(touchMode && lastAction.scene) && simTime - lastActionT < 0.45 ? lastAction : null;
     // FUN:physics: the main hand empty, the other hand holding (the tongs), nothing to use here: the other hand lets go of its work
-    if (!a && !recentAction && fun.physics.holdingOff?.() && !fun.physics.world.holding) { fun.physics.letGo(); return; }
+    if (!a && !recentAction && !fun.physics.world.holding && fun.physics.letGo()) return;
     if (fp.busyReaching) return; // a second press while the hand is still going out: ignored (no double fire)
     // touch: the ring stays lit for a short grace after the action goes out of range; honour a tap in it
     a ??= recentAction;
@@ -585,7 +585,7 @@ async function boot() {
         }
       }
     },
-    buildScenery: (origin) => ({ story: ensureStory, encounters: ensureEnc })[origin]?.(),
+    buildScenery: (origin) => ({ hub: () => cavern.finish(), story: ensureStory, works: ensureStory, encounters: ensureEnc })[origin]?.(),
     travelHeld: () => {
       if (!currentAction()?.travel) return false;
       player.onInteract();
@@ -622,7 +622,7 @@ async function boot() {
     onThrowStart: () => fun.physics.beginThrow(),
     onThrow: (charged) => charged ? fun.physics.finishThrow() : fun.physics.holdingTool() && fun.physics.useHeld(),
     onThrowCancel: () => fun.physics.cancelThrow(),
-    canStrike: () => !!fun.physics.world.holding && !fun.physics.holdingTool(),
+    canStrike: () => !!fun.physics.world.holding && !fun.physics.holdingTool() && !fun.physics.world.holding.pinned,
     onStrike: (mode) => fun.physics.useHeld(mode),
     onTurn: () => fun.physics.turnHeld?.('flip'), onAnchor: () => fun.physics.anchor(), canAnchor: () => fun.physics.canAnchor(), canTurn: () => !!fun.physics.canTurn?.(), // turn over what you carry (the tongs: roll the bar)
     onTap: (x, y) => { // tap a gallery photo to open it (in the smithy, with a tool in hand: use it)

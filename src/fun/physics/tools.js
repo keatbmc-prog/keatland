@@ -15,7 +15,7 @@ export function createTools({ world, camera, player }) {
   world.on('release', (b) => specs.get(b)?.onDrop?.(ctx(b)));
   const held = () => { const b = world.holding; return b && specs.has(b) ? b : null; };
   const heldOff = () => { const b = world.offhand; return b && specs.has(b) ? b : null; }; // a tool kept in the off hand (two hands: the tongs)
-  const turner = () => { for (const b of [held(), heldOff()]) { const s = b && specs.get(b); if (s?.turn && (s.canTurn?.() ?? true)) return b; } return null; };
+  const turner = (side) => { for (const b of side ? [world.hand(side)] : [held(), heldOff()]) { const s = b && specs.get(b); if (s?.turn && (s.canTurn?.() ?? true)) return b; } return null; };
   return {
     specs,
     registerTool(body, spec) { specs.set(body, spec); body.tool = spec.kind ?? true; return body; },
@@ -24,11 +24,12 @@ export function createTools({ world, camera, player }) {
     heldKind() { const b = held(); return b ? specs.get(b).kind ?? null : null; },
     offKind() { const b = heldOff(); return b ? specs.get(b).kind ?? null : null; },
     // the turn goes to the main hand's tool when it can turn, else to the off hand's (the tongs roll the bar while the hammer is up)
-    turn(mode, amount) { const b = turner(); return !!b && specs.get(b).turn(mode, amount, ctx(b)) !== false; },
+    turn(mode, amount, side) { const b = turner(side); return !!b && specs.get(b).turn(mode, amount, ctx(b)) !== false; },
     canTurn() { return !!turner(); },
     /** the off hand lets go of its work (the tongs open); spec.offRelease(ctx) -> handled? */
-    offRelease() { const b = heldOff(); return !!b && specs.get(b).offRelease?.(ctx(b)) !== false; },
-    use() { const b = held(); if (!b) return false; return specs.get(b).use?.(ctx(b)) !== false; },
+    canOffRelease: () => !!specs.get(heldOff())?.offRelease,
+    offRelease() { const b = heldOff(); return specs.get(b)?.offRelease?.(ctx(b)) ?? false; },
+    use(side) { const b = world.hand(side); return specs.get(b)?.use?.(ctx(b)) ?? false; },
     update(dt) { for (const [b, s] of specs) s.update?.(dt, ctx(b)); },
   };
 }

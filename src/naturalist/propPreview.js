@@ -17,6 +17,7 @@ const names = {
 };
 
 export function propName(body) {
+  if (body.parts || body.id?.startsWith('construction:')) return body.opts.kind;
   return names[body.id] ?? names[body.id?.replace(/-[a-z0-9]$/, '')] ?? 'Held object';
 }
 
@@ -45,11 +46,11 @@ export function propPreview(body) {
   canvas.width = canvas.height = 112;
   const pen = canvas.getContext('2d');
   const root = body.object;
-  root.updateWorldMatrix(true, true);
+  root.updateWorldMatrix(true, !body.parts);
   const local = root.matrixWorld.clone().invert();
   const transform = new Matrix4(), vertex = new Vector3();
   const parts = [];
-  root.traverse((mesh) => {
+  const project = (mesh) => {
     const vertices = mesh.geometry?.attributes.position;
     if (!mesh.isMesh || !vertices) return;
     transform.multiplyMatrices(local, mesh.matrixWorld);
@@ -66,7 +67,12 @@ export function propPreview(body) {
     const fill = color ? '#' + (material?.color?.clone().setRGB(color.getX(0), color.getY(0), color.getZ(0)).getHexString() ?? '92867a')
       : '#' + (material?.color?.getHexString() ?? '92867a');
     parts.push({ points: outline(points), depth: depth / vertices.count, fill });
-  });
+  };
+  if (body.parts) for (const { body: component } of body.parts) {
+    component.object.updateWorldMatrix(true, true);
+    component.object.traverse(project);
+  }
+  else root.traverse(project);
   const points = parts.flatMap((part) => part.points);
   if (points.length) {
     const minX = Math.min(...points.map((p) => p.x)), maxX = Math.max(...points.map((p) => p.x));

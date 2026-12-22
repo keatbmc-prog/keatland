@@ -45,7 +45,7 @@ export class Body {
     this.mesh = this.obj = object; // aliases for Yardhand's adapter (src/oddities/grabbable.js)
   }
   syncFromObject() { this.center.copy(this.offset).applyQuaternion(this.object.quaternion).add(this.object.position); this.updateExt(); }
-  syncToObject() { this.object.position.copy(this.offset).applyQuaternion(this.object.quaternion).negate().add(this.center); }
+  syncToObject() { this.object.position.copy(this.offset).applyQuaternion(this.object.quaternion).negate().add(this.center); this.syncParts(); }
   updateExt() { // |R| * half
     this.inverse.copy(this.object.quaternion).invert();
     _m.makeRotationFromQuaternion(this.object.quaternion); const e = _m.elements, h = this.half;
@@ -68,6 +68,16 @@ export class Body {
     }
     return normalY >= 0.58 ? this.center.y + high : null;
   }
+  /** Compound members keep their original bodies. Only the root is integrated. */
+  syncParts() {
+    for (const { body, p, q } of this.parts ?? []) {
+      body.object.position.copy(p).applyQuaternion(this.object.quaternion).add(this.object.position);
+      body.object.quaternion.copy(this.object.quaternion).multiply(q);
+      body.realm = this.realm;
+      body.object.visible = this.sys.inRealm(this);
+      body.syncFromObject();
+    }
+  }
   get bottom() { return this.center.y - this.ext.y; }
   get top() { return this.center.y + this.ext.y; }
   get held() { return this.state === 'held'; }
@@ -89,11 +99,10 @@ export class GrabbableWorld {
     this.bodies = []; this.maxActive = maxActive ?? (quality.mobile ? 10 : 24); this.maxTotal = quality.mobile ? 32 : 64; this._n = 0; this.spawnParent = null;
     this.realm = null; this.strength = 0;
     this.holding = null; this.listeners = {}; this.t = 0; this.enabled = true;
-    // two hands: `holding` is the main (right) hand; `offhand` is the other (left) one, where a tool that is busy holding
-    // something (the tongs with steel in their jaws) is kept while the main hand works. stow() / unstow() / releaseOff().
-    this.offhand = null; this._prevOff = new THREE.Vector3(); this.offTarget = new THREE.Vector3(); this.offQ = new THREE.Quaternion();
+    // Both slots point to the same body during a braced lift.
+    this.offhand = null; this.offTarget = new THREE.Vector3(); this.offQ = new THREE.Quaternion();
     this._exclude = null; this._obs = [];
-    this.holdTarget = new THREE.Vector3(); this._prevHold = new THREE.Vector3();
+    this.holdTarget = new THREE.Vector3();
     // body tops are offered to the movement lane's y-aware collision through addDynamic (obstacles carry top/bottom/standR):
     // the player stands on them as kind 'body' (no portals while perched), not as plain ground
     collision.addDynamic(() => this.obstacles());
@@ -106,14 +115,23 @@ export class GrabbableWorld {
     object.userData.body = b;
     return b;
   }
-  remove(b) { this.wakeAbove(b); if (this.holding === b) this.release(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; b.object.parent?.remove(b.object); b.removed = true; }
+  remove(b) { this.wakeAbove(b); if (this.holding === b) this.release(); if (this.offhand === b) this.releaseOff(); const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1); if (b.object.userData.body === b) delete b.object.userData.body; b.object.parent?.remove(b.object); b.removed = true; }
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => this.off(ev, fn); }
   off(ev, fn) { const l = this.listeners[ev]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
   emit(ev, b, info = EMPTY) { b?.opts?.['on' + ev[0].toUpperCase() + ev.slice(1)]?.(b, info); const l = this.listeners[ev]; if (l) for (let i = 0; i < l.length; i++) l[i](b, info); }
-  inRealm(b) { return !b.removed && !b.packed && (this.realm === null || b.realm === this.realm); }
-  hasStrength(b) { return !!b?.grab && (b.opts.lift ?? 0) <= this.strength; }
-  canLift(b) { return this.hasStrength(b) && this.inRealm(b) && !b.anchored; }
-  canAnchor(b) { return !!b?.opts.persist && this.inRealm(b) && !b.tool; }
+  inRealm(b) { b = b.assembly ?? b; return !b.removed && !b.packed && (this.realm === null || b.realm === this.realm); }
+  hand(side = 'right') { return side === 'left' ? this.offhand : this.holding; }
+  setHand(side, b) { if (side === 'left') this.offhand = b; else this.holding = b; }
+  get carried() {
+    if (!this.holding) return this.offhand ? [this.offhand] : [];
+    return this.offhand && this.offhand !== this.holding ? [this.holding, this.offhand] : [this.holding];
+  }
+  braced(b) { return !!b && this.holding === b && this.offhand === b; }
+  hasStrength(b, both = false) {
+    return !!b?.grab && (b.opts.lift ?? 0) <= this.strength * (both ? 1.3 : 1);
+  }
+  canLift(b, both = false) { return this.hasStrength(b, both) && this.inRealm(b) && !b.anchored && !b.assembly; }
+  canAnchor(b) { return !!b?.opts.persist && this.inRealm(b) && !b.tool && !b.parts; }
   toggleAnchor(b) {
     if (!this.canAnchor(b) || b === this.offhand) return false;
     if (b.anchored) {
@@ -139,7 +157,14 @@ export class GrabbableWorld {
   pick(o, dir, reach = 2.4) {
     let best = null;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held) continue;
+      if (!this.inRealm(b) || b.held || b.assembly) continue;
+      if (b.parts) {
+        for (const { body } of b.parts) {
+          const d = this.rayBody(body, o, dir, reach);
+          if (d !== null && (!best || d < best.d)) best = { body: b, component: body, d };
+        }
+        continue;
+      }
       const c = b.center, e = b.ext; let t0 = 0, t1 = reach, hit = true;
       for (const k of AXES) {
         const lo = c[k] - e[k] - 0.04, hi = c[k] + e[k] + 0.04;
@@ -151,34 +176,83 @@ export class GrabbableWorld {
     }
     return best;
   }
+  rayBody(b, origin, dir, reach) {
+    const from = origin.clone().sub(b.center).applyQuaternion(b.inverse);
+    const along = dir.clone().applyQuaternion(b.inverse);
+    let near = 0, far = reach;
+    for (const k of AXES) {
+      if (Math.abs(along[k]) < 1e-7) {
+        if (Math.abs(from[k]) > b.half[k]) return null;
+        continue;
+      }
+      const a = (-b.half[k] - from[k]) / along[k], z = (b.half[k] - from[k]) / along[k];
+      near = Math.max(near, Math.min(a, z)); far = Math.min(far, Math.max(a, z));
+      if (near > far) return null;
+    }
+    return near;
+  }
   /** phones: pick(), else the grabbable nearest the view axis (within ~18 degrees, in reach), so a thumb does not need a pixel-exact crosshair */
   pickNear(o, dir, reach = 2.4, cosMin = 0.95) {
     const r = this.pick(o, dir, reach); if (r) return r;
     let best = null, bc = cosMin;
     for (const b of this.bodies) {
-      if (b.held || (!this.canLift(b) && !b.anchored)) continue;
+      if (b.held || b.assembly || !this.inRealm(b) || (!this.canLift(b) && !b.anchored)) continue;
       _v.copy(b.center).sub(o); const d = _v.length(); if (d < 1e-4 || d - Math.max(b.ext.x, b.ext.y, b.ext.z) > reach) continue;
       const c = _v.dot(dir) / d; if (c > bc) { bc = c; best = { body: b, d }; }
     }
     return best;
   }
   /** pick up `b` (it springs to a point in front of the camera until release()) */
-  grab(b) {
-    if (!this.canLift(b) || b.held) return false;
-    if (this.holding) this.release();
-    this.wakeAbove(b); b.tipS = null; b.state = 'held'; b.moved = true; this.holding = b;
-    b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0; b.turns = [];
-    this.computeHold(b); this._prevHold.copy(b.center); b.vel.set(0, 0, 0);
+  grab(b, side = 'right', both = false) {
+    if (!this.canLift(b, both) || b.held || (both && (this.holding || this.offhand || b.tool))) return false;
+    if (this.hand(side)) this.releaseHand(side, 0);
+    this.wakeAbove(b); b.tipS = null; b.state = 'held'; b.moved = true; this.setHand(side, b);
+    if (both) this.offhand = this.holding = b;
+    this.resetHold(b);
+    b.vel.set(0, 0, 0);
     this.emit('grab', b); return true;
+  }
+  resetHold(b) {
+    b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0;
+    b.turns = []; b.adjust = null; b.pinned = null;
+  }
+  brace(b) {
+    if (this.braced(b)) return this.releaseOff(0);
+    if (!b || b.tool || (this.holding && this.offhand) || !this.hasStrength(b, true)) return false;
+    this.holding = this.offhand = b;
+    return true;
+  }
+  swapHands() {
+    if (!this.carried.length || this.braced(this.holding)) return false;
+    [this.holding, this.offhand] = [this.offhand, this.holding];
+    return true;
+  }
+  adjustHeld(side, x, y, depth) {
+    const b = this.hand(side);
+    if (!b || b.opts.hold?.q) return false;
+    const a = b.adjust ??= new THREE.Vector3();
+    a.set(THREE.MathUtils.clamp(a.x + x, -0.85, 0.85), THREE.MathUtils.clamp(a.y + y, -0.85, 0.85),
+      THREE.MathUtils.clamp(a.z + depth, -0.55, 0.85));
+    b.pinned = null;
+    return true;
+  }
+  pinHeld(side) {
+    const b = this.hand(side);
+    if (!b || b.opts.hold?.q) return false;
+    if (b.pinned) this.resetHold(b);
+    else { b.pinned = true; b.vel.set(0, 0, 0); }
+    return true;
   }
   /**
    * turn what you hold (bodies made with opts.turn; not a tool: a tool keeps its pose in the hand). mode: 'flip' = turn it over (half a turn about
    * the axis across your view), 'yaw' = a turn about the vertical by `amount` (radians), 'tilt' = about the axis along
    * your view. The turn eases in over a few frames and the pose is kept (it turns with you, as a held thing does).
    */
-  turnHeld(mode = 'flip', amount = Math.PI / 8) {
-    const b = this.holding; if (!b || b.opts.hold?.q || !b.opts.turn) return false; // (opt-in: opts.turn on the body)
+  turnHeld(mode = 'flip', amount = Math.PI / 8, side = 'right') {
+    const b = this.hand(side); if (!b || b.opts.hold?.q || !b.opts.turn) return false; // (opt-in: opts.turn on the body)
     const y = b.holdYaw, axis = mode === 'yaw' ? new THREE.Vector3(0, 1, 0) : mode === 'tilt' ? new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)) : new THREE.Vector3(Math.cos(y), 0, -Math.sin(y));
+    if (b.pinned) this.resetHold(b);
+    if (b.turns.length >= 16) return false;
     (b.turns ||= []).push({ axis, left: mode === 'flip' ? Math.PI : amount });
     this.emit('turn', b, { mode }); return true;
   }
@@ -191,10 +265,11 @@ export class GrabbableWorld {
    * set what you hold down where you aim (the first prop surface or floor along the view ray within reach), keeping
    * the way it is turned; nothing in reach: it is just let go (no throw). Returns the body.
    */
-  placeHeld(reach = 2.4, releaseScale = 0) {
-    const b = this.holding, cam = this.camera; if (!b || !cam) return this.release(releaseScale);
+  placeHeld(reach = 2.4, releaseScale = 0, side = 'right') {
+    const b = this.hand(side), cam = this.camera;
+    if (!b || !cam || this.braced(b) || b.pinned || b.adjust) return this.releaseHand(side, 0);
     while (b.turns?.length) this._stepTurns(b, 1);
-    this.computeHold(b);
+    this.computeHold(b, side);
     const o = cam.position, d = cam.getWorldDirection(new THREE.Vector3()); let hit = null;
     this._exclude = b;
     for (let t = 0.25; t <= reach; t += 0.02) {
@@ -203,35 +278,39 @@ export class GrabbableWorld {
       if (gy !== null && y - gy < 0.03) { hit = { x, z, y: gy }; break; }
     }
     this._exclude = null;
-    if (!hit) return this.release(releaseScale);
+    if (!hit) return this.releaseHand(side, releaseScale);
     const c = b.center; c.set(hit.x, hit.y + b.ext.y + 0.004, hit.z);
     b.syncToObject(); b.vel.set(0, 0, 0);
-    this.holding = null; b.turns = []; b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: 0, placed: true }); return b;
+    return this.releaseHand(side, 0, { placed: true });
   }
-  /** move what the main hand holds to the off hand (it stays held, low on the left; the main hand is free). Returns the body. */
   stow() {
-    const b = this.holding; if (!b) return null; if (this.offhand) this.releaseOff();
-    this.holding = null; this.offhand = b; b.turns = []; this._prevOff.copy(b.center); this.emit('stow', b); return b;
+    const b = this.holding;
+    if (!b || this.offhand) return null;
+    this.swapHands(); this.emit('stow', b); return b;
   }
-  /** the off hand's body back into the (empty) main hand */
   unstow() {
-    const b = this.offhand; if (!b || this.holding) return null;
-    this.offhand = null; this.holding = b; b.holdQ.copy(b.object.quaternion); b.holdYaw = this.player?.yaw ?? 0; b.turns = []; this._prevHold.copy(b.center);
-    this.emit('unstow', b); return b;
+    const b = this.offhand;
+    if (!b || this.holding) return null;
+    this.swapHands(); this.emit('unstow', b); return b;
   }
-  /** let go of what the off hand holds (it drops where it is) */
-  releaseOff(throwScale = 0) {
-    const b = this.offhand; if (!b) return null;
-    this.offhand = null; b.vel.multiplyScalar(throwScale); b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: b.vel.length(), off: true }); return b;
-  }
-  /** let go of what you hold; `throwScale` scales the carried velocity (0 = just drop it) */
-  release(throwScale = 1) {
-    const b = this.holding; if (!b) return null;
-    this.holding = null; b.vel.multiplyScalar(throwScale); b.vel.clampLength(0, MAX_V);
-    b.state = 'sleep'; this.wake(b); this.emit('release', b, { speed: b.vel.length() }); return b;
+  releaseOff(scale = 0) { return this.releaseHand('left', scale); }
+  release(scale = 1) { return this.releaseHand('right', scale); }
+  releaseHand(side, scale = 0, info = {}) {
+    const b = this.hand(side);
+    if (!b) return null;
+    const shared = this.braced(b);
+    this.setHand(side, null);
+    if (shared && this.hasStrength(b)) return b;
+    if (shared) this.setHand(side === 'left' ? 'right' : 'left', null);
+    b.pinned = null;
+    b.vel.multiplyScalar(scale).clampLength(0, MAX_V);
+    b.state = 'sleep'; this.wake(b);
+    this.emit('release', b, { speed: b.vel.length(), off: side === 'left', ...info });
+    return b;
   }
   /** a push on `b` along the horizontal `dir` (unit-ish) with `strength` (m/s for a mass-1 body); tall things topple */
   shove(b, dir, strength = 3) {
+    b = b?.assembly ?? b;
     if (!b || b.held || b.anchored) return;
     if (b.opts.fixture) { this.doinking?.nudgeFixture(b, dir, strength / b.mass); return; }
     _v.set(dir.x, 0, dir.z); if (_v.lengthSq() < 1e-6) return; _v.normalize();
@@ -247,7 +326,7 @@ export class GrabbableWorld {
     let best = null;
     this.surfaceBody = null;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held || b === this._exclude || b.state === 'tip' || b.opts.fixture) continue;
+      if (!this.inRealm(b) || b.held || (b.assembly ?? b) === this._exclude || b.parts || b.assembly?.held || b.state === 'tip' || b.opts.fixture) continue;
       const y = b.surface(x, z);
       if (y !== null && y <= maxY && (best === null || y > best)) {
         best = y;
@@ -262,7 +341,7 @@ export class GrabbableWorld {
     return y === null ? null : { y, body: this.surfaceBody };
   }
   /** put every body back where the world started it (also forgets the session copy) */
-  resetAll() { this.release(0); this.releaseOff(0); for (const b of this.bodies) { if (b.packed) continue; b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.anchored = false; b.support = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
+  resetAll() { this.release(0); this.releaseOff(0); this.emit('resetAssembly', null); for (const b of this.bodies) { if (b.packed) continue; b.object.position.copy(b.home.p); b.object.quaternion.copy(b.home.q); b.syncFromObject(); b.vel.set(0, 0, 0); b.state = 'sleep'; b.tipS = null; b.anchored = false; b.support = null; b.moved = false; b.realm = b.homeRealm; b.recovery = null; this.emit('reset', b); } }
 
   // ---------------------------------------------------------------- interfaces.md section 3 names (thin adapters)
   /** kinds for spawn(): defineKind('stool', { make: () => Mesh, mass, grabbable, standable, tip }) */
@@ -283,10 +362,10 @@ export class GrabbableWorld {
     // over the total cap: the oldest sleeping body of the same kind that nobody holds goes
     b.opts.kind = kind;
     const count = this.bodies.filter((body) => !body.opts.persist && !body.opts.fixture).length;
-    if (count > this.maxTotal) { const old = this.bodies.find((o) => o !== b && o.sleeping && o.opts.kind); if (old) { old.object.parent?.remove(old.object); this.remove(old); } }
+    if (count > this.maxTotal) { const old = this.bodies.find((o) => o !== b && !o.opts.persist && o.sleeping && o.opts.kind); if (old) { old.object.parent?.remove(old.object); this.remove(old); } }
     return b;
   }
-  impulse(b, v) { if (!b || b.held || b.anchored) return; this.wake(b); this.wakeAbove(b); b.vel.addScaledVector(v, 1 / Math.max(0.2, b.mass)).clampLength(0, MAX_V); }
+  impulse(b, v) { b = b?.assembly ?? b; if (!b || b.held || b.anchored) return; this.wake(b); this.wakeAbove(b); b.vel.addScaledVector(v, 1 / Math.max(0.2, b.mass)).clampLength(0, MAX_V); }
   counts() { const a = this.active; return { total: this.bodies.length, awake: a, sleeping: this.bodies.length - a }; }
   update(dt) { this.step(dt); }
   get colliders() {
@@ -294,12 +373,12 @@ export class GrabbableWorld {
   }
 
   // ---------------------------------------------------------------- simulation
-  wake(b) { if (b.anchored) return; if (b.state === 'sleep') { b.state = 'awake'; b.still = 0; b.wokeAt = this.t; this.enforceCap(b); } b.moved = true; }
+  wake(b) { b = b.assembly ?? b; if (b.anchored) return; if (b.state === 'sleep') { b.state = 'awake'; b.still = 0; b.wokeAt = this.t; this.enforceCap(b); } b.moved = true; }
   /** wake whatever rests on b (it is about to move) */
   wakeAbove(b, depth = 0) {
     if (depth >= this.bodies.length) return;
     for (const o of this.bodies) {
-      if (o === b || o.packed || o.realm !== b.realm || !o.sleeping || o.anchored) continue;
+      if (o === b || o.assembly || o.packed || o.realm !== b.realm || !o.sleeping || o.anchored) continue;
       if (o.support !== b && (Math.abs(o.bottom - b.top) >= 0.08 || !overlapXZ(o, b))) continue;
       this.wake(o);
       this.wakeAbove(o, depth + 1);
@@ -378,8 +457,25 @@ export class GrabbableWorld {
     }
   }
   /** the support height under a body (terrain and other bodies), sampled at its centre and four inset corners */
-  supportUnder(b, out = null, reach = 0.35) {
-    this._exclude = b; const nearY = b.bottom, ex = b.ext.x * 0.7, ez = b.ext.z * 0.7, c = b.center;
+  supportUnder(b, out = null, reach = 0.35, exclude = b) {
+    if (b.parts) {
+      // Sample supported faces from each piece. Empty gaps in the compound
+      // bounds never become invisible legs or a standable platform.
+      b.syncToObject();
+      let highest = null;
+      const sample = new THREE.Vector3();
+      for (const { body } of b.parts) {
+        const support = this.supportUnder(body, sample, reach, b);
+        if (support === null) continue;
+        const equivalent = support + b.bottom - body.bottom;
+        if (highest === null || equivalent > highest) {
+          highest = equivalent;
+          if (out) { out.copy(sample); out.body = sample.body; out.centre = equivalent; }
+        }
+      }
+      return highest;
+    }
+    this._exclude = exclude; const nearY = b.bottom, ex = b.ext.x * 0.7, ez = b.ext.z * 0.7, c = b.center;
     let best = null, centre = null;
     for (let i = 0; i < 5; i++) {
       const x = c.x + (i === 0 ? 0 : (i & 1 ? ex : -ex)), z = c.z + (i === 0 ? 0 : (i & 2 ? ez : -ez));
@@ -391,20 +487,34 @@ export class GrabbableWorld {
     if (out) out.centre = centre;
     return best;
   }
-  computeHold(b) {
+  computeHold(b, side = this.holding === b ? 'right' : 'left') {
     const cam = this.camera, P = this.player; if (!cam) return;
     const H = b.opts.hold; // tools (src/fun/physics/tools.js): { dist, drop, side, q (a pose in your view's yaw frame), pitch (how much it tips with your view) }
-    cam.getWorldDirection(_v); const d = H?.dist ?? 0.85 + Math.max(b.ext.x, b.ext.z) + 0.2;
-    this.holdTarget.copy(cam.position).addScaledVector(_v, d); this.holdTarget.y -= H?.drop ?? 0.38; // a little low, so it does not hide the way ahead
-    if (H?.side) { _v2.set(-_v.z, 0, _v.x).normalize(); this.holdTarget.addScaledVector(_v2, H.side); } // (to your right)
+    const a = b.adjust;
+    const sign = side === 'left' ? -1 : 1;
+    cam.getWorldDirection(_v);
+    const d = H?.dist ?? 0.85 + Math.min(1.5, Math.max(b.ext.x, b.ext.z)) + 0.2;
+    this.holdTarget.copy(cam.position).addScaledVector(_v, Math.max(0.35, d + (a?.z ?? 0)));
+    this.holdTarget.y += (a?.y ?? 0) - (H?.drop ?? 0.38);
+    _v2.set(-_v.z, 0, _v.x).normalize();
+    const lateral = H?.side ?? (side === 'left' || this.offhand ? Math.min(0.82, 0.26 + b.ext.x * 0.5) : 0);
+    this.holdTarget.addScaledVector(_v2, (this.braced(b) ? 0 : sign * lateral) + (a?.x ?? 0));
     if (P) { this.holdTarget.y = Math.max(this.holdTarget.y, P.position.y + b.ext.y + 0.02); }
     if (H?.q && P) { // a held tool keeps its pose in your hand: your yaw, some of your pitch
-      _q.setFromEuler(_eu.set(-(P.pitch ?? 0) * (H.pitch ?? 0), P.yaw, 0, 'YXZ')); b.object.quaternion.copy(_q).multiply(H.q); b.updateExt(); return;
+      _q.setFromEuler(_eu.set(-(P.pitch ?? 0) * (H.pitch ?? 0), P.yaw, 0, 'YXZ'));
+      b.object.quaternion.copy(_q).multiply(H.q);
+      if (side === 'right') b.opts.offAim?.(b, this.holdTarget, b.object.quaternion);
+      b.updateExt(); return;
     }
     // turn with you
     if (P) { _q.setFromAxisAngle(_v2.set(0, 1, 0), P.yaw - b.holdYaw); b.object.quaternion.copy(b.holdQ).premultiply(_q); b.updateExt(); }
   }
   stepHeld(b, dt, snap = false) {
+    if (b.pinned && !snap && b.center.distanceTo(this.camera.position) <= 2.45) {
+      b.vel.set(0, 0, 0);
+      return;
+    }
+    if (b.pinned) this.resetHold(b);
     oldHold.copy(b.center); oldHoldQ.copy(b.object.quaternion);
     this._stepTurns(b, dt); this.computeHold(b);
     if (!snap) this.doinking?.heldPose(b, dt);
@@ -412,14 +522,20 @@ export class GrabbableWorld {
     const nx = b.center.x + _v.x * k, nz = b.center.z + _v.z * k; let ny = b.center.y + _v.y * k;
     // keep it out of the rock: the cave floor only exists where the walls are a body width away
     this._exclude = b;
-    const gHere = this._groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6);
+    // During precise alignment, let two workpieces approach side by side.
+    const gHere = b.adjust
+      ? this.collision.groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6)
+      : this._groundAt(nx, nz, ny - b.ext.y + 0.3, 0.6);
     this._exclude = null;
-    if (gHere !== null) { b.center.x = nx; b.center.z = nz; ny = Math.max(ny, gHere + b.ext.y); }
+    if (gHere !== null) {
+      const r = b.parts || b.adjust ? this.resolveBody(b, nx, nz, ny) : { x: nx, z: nz };
+      b.center.x = r.x; b.center.z = r.z; ny = Math.max(ny, gHere + b.ext.y);
+    }
     else if (snap && this.player) { b.center.x = this.player.position.x; b.center.z = this.player.position.z; }
     b.center.y = ny;
     if (snap) b.vel.set(0, 0, 0);
-    else if (dt > 0) b.vel.copy(b.center).sub(this._prevHold).divideScalar(dt).clampLength(0, MAX_V);
-    this._prevHold.copy(b.center); b.syncToObject();
+    else if (dt > 0) b.vel.copy(b.center).sub(oldHold).divideScalar(dt).clampLength(0, MAX_V);
+    b.syncToObject();
     if (!snap) this.doinking?.heldContact(b, oldHold, oldHoldQ, dt);
   }
   /**
@@ -427,7 +543,8 @@ export class GrabbableWorld {
    * main hold mirrored). opts.offAim(body, targetCenter, q) may move the target and the pose (the tongs lay the steel on
    * the anvil's face, or in the coals, when you look there). It eases to the target.
    */
-  stepOff(b, dt) {
+  stepOff(b, dt, snap = false) {
+    if (!b.opts.offHold && !b.opts.offAim) return this.stepHeld(b, dt, snap);
     const cam = this.camera, P = this.player; if (!cam) return;
     const H = b.opts.offHold ?? b.opts.hold ?? {};
     cam.getWorldDirection(_v); const T = this.offTarget, d = H.dist ?? 0.6;
@@ -437,11 +554,34 @@ export class GrabbableWorld {
     _q.setFromEuler(_eu.set((P?.pitch ?? 0) * (H.pitch ?? 0.5), P?.yaw ?? 0, 0, 'YXZ')); // (it tips down as you look down, so it stays low in view)
     this.offQ.copy(_q); if (H.q) this.offQ.multiply(H.q);
     b.opts.offAim?.(b, T, this.offQ);
-    const k = Math.min(1, dt * 14);
+    const k = snap ? 1 : Math.min(1, dt * 14);
     b.object.quaternion.slerp(this.offQ, k); b.updateExt();
-    b.center.lerp(T, k);
-    if (dt > 0) b.vel.copy(b.center).sub(this._prevOff).divideScalar(dt).clampLength(0, MAX_V);
-    this._prevOff.copy(b.center); b.syncToObject();
+    oldHold.copy(b.center); b.center.lerp(T, k);
+    if (snap) b.vel.set(0, 0, 0);
+    else if (dt > 0) b.vel.copy(b.center).sub(oldHold).divideScalar(dt).clampLength(0, MAX_V);
+    b.syncToObject();
+  }
+  resolveBody(b, x, z, y, bottom = y - b.ext.y) {
+    const geometry = this.collision.geometry;
+    if (!b.parts) return geometry.resolve(x, z, Math.min(b.ext.x, b.ext.z), bottom + 0.06, y + b.ext.y);
+    const posed = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const origin = new THREE.Vector3(x, y, z).sub(b.offset.clone().applyQuaternion(b.object.quaternion));
+    const previous = b.object.quaternion.clone();
+    for (const part of b.parts) {
+      const body = part.body;
+      posed.copy(part.offset).applyQuaternion(previous).add(origin);
+      const ext = new THREE.Vector3();
+      q.copy(previous).multiply(part.q);
+      const e = new THREE.Matrix4().makeRotationFromQuaternion(q).elements, h = body.half;
+      ext.set(Math.abs(e[0]) * h.x + Math.abs(e[4]) * h.y + Math.abs(e[8]) * h.z,
+        Math.abs(e[1]) * h.x + Math.abs(e[5]) * h.y + Math.abs(e[9]) * h.z,
+        Math.abs(e[2]) * h.x + Math.abs(e[6]) * h.y + Math.abs(e[10]) * h.z);
+      const r = geometry.resolve(posed.x, posed.z, Math.min(ext.x, ext.z), posed.y - ext.y + 0.06, posed.y + ext.y);
+      origin.x += r.x - posed.x; origin.z += r.z - posed.z;
+    }
+    origin.add(b.offset.clone().applyQuaternion(previous));
+    return origin;
   }
   stepBody(b, dt) {
     const v = b.vel, c = b.center;
@@ -452,8 +592,7 @@ export class GrabbableWorld {
     c.x += v.x * dt; c.z += v.z * dt; c.y += v.y * dt;
     if (spec || b.throwGrace !== undefined) this.doinking?.fly(b, oldFlight);
     this.bumpSolids(b, prevBottom);
-    const rb = Math.min(b.ext.x, b.ext.z);
-    const r = this.collision.geometry.resolve(c.x, c.z, rb, Math.max(b.bottom, prevBottom) + 0.06, b.top);
+    const r = this.resolveBody(b, c.x, c.z, c.y, Math.max(b.bottom, prevBottom));
     if (r.x !== c.x) v.x *= -0.3;
     if (r.z !== c.z) v.z *= -0.3;
     c.x = r.x; c.z = r.z;
@@ -499,7 +638,7 @@ export class GrabbableWorld {
   separate() {
     const B = this._pairBodies ??= [];
     B.length = 0;
-    for (const b of this.bodies) if (this.inRealm(b) && !b.opts.fixture) B.push(b);
+    for (const b of this.bodies) if (this.inRealm(b) && !b.assembly && !b.opts.fixture) B.push(b);
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
       const a = B[i], b = B[j]; if (a.sleeping && b.sleeping) continue;
       if (a.state === 'tip' || b.state === 'tip') continue;
@@ -533,7 +672,7 @@ export class GrabbableWorld {
     const p = P.position, speed = Math.hypot(P.vel.x, P.vel.z);
     if (speed < 0.4) return;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.anchored || b.held || b.state === 'tip' || b.opts.fixture) continue;
+      if (!this.inRealm(b) || b.assembly || b.anchored || b.held || b.state === 'tip' || b.opts.fixture) continue;
       const rise = b.top - p.y;
       if (b.bottom > p.y + 1.6 || rise < 0.05 || this.t - (b.kickT ?? -9) < 0.4) continue;
       const dx = Math.max(-b.ext.x, Math.min(b.ext.x, p.x - b.center.x)) + b.center.x - p.x;
@@ -563,7 +702,7 @@ export class GrabbableWorld {
   obstacles() {
     const out = this._obs; out.length = 0;
     for (const b of this.bodies) {
-      if (!this.inRealm(b) || b.held || b.state === 'tip') continue;
+      if (!this.inRealm(b) || b.parts || b.assembly?.held || b.assembly?.state === 'tip' || b.held || b.state === 'tip') continue;
       const o = b.collider ??= { id: b.id ?? b.object.name, body: b, surface: (x, z) => b.surface(x, z) };
       o.x = b.center.x; o.z = b.center.z; o.hx = b.ext.x; o.hz = b.ext.z;
       o.r = Math.max(o.hx, o.hz); o.top = b.top; o.bottom = b.bottom; o.yaw = b.object.rotation.y;
@@ -577,11 +716,11 @@ export class GrabbableWorld {
     if (!this.enabled) return;
     dt = Math.min(dt, 1 / 20); this.t += dt;
     if (this.holding) this.stepHeld(this.holding, dt);
-    if (this.offhand) this.stepOff(this.offhand, dt);
+    if (this.offhand && this.offhand !== this.holding) this.stepOff(this.offhand, dt);
     this.playerContact(dt);
     let any = !!this.holding || !!this.offhand;
     for (const b of this.bodies) {
-      if (!this.inRealm(b)) continue;
+      if (!this.inRealm(b) || b.assembly) continue;
       b.opts.tick?.(b, dt);
       if (b.opts.fixture) { this.doinking?.fixtureStep(b, dt); continue; }
       if (b.state === 'tip') { this.stepTip(b, dt); any = true; }
