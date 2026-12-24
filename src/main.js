@@ -41,6 +41,7 @@ import { buildGallery, G as GALLERY_CENTER } from './world/gallery.js';
 const HUB_PORTAL = { x: SPOTS.leaf.x, z: SPOTS.leaf.z }; // the leaf portal's pocket off the cave's hall
 import { hubFloor } from './world/layout.js';
 import { buildLeafPortal } from './zones/leafPortal.js';
+import { buildBigWatersPortal } from './world/bigWatersPortal.js';
 import { buildJungle } from './zones/jungle.js';
 import { FOLIAGE, LeafSwarm } from './zones/foliage.js';
 import { Stalker } from './entities/stalker.js';
@@ -86,7 +87,9 @@ async function boot() {
   const checkpoint = params.get('checkpoint');
   const playtest = params.has('realm') || params.has('checkpoint');
   if (playtest) isolatePlayerStorage();
-  const skipIntro = params.get('intro') === '0';
+  const returnFrom = params.get('return');
+  const returningFromBigWaters = returnFrom === 'big-waters';
+  const skipIntro = params.get('intro') === '0' || returningFromBigWaters;
   const saved = playtest || skipIntro ? null : loadSession();
   const returning = !playtest && !skipIntro && (saved || hasVisited());
   const intro = !playtest && !skipIntro && !returning;
@@ -184,6 +187,10 @@ async function boot() {
   const LEAF_SPOT = new THREE.Vector3(HUB_PORTAL.x, 0, HUB_PORTAL.z); LEAF_SPOT.y = hubFloor(LEAF_SPOT.x, LEAF_SPOT.z) ?? 0;
   const LEAF_FACING = Math.atan2(SPOTS.leaf.toward[0] - LEAF_SPOT.x, SPOTS.leaf.toward[1] - LEAF_SPOT.z);
   const hubPortal = buildLeafPortal({ parent: scene, mats, collision, base: LEAF_SPOT, facing: LEAF_FACING, ground: hubFloor, glow: 0x3aff9a, seed: 3, detail: quality.detail, leaves: 230 });
+  // --- the Big Waters portal: a weathered walnut-and-brass RV threshold over a rippling stone basin
+  const BW_SPOT = new THREE.Vector3(SPOTS.bigWaters.x, 0, SPOTS.bigWaters.z); BW_SPOT.y = hubFloor(BW_SPOT.x, BW_SPOT.z) ?? -0.5;
+  const BW_FACING = Math.atan2(SPOTS.bigWaters.toward[0] - BW_SPOT.x, SPOTS.bigWaters.toward[1] - BW_SPOT.z);
+  const bigWatersPortal = buildBigWatersPortal({ parent: scene, base: BW_SPOT, facing: BW_FACING, ground: hubFloor, time: U.time });
   // --- the story portal: the stolen maroon sedan under a KEATLAND MOTORS sign
   const entrance = buildHubEntrance({ scene, collision, ground: hubFloor });
   // --- the Encounters portal: a big hollow mossy log on the south-east rim; crawl through it
@@ -418,6 +425,41 @@ async function boot() {
   const inLogMouth = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 0.9 && l.along < 0.6 && l.along > -1.2; };
   const nearPortal = (P, d) => { const l = P.local(player.position); return Math.abs(l.side) < 3 && l.along > -1 && l.along < d; };
   const throughPortal = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 1.6 && l.along < 0.9 && l.along > -0.6; };
+  const throughBigWaters = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 0.85 && l.along < 0.55 && l.along > -0.6; };
+  let leavingToBigWaters = false;
+  const bigWatersIn = () => {
+    if (transitions.busy || leavingToBigWaters) return;
+    leavingToBigWaters = true;
+    touchUI?.reset();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    if (!playtest) {
+      writeSession({ realm: 'hub', pos: { x: bigWatersPortal.stand.x, y: bigWatersPortal.stand.y, z: bigWatersPortal.stand.z }, yaw: bigWatersPortal.standYaw, pitch: 0, visited: [...new Set([...(loadSession()?.visited ?? []), ...visited, 'hub'])] });
+    }
+    const cam = camera, start = cam.position.clone(), startQ = cam.quaternion.clone();
+    const target = bigWatersPortal.center.clone().add(new THREE.Vector3(0, 1.05, 0));
+    const lookM = new THREE.Matrix4().lookAt(start, target, new THREE.Vector3(0, 1, 0));
+    const lookQ = new THREE.Quaternion().setFromRotationMatrix(lookM);
+    const fov0 = transitions.baseFov;
+    player.enabled = false;
+    audio?.whoosh?.(1.4, false);
+    const fade = document.createElement('div');
+    fade.style.cssText = 'position:fixed;inset:0;background:#14110e;opacity:0;pointer-events:none;z-index:9999;transition:opacity 0.25s ease;';
+    document.body.appendChild(fade);
+    transitions.active = {
+      name: 'bigWatersIn', dur: 0.58,
+      step: (t) => {
+        const u = Math.min(1, t / 0.58), k = u * u * (3 - 2 * u);
+        cam.position.lerpVectors(start, target, k * 0.85);
+        cam.quaternion.slerpQuaternions(startQ, lookQ, Math.min(1, k * 1.4));
+        cam.fov = fov0 + 14 * k; cam.updateProjectionMatrix();
+        const P = post.uniforms;
+        P.uWarp.value = 0.28 * k; P.uChroma.value = 0.008 * k; P.uFlash.value = Math.max(0, (u - 0.5) / 0.5) * 0.45;
+        fade.style.opacity = String(Math.max(0, (u - 0.45) / 0.55));
+      },
+      end: () => { window.location.href = './big-waters/?from=hub'; },
+    };
+    transitions.t = 0;
+  };
   let aimed = null;
   const openPost = (f) => {
     if (document.pointerLockElement) document.exitPointerLock();
@@ -478,6 +520,7 @@ async function boot() {
     if (entrance.near(p)) return { label: 'get in', travel: true, touchStyle: 'slap', run: storyIn }; // the stolen car
     if (cubeDist() < 6.5) return { label: 'enter', travel: true, touchStyle: 'slap', run: portalIn }; // the photo cube
     if (nearPortal(hubPortal, 5)) return { label: 'enter', travel: true, touchStyle: 'slap', run: jungleIn }; // the leaf portal
+    if (nearPortal(bigWatersPortal, 3.0)) return { label: 'enter', travel: true, touchStyle: 'slap', run: bigWatersIn }; // Big Waters RV portal
     if (nearPortal(hubLog, 3.2)) return { label: 'crawl in', travel: true, touchStyle: 'slap', run: encIn }; // the mossy log
     return null;
   };
@@ -776,7 +819,7 @@ async function boot() {
   };
   enterEl.addEventListener('click', enter);
   if (touchMode) document.addEventListener('touchend', () => { if (audio.started) { audio.start(); music.start(); } }, { passive: true }); // re-resume after iOS interruptions
-  canvas.addEventListener('click', () => { if (!touchMode && entered && !player.locked) canvas.requestPointerLock?.(); });
+  canvas.addEventListener('click', () => { if (entered) { if (!audio.started) { audio.start(); music.start(); } if (!touchMode && !player.locked) canvas.requestPointerLock?.(); } });
 
   const onResize = () => {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -816,7 +859,18 @@ async function boot() {
     targetAvailable = Object.hasOwn(destination, id) && arrive(id);
   }
   enterEl.classList.remove('loading');
-  if (returning) {
+  if (returningFromBigWaters) {
+    loadRealmGeometry();
+    player.teleport(bigWatersPortal.stand.clone(), bigWatersPortal.standYaw, 0, { grounded: true });
+    entered = true;
+    enterEl.classList.add('gone');
+    enterEl.inert = true;
+    player.enabled = true;
+    toadNav.show();
+    if (touchUI) touchUI.enabled = true;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
+    savePlayer();
+  } else if (returning) {
     enterEl.classList.add('returning');
     revisits = showArrivalMenu(saved, visited);
     status.hidden = true;
@@ -885,7 +939,7 @@ async function boot() {
       voice.update(t, realm, camera, { ambient: realm === 'works' ? !works.runningScene && !works.factory.alarm : realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.running) });
     }
     flock.update(dt, t, ctx);
-    if (realm === 'hub') hubCast.update(dt);
+    if (realm === 'hub') { hubCast.update(dt); bigWatersPortal.update(dt, t, player.position); }
     sword.update(dt, t, player.position);
     gate.update(dt); // (after the sword: it warms the stone's veins the sword has just set)
     if (realm === 'smithy') smithy?.update(dt, t);
@@ -912,6 +966,7 @@ async function boot() {
       else if (realm === 'garden') { /* return through the marker at the arrival */ }
       else if (gate.inPortal(p)) smithyIn();
       else if (throughPortal(hubPortal)) jungleIn();
+      else if (throughBigWaters(bigWatersPortal)) bigWatersIn();
       else if (inLogMouth(hubLog)) encIn();
       else if (entrance.near(p, 0.8)) storyIn();
       else if (p.z < L.mawTrigger && Math.abs(p.x) < 3.6 && p.y > -10) transitions.swallow();
@@ -1098,7 +1153,7 @@ async function boot() {
     get garden() { return garden; },
     swallow() { transitions.swallow(); }, fold() { transitions.fold(); },
     eyeWake() { eye.wake(1); },
-    portal() { portalIn(); }, portalBack() { portalOut(); },
+    portal() { portalIn(); }, portalBack() { portalOut(); }, bigWatersPortal, bigWatersIn,
     get story() { return story; }, entrance, storyIn() { storyIn(); }, storyOut() { storyOut(); },
     ensureZones() { ensureGallery(); ensureJungle(); ensureStory(); ensureEnc(); }, get built() { return { gallery: !!gallery, jungle: !!jungle, story: !!story, works: !!works, encounters: !!enc }; },
     get pixelRatio() { return pr; }, touchUI, get actionsFired() { return actionsFired; }, interact() { player.onInteract(); }, get action() { return currentAction()?.label ?? ''; },

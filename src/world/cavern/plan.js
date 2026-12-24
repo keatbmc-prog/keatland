@@ -231,6 +231,7 @@ export const SPOTS = {
   car: { x: 15.8, z: 20.9, yaw: -2.39 },               // nose out of the alcove, toward the hall
   carPylon: { x: -2.6, z: 3.4, s: 0.62, yaw: Math.PI - 0.6 }, // the KEATLAND MOTORS pylon, by the car's nose (car-local)
   leaf: { x: 15.4, z: -13.1, toward: [9.5, -6.5] },
+  bigWaters: { x: -4.6, z: -5.6, toward: [0, 3] },
   log: { x: -9.6, z: 22.3, toward: [-4, 23.4] },       // the log's mouth; it runs back into the pocket
   heart: [-14, 10.6, -11.2],
   abyss: [-44, 6, 1], balconyEdgeX: -21,
