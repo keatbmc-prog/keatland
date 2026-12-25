@@ -53,8 +53,19 @@ export const LAMPS = [
   { p: [2.0, 0.85, -27.0], c: AMBER, i: 0.8, r: 6, lantern: true },
   { p: [0, 1.4, -39], c: AMBER, i: 0.5, r: 9 },
   { p: [0, 4.5, -57], c: [1.0, 0.55, 0.42], i: 1.6, r: 11 },           // the throat's glow
-  { p: [-19.4, 0.75, -1.8], c: AMBER, i: 0.9, r: 6, lantern: true },   // the balcony
-  { p: [-44, -16, 3], c: [0.42, 0.52, 0.62], i: 1.5, r: 26 },          // the abyss: something pale far below
+  { p: [-19.4, 0.75, -1.8], c: AMBER, i: 0.9, r: 6, lantern: true },   // the balcony passage
+  { p: [-27.6, 0.75, -2.4], c: AMBER, i: 0.8, r: 5.5, lantern: true }, // where the passage opens into the portal rotunda
+  { p: [-27.6, 0.75, 4.4], c: AMBER, i: 0.8, r: 5.5, lantern: true },
+  { p: [-39, 10.5, 1], c: [0.62, 0.74, 0.95], i: 1.5, r: 13 },         // the portal rotunda: a cool, soft light from the dome
+  { p: [-33.5, 0.75, -5.2], c: AMBER, i: 0.8, r: 5.5, lantern: true }, // rotunda floor, flanking the way in
+  { p: [-33.5, 0.75, 7.2], c: AMBER, i: 0.8, r: 5.5, lantern: true },
+  { p: [-50.6, 2.6, 11.2], c: [1.0, 0.62, 0.42], i: 1.2, r: 7 },       // the Clockwild alcove
+  { p: [-46.2, 0.75, 6.2], c: AMBER, i: 0.75, r: 5, lantern: true },
+  { p: [-50.6, 2.6, -9.2], c: [0.55, 0.8, 1.0], i: 1.2, r: 7 },        // the Big Waters alcove
+  { p: [-46.2, 0.75, -4.2], c: AMBER, i: 0.75, r: 5, lantern: true },
+  { p: [-56.8, 0.75, 3.6], c: AMBER, i: 1.25, r: 6.5, lantern: true },    // the spare alcoves: a quiet lantern each
+  { p: [-34.2, 0.75, 17.2], c: AMBER, i: 1.25, r: 6.5, lantern: true },
+  { p: [-34.2, 0.75, -15.2], c: AMBER, i: 1.25, r: 6.5, lantern: true },
   { p: [-8.8, 0.75, 4.4], c: AMBER, i: 0.7, r: 5, lantern: true },
   { p: [12.6, 0.75, -6.6], c: AMBER, i: 0.7, r: 5, lantern: true },
   { p: [-9.6, 0.75, -6.9], c: AMBER, i: 0.7, r: 5, lantern: true },
@@ -314,7 +325,7 @@ function* build({ parent, quality, collision }) {
   yield;
 
   // ------------------------------------------------------------ 3. the floor (matches collision)
-  const fs = mobile ? 0.7 : 0.5, fx0 = -23, fx1 = 26, fz0 = -63, fz1 = 31.5;
+  const fs = mobile ? 0.7 : 0.5, fx0 = -64, fx1 = 26, fz0 = -63, fz1 = 31.5; // fx0 reaches the portal wing west of the balcony
   const fnx = Math.round((fx1 - fx0) / fs) + 1, fnz = Math.round((fz1 - fz0) / fs) + 1;
   const fh = new Float32Array(fnx * fnz).fill(NaN);
   for (let k = 0; k < fnz; k++) { for (let i = 0; i < fnx; i++) { const h = floorRaw(fx0 + i * fs, fz0 + k * fs, 1.1); if (h !== null) fh[i + fnx * k] = h; } if (k % 20 === 19) yield; }
@@ -421,23 +432,7 @@ function* build({ parent, quality, collision }) {
     const rg = sweepGeometry(new THREE.CatmullRomCurve3(pts, true), { closed: true, tubular: 80, radial: 10, radius: (t) => 0.95 + 0.25 * Math.sin(t * 22), noise: 0.25, noiseScale: 0.6 });
     arch.push(prep(bake(rg, plainStone)));
   }
-  // the balcony: a low parapet and a cliff face falling away into the abyss
-  {
-    const px = SPOTS.balconyEdgeX + 0.35, pts = [];
-    for (let i = 0; i <= 12; i++) { const z = -2.6 + (7.2 * i) / 12; pts.push(V(px + 0.08 * Math.sin(i * 1.7), (floorRaw(px + 0.6, z) ?? -0.5) + 0.42, z)); }
-    const pg = sweepGeometry(new THREE.CatmullRomCurve3(pts), { tubular: 40, radial: 10, radius: () => 0.42, noise: 0.12, noiseScale: 0.8, capStart: true, capEnd: true });
-    arch.push(prep(bake(pg, plainStone)));
-    collision.addWall?.({ x1: px, z1: -2.8, x2: px, z2: 4.8, r: 0.4 });
-    const cpos = [], cidx = []; const cw = 14, ch = 12;
-    for (let a = 0; a <= ch; a++) for (let b = 0; b <= cw; b++) {
-      const z = -3.4 + (8.8 * b) / cw, y = -0.5 - (a / ch) * 26, x = px - 0.2 - 0.6 * fbm3(z * 0.4, y * 0.3, 1, 2) - (a / ch) * 3;
-      cpos.push(x, y, z);
-    }
-    for (let a = 0; a < ch; a++) for (let b = 0; b < cw; b++) { const i0 = a * (cw + 1) + b; cidx.push(i0, i0 + cw + 1, i0 + 1, i0 + 1, i0 + cw + 1, i0 + cw + 2); }
-    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3)); cg.setIndex(cidx); cg.computeVertexNormals();
-    { const nN = cg.attributes.normal; if (nN.getX(0) > 0) { const ix = cg.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } cg.computeVertexNormals(); } }
-    arch.push(prep(bake(cg, albedoStone)));
-  }
+  // (the balcony's parapet and cliff face are gone: the passage now runs on into the floored portal rotunda)
   // a thick, mossy bench in the landing grotto, and a little altar for the ceremony
   {
     const bg = blobGeometry(1, { detail: 3, noise: 0.18, noiseScale: 1.4, squash: [1.7, 0.42, 0.62], seed: 11 });
@@ -553,7 +548,7 @@ function* build({ parent, quality, collision }) {
     const N = mobile ? 70 : 160, lists = [[], [], []], M = new THREE.Matrix4(), Q = new THREE.Quaternion();
     let tries = 0, count = 0, loose = 0;
     while (count < N && tries++ < N * 40) {
-      const x = -22 + rng() * 47, z = -48 + rng() * 79;
+      const x = -63 + rng() * 88, z = -48 + rng() * 79;
       const fy = floorRaw(x, z, 0.8); if (fy === null) continue;
       const wall = -field(x, fy + 0.6, z); if (wall > 1.3 || wall < 0.0) continue;
       if (caveFloor(x, z) !== null && rng() < 0.85) continue;
@@ -660,6 +655,7 @@ function* build({ parent, quality, collision }) {
       lightShaft({ from: V(8.4, 13, -3.4), to: V(7.2, -0.6, -2.2), r0: 0.35, r1: 1.4, color: 0xffd8a8, intensity: 0.09 }),
       lightShaft({ from: V(-2, 12.5, -4.9), to: V(-1.2, -0.6, -3.6), r0: 0.3, r1: 1.2, color: 0xffd8a8, intensity: 0.08 }),
       lightShaft({ from: V(-14, 15, -11.4), to: V(-14, -1, -11), r0: 0.9, r1: 2.6, color: 0xffc890, intensity: 0.08 }),
+      lightShaft({ from: V(-39.5, 14.5, 0.4), to: V(-38.6, -0.6, 1.4), r0: 0.8, r1: 3.4, color: 0xc8dcff, intensity: 0.09 }), // the portal rotunda's dome
     ];
     shafts.forEach((m) => root.add(m));
   }

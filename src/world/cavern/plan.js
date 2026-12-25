@@ -15,6 +15,13 @@ export const ROOMS = {
   amph: { c: [-14, -11], rx: 6.8, rz: 6.8, f: -0.5, H: 9 },          // the little amphitheater (the ceremony)
   cube: { c: [-16, 13], rx: 6.2, rz: 6.2, f: -0.3, H: 8 },           // the photo cube's pocket
   log: { c: [-13.5, 22], rx: 5.8, rz: 5.2, f: -0.2, H: 6 },          // the mossy log's pocket
+  // the portal wing: the old balcony abyss, floored into a rotunda with alcoves around its rim
+  rotunda: { c: [-39, 1], rx: 12.5, rz: 11.5, f: -0.5, H: 15 },       // the portal rotunda (west of the balcony passage)
+  alcClockwild: { c: [-50, 10.5], rx: 5.0, rz: 4.8, f: -0.5, H: 8.5 }, // NW alcove: the Clockwild portal
+  alcBigWaters: { c: [-50, -8.5], rx: 5.0, rz: 4.8, f: -0.5, H: 8.5 }, // SW alcove: the Big Waters portal
+  alcWest: { c: [-56.5, 1], rx: 4.8, rz: 4.8, f: -0.5, H: 8 },        // far west spare alcove
+  alcNorth: { c: [-37, 17], rx: 4.6, rz: 4.4, f: -0.5, H: 8 },        // north spare alcove
+  alcSouth: { c: [-37, -15], rx: 4.6, rz: 4.4, f: -0.5, H: 8 },       // south spare alcove
   leaf: { c: [13.5, -11], rx: 5.8, rz: 5.8, f: -0.5, H: 10 },        // the leaf portal's pocket
 };
 // passages: capsules between two floor points, w = width, H = clear height; stairs = quantised steps
@@ -29,13 +36,17 @@ export const PASSAGES = [
   { a: [0, -6.5, -0.5], b: [-2.6, -13.5, -0.25], w: 4.8, H: 7, name: 'north-1' },
   { a: [-2.6, -13.5, -0.25], b: [-0.8, -20.5, 0], w: 4.6, H: 7, name: 'north-2' },
   { a: [-0.8, -20.5, 0], b: [0, -27.2, 0], w: 4.6, H: 7, name: 'north-3' },
-  { a: [-11.5, 1, -0.5], b: [-20.5, 1, -0.5], w: 7.0, H: 10, name: 'balcony' },           // looks out over the abyss
+  { a: [-11.5, 1, -0.5], b: [-29.5, 1, -0.5], w: 7.0, H: 10, name: 'balcony' },           // the way west into the portal rotunda
+  { a: [-47.0, 7.9, -0.5], b: [-49.6, 10.2, -0.5], w: 5.0, H: 7, name: 'rotunda-clockwild' },
+  { a: [-47.0, -5.9, -0.5], b: [-49.6, -8.2, -0.5], w: 5.0, H: 7, name: 'rotunda-bigwaters' },
+  { a: [-50.0, 1, -0.5], b: [-55.5, 1, -0.5], w: 4.8, H: 7, name: 'rotunda-west' },
+  { a: [-37.6, 10.8, -0.5], b: [-37.1, 16.2, -0.5], w: 4.6, H: 7, name: 'rotunda-north' },
+  { a: [-37.6, -8.8, -0.5], b: [-37.1, -14.2, -0.5], w: 4.6, H: 7, name: 'rotunda-south' },
 ];
 // air only (no floor): the abyss beyond the balcony, the chasm under the bridge, the throat's chamber,
 // the shaft you fell down, the chimney over the ceremony
 const AIR = [
-  { kind: 'ell', c: [-44, 6, 1], r: [20, 32, 17] },                       // the abyss beyond the balcony
-  { kind: 'cap', a: [-19, 1, 1], b: [-27, 1, 1], r: 4.2 },                  // the balcony window opening
+  { kind: 'cap', a: [-19, 1, 1], b: [-28, 1, 1], r: 4.2 },                  // the balcony opening into the portal rotunda
   { kind: 'ell', c: [0, -6, -38.5], r: [8, 22, 13.5] },                    // the chasm under the bridge
   { kind: 'ell', c: [0, 4, -55], r: [7.5, 7.5, 6.5] },                     // the throat chamber
   { kind: 'cap', a: [0.4, 4, 27.2], b: [0.6, 15.5, 27.6], r: 1.25 },       // the shaft you fell down
@@ -135,7 +146,6 @@ export function floorRaw(x, z, grow = 0) {
     if (h === null || y > h) h = y;
   }
   for (const P of PASSAGES) {
-    if (P.name === 'balcony') { if (x < -20.5 - grow * 0.3) continue; }
     const t = segT(x, z, P.a[0], P.a[1], P.b[0], P.b[1]);
     const cx = P.a[0] + (P.b[0] - P.a[0]) * t, cz = P.a[1] + (P.b[1] - P.a[1]) * t;
     if (Math.hypot(x - cx, z - cz) > P.w * 0.5 + grow) continue;
@@ -231,10 +241,11 @@ export const SPOTS = {
   car: { x: 15.8, z: 20.9, yaw: -2.39 },               // nose out of the alcove, toward the hall
   carPylon: { x: -2.6, z: 3.4, s: 0.62, yaw: Math.PI - 0.6 }, // the KEATLAND MOTORS pylon, by the car's nose (car-local)
   leaf: { x: 15.4, z: -13.1, toward: [9.5, -6.5] },
-  bigWaters: { x: -4.6, z: -5.6, toward: [0, 3] },
-  clockwild: { x: 6.0, z: -3.0, toward: [0.5, 3.5] },
+  bigWaters: { x: -51.3, z: -9.6, toward: [-39, 1] },                  // SW alcove of the portal rotunda, facing its centre
+  clockwild: { x: -51.3, z: 11.6, toward: [-39, 1] },                  // NW alcove of the portal rotunda, facing its centre
+  rotunda: [-39, 1],
   log: { x: -9.6, z: 22.3, toward: [-4, 23.4] },       // the log's mouth; it runs back into the pocket
   heart: [-14, 10.6, -11.2],
-  abyss: [-44, 6, 1], balconyEdgeX: -21,
+  abyss: [-44, 6, 1], balconyEdgeX: -21,                               // (legacy: the abyss is now the floored portal rotunda)
   bounds: { x0: -66, x1: 26, y0: -30, y1: 40, z0: -64, z1: 32 },
 };
