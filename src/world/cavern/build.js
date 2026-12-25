@@ -60,6 +60,33 @@ export const LAMPS = [
   { p: [-9.6, 0.75, -6.9], c: AMBER, i: 0.7, r: 5, lantern: true },
 ];
 
+/** Packed, tileable stone detail for the cavern (see stoneMaterial). Keeps the original R height. */
+function crispStoneDetail() {
+  const size = 512;
+  const base = tileableHeight(size, 8, 31, 5, false);
+  const grain = tileableHeight(size, 30, 57, 3, false);
+  const grit = tileableHeight(size, 64, 91, 2, false);
+  const crack = tileableHeight(size, 6, 13, 4, true);
+  const crack2 = tileableHeight(size, 11, 29, 3, true);
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const img = ctx.createImageData(size, size);
+  const sat = (v) => Math.max(0, Math.min(1, v));
+  for (let i = 0; i < size * size; i++) {
+    const r = sat(base[i] * 0.5 + 0.5);
+    const g = sat(0.5 + grain[i] * 0.42 + grit[i] * 0.3);
+    // ridged fields peak along thin lines; keep only the sharp crests
+    const k1 = sat((crack[i] - 0.42) / 0.5), k2 = sat((crack2[i] - 0.5) / 0.45);
+    const b = sat(Math.max(k1 * k1, k2 * k2 * 0.7));
+    img.data[i * 4] = r * 255; img.data[i * 4 + 1] = g * 255; img.data[i * 4 + 2] = b * 255; img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function stoneMaterial(detailTex) {
   // baked light in the vertex colours; per pixel: a triplanar rock grain, layered strata, and a bump from
   // both (screen-space derivatives) that is lit from above and from the eye, so the stone has relief
@@ -73,13 +100,14 @@ function stoneMaterial(detailTex) {
         { vec3 w = abs(vCN); w = pow(w, vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4);
           // triplanar height and its gradient (two extra taps per plane, mip-filtered: no shimmer)
           vec3 q = vCW * 0.24; const float E = 0.012;
-          float hX = texture2D(uDetail, q.zy).r, hY = texture2D(uDetail, q.xz).r, hZ = texture2D(uDetail, q.xy).r;
+          vec3 tX = texture2D(uDetail, q.zy).rgb, tY = texture2D(uDetail, q.xz).rgb, tZ = texture2D(uDetail, q.xy).rgb;
+          float hX = tX.r, hY = tY.r, hZ = tZ.r;
           vec2 gX = vec2(texture2D(uDetail, q.zy + vec2(E, 0.0)).r - hX, texture2D(uDetail, q.zy + vec2(0.0, E)).r - hX);
           vec2 gY = vec2(texture2D(uDetail, q.xz + vec2(E, 0.0)).r - hY, texture2D(uDetail, q.xz + vec2(0.0, E)).r - hY);
           vec2 gZ = vec2(texture2D(uDetail, q.xy + vec2(E, 0.0)).r - hZ, texture2D(uDetail, q.xy + vec2(0.0, E)).r - hZ);
           float d = hX * w.x + hY * w.y + hZ * w.z;
           vec3 grad = vec3(0.0, gX.y, gX.x) * w.x + vec3(gY.x, 0.0, gY.y) * w.y + vec3(gZ.x, gZ.y, 0.0) * w.z;
-          float f = texture2D(uDetail, vCW.xz * 0.9 * w.y + vCW.zy * 0.9 * w.x + vCW.xy * 0.9 * w.z + 0.37).r;
+          vec3 fT = texture2D(uDetail, vCW.xz * 0.9 * w.y + vCW.zy * 0.9 * w.x + vCW.xy * 0.9 * w.z + 0.37).rgb; float f = fT.r;
           // strata: thin layers that wander, on walls more than floors
           float sy = vCW.y * 2.6 + d * 2.4;
           float sf = fract(sy); float strata = smoothstep(0.8, 0.97, sf) * (1.0 - w.y * 0.8);
@@ -88,7 +116,26 @@ function stoneMaterial(detailTex) {
           vec3 eye = normalize(cameraPosition - vCW);
           vec3 L = normalize(vec3(0.2, 0.9, 0.15) + eye * 0.6);
           float relief = clamp(1.0 + 1.1 * (dot(gN, L) - dot(vCN, L)), 0.6, 1.35);
-          diffuseColor.rgb *= (0.7 + 0.55 * d) * (0.9 + 0.2 * f) * (1.0 - strata * 0.22) * relief; }`);
+          // crisp micro-detail (Clockwild-style layered fields): fine grain, pits and thin fractures,
+          // faded with distance so far walls don't shimmer
+          vec3 tM = tX * w.x + tY * w.y + tZ * w.z;
+          float distC = length(cameraPosition - vCW);
+          float nearK = 1.0 - smoothstep(7.0, 32.0, distC);
+          float grainC = tM.g, crackC = tM.b;
+          float micro = 1.0 + (grainC - 0.5) * 0.95 * (0.5 + 0.5 * nearK) + (fT.g - 0.5) * 0.22;
+          micro *= 1.0 - crackC * 0.55 * (0.4 + 0.6 * nearK);
+          // fine relief from the grain
+          float gRelief = clamp(1.0 + (grainC - 0.5) * 0.5 * (dot(gN, L) - 0.35) * 2.0 * nearK, 0.82, 1.18);
+          // damp hollows: low spots in the rock hold moisture and catch a tight highlight from the eye-side light
+          float damp = smoothstep(0.52, 0.28, d) * smoothstep(0.35, 0.8, w.y * 0.6 + 0.4);
+          vec3 Hv = normalize(L + eye);
+          float wetSpec = pow(max(dot(gN, Hv), 0.0), 42.0) * damp * 0.55 * nearK;
+          float crisp = (0.7 + 0.55 * d) * (0.9 + 0.2 * f) * (1.0 - strata * 0.22) * relief * micro * gRelief;
+          // gentle contrast around the midtones so relief reads instead of a flat wash
+          crisp = clamp((crisp - 1.0) * 1.28 + 1.0, 0.3, 1.8);
+          diffuseColor.rgb *= crisp;
+          diffuseColor.rgb *= 1.0 - damp * 0.12;
+          diffuseColor.rgb += vec3(0.9, 0.86, 0.78) * wetSpec * diffuseColor.rgb; }`);
   };
   return m;
 }
@@ -426,8 +473,9 @@ function* build({ parent, quality, collision }) {
   yield;
 
   // ------------------------------------------------------------ one mesh for all of the stone
-  const detail = heightToGreyTexture(tileableHeight(256, 8, 31, 5, false), 256, (v) => v * 0.5 + 0.5, [1, 1]);
-  detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
+  // crisp stone detail, packed: R = the original rock height (same field as before), G = fine grain
+  // (grit, pits), B = thin fracture lines. One texture, same triplanar taps as before.
+  const detail = crispStoneDetail();
   const stoneMat = stoneMaterial(detail);
   const all = mergeGeometries([prep(shell), prep(floor), ...arch], false);
   const stone = new THREE.Mesh(all, stoneMat); stone.name = 'cavern-stone'; stone.userData.collisionManaged = true; stone.frustumCulled = false; root.add(stone);

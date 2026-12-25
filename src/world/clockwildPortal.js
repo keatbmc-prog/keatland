@@ -24,7 +24,7 @@ function vnoise(x, y, z) {
 
 const _c = new THREE.Color();
 /** bake a geometry into a flat, vertex-coloured piece ready for merging */
-function paint(geo, color, { bark = 0, jitter = 0.08, seed = 1 } = {}) {
+function paint(geo, color, { bark = 0, jitter = 0.08, seed = 1, surfaceKind = bark > 0 ? 0 : 1 } = {}) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
@@ -46,6 +46,9 @@ function paint(geo, color, { bark = 0, jitter = 0.08, seed = 1 } = {}) {
     col[i * 3] = _c.r * k; col[i * 3 + 1] = _c.g * k; col[i * 3 + 2] = _c.b * k;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const kind = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) kind[i * 2] = surfaceKind;
+  g.setAttribute('uv', new THREE.BufferAttribute(kind, 2));
   return g;
 }
 
@@ -74,7 +77,7 @@ function rootTube(points, r0, r1, { tubular = 40, radial = 9, lump = 0.16, seed 
 
 /** fractured granite boulder: subdivided icosahedron pushed by noise and sliced by fracture planes */
 function boulder(rand, radius, squash = 0.72) {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
+  const geo = new THREE.IcosahedronGeometry(1, 3); // smoother, less faceted granite silhouettes
   const p = geo.attributes.position;
   const seed = rand() * 20;
   const planes = [];
@@ -179,7 +182,12 @@ void main() {
   float crownR = 1.0 + 0.10 * sin(ca * 6.0 + 0.7) + 0.06 * sin(ca * 11.0);
   float crown = smoothstep(crownR, crownR - 0.12, length(cp)) * smoothstep(-0.95, -0.55, cp.y + 0.2 * abs(cp.x));
   vec3 leaf = vec3(0.95, 0.66, 0.72) * wSpring + vec3(0.30, 0.52, 0.22) * wSummer + vec3(0.86, 0.36, 0.12) * wAutumn + vec3(0.20, 0.17, 0.18) * wWinter;
-  float leafShade = 0.78 + 0.3 * fbm(p * 9.0);
+  float leafShade = 0.70 + 0.34 * fbm(p * 9.0) + 0.16 * (fbm(p * 34.0) - 0.5);
+  // clustered blossom/leaf clumps along the crown edge, so the canopy isn't a flat blob
+  float clumps = fbm(vec2(ca * 5.0, length(cp) * 6.0));
+  float edgeBand = smoothstep(crownR - 0.34, crownR - 0.05, length(cp));
+  leafShade += (clumps - 0.5) * 0.42 * edgeBand;
+  leafShade *= mix(1.0, 0.78, smoothstep(-0.2, -0.75, cp.y));
   col = mix(col, vec3(0.20, 0.13, 0.09), trunk);
   col = mix(col, leaf * leafShade, crown);
   float branch = smoothstep(0.012, 0.004, abs(abs(p.x) - (p.y - 0.2) * 0.55)) * step(0.2, p.y) * step(p.y, 0.5);
@@ -203,7 +211,11 @@ void main() {
   vec3 rimCol = vec3(0.95, 0.62, 0.70) * wSpring + vec3(0.55, 0.80, 0.55) * wSummer + vec3(0.95, 0.55, 0.25) * wAutumn + vec3(0.35, 0.85, 0.78) * wWinter;
   col += rimCol * rim * (0.22 + 0.18 * uNear);
   // the hub renders with ACES exposure 2.1: keep the view rich instead of washed out
-  col *= 0.42 * (0.92 + 0.10 * uNear);
+  // crisper view: lift local contrast and saturation so the lake, peaks and maple read cleanly
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(vec3(lum), col, 1.22);
+  col = clamp((col - 0.5) * 1.16 + 0.5, 0.0, 1.2);
+  col *= 0.44 * (0.92 + 0.10 * uNear);
   gl_FragColor = vec4(col, inside * 0.97);
 }`;
 
@@ -224,6 +236,10 @@ void main() {
   float shimmer = 0.5 + 0.5 * sin(p.x * 17.0 + sin(p.y * 9.0 + t * 0.7) * 2.0 + t * 1.1) * sin(p.y * 21.0 - t * 0.8);
   vec3 col = mix(vec3(0.10, 0.32, 0.35), vec3(0.025, 0.10, 0.13), smoothstep(0.1, 1.0, r));
   col += vec3(0.35, 0.62, 0.62) * shimmer * 0.07;
+  float glint = pow(shimmer, 9.0) * (0.55 + 0.45 * sin(p.x * 41.0 - p.y * 33.0 + t * 1.7));
+  col += vec3(0.75, 0.92, 0.95) * max(glint, 0.0) * 0.22;
+  float fres = smoothstep(0.55, 1.0, r);
+  col += vec3(0.30, 0.55, 0.58) * fres * 0.18;
   col += vec3(0.55, 0.80, 0.78) * rings * 0.45;
   float season = fract(t / 96.0) * 4.0;
   col += mix(vec3(0.20, 0.08, 0.10), vec3(0.06, 0.16, 0.16), 0.5 + 0.5 * sin(season * 1.5708)) * 0.25;
@@ -291,11 +307,48 @@ export function buildClockwildPortal({ parent, base, facing, ground, time }) {
   const bed = new THREE.CylinderGeometry(1.0, 1.08, 0.07, 28, 1);
   bed.scale(1.12, 1, 0.86);
   bed.translate(0, -0.025, 0.92);
-  pieces.push(paint(bed, 0x3a3d3e, { jitter: 0.08, seed: 40 }));
+  pieces.push(paint(bed, 0x3a3d3e, { jitter: 0.08, seed: 40, surfaceKind: 0.5 }));
 
   const solid = mergeGeometries(pieces, false);
   pieces.forEach((g) => g.dispose());
   const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.02 });
+  // crisp surface micro-detail in the shader (no extra draw calls): maple bark gets fine lengthwise
+  // fissures and cross-grain, granite gets speckled crystals, fracture grain and a faint cool sheen.
+  solidMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKp; varying vec3 vKn; varying float vKk;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKp = (modelMatrix * vec4(position, 1.0)).xyz; vKn = normalize(mat3(modelMatrix) * normal); vKk = uv.x;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vKp; varying vec3 vKn; varying float vKk;
+        float kHash(vec3 p){ p = fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+        float kNoise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
+          return mix(mix(mix(kHash(i),kHash(i+vec3(1,0,0)),f.x),mix(kHash(i+vec3(0,1,0)),kHash(i+vec3(1,1,0)),f.x),f.y),
+                     mix(mix(kHash(i+vec3(0,0,1)),kHash(i+vec3(1,0,1)),f.x),mix(kHash(i+vec3(0,1,1)),kHash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        float kFbm(vec3 p){ return 0.55*kNoise(p) + 0.28*kNoise(p*2.07+3.1) + 0.17*kNoise(p*4.3+7.7); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float kRough = 0.9;
+        {
+          vec3 n = normalize(vKn);
+          float barkK = 1.0 - smoothstep(0.0, 0.45, vKk);
+          float granK = smoothstep(0.55, 1.0, vKk);
+          float fade = 1.0 - smoothstep(4.0, 18.0, length(cameraPosition - vKp));
+          float fib = kFbm(vec3(vKp.x*26.0 + vKp.z*26.0, vKp.y*3.2, vKp.z*26.0 - vKp.x*9.0));
+          float fiss = smoothstep(0.40, 0.30, fib);
+          float cross = smoothstep(0.62, 0.74, kNoise(vec3(vKp.x*9.0, vKp.y*30.0, vKp.z*9.0)));
+          float barkTone = 1.0 + (fib - 0.5) * 0.7 * (0.45 + 0.55*fade) - fiss * 0.38 * (0.4 + 0.6*fade) - cross * 0.18 * fade;
+          float sp = kNoise(vKp*70.0);
+          float speck = smoothstep(0.62, 0.78, sp) - smoothstep(0.36, 0.22, sp);
+          float gg = kFbm(vKp*14.0);
+          float granTone = 1.0 + speck * 0.26 * (0.4 + 0.6*fade) + (gg - 0.5) * 0.42;
+          float tone = mix(1.0, barkTone, barkK);
+          tone = mix(tone, granTone, granK);
+          diffuseColor.rgb *= tone;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.97, 1.04), granK * smoothstep(0.62, 0.8, sp) * 0.6);
+          kRough = mix(0.92, 0.62 + 0.2 * gg, granK);
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = kRough;');
+  };
   const solidMesh = new THREE.Mesh(solid, solidMat);
   solidMesh.name = 'clockwild-portal-stone-roots';
   solidMesh.castShadow = solidMesh.receiveShadow = true;
