@@ -42,6 +42,7 @@ const HUB_PORTAL = { x: SPOTS.leaf.x, z: SPOTS.leaf.z }; // the leaf portal's po
 import { hubFloor } from './world/layout.js';
 import { buildLeafPortal } from './zones/leafPortal.js';
 import { buildBigWatersPortal } from './world/bigWatersPortal.js';
+import { buildClockwildPortal } from './world/clockwildPortal.js';
 import { buildJungle } from './zones/jungle.js';
 import { FOLIAGE, LeafSwarm } from './zones/foliage.js';
 import { Stalker } from './entities/stalker.js';
@@ -89,7 +90,8 @@ async function boot() {
   if (playtest) isolatePlayerStorage();
   const returnFrom = params.get('return');
   const returningFromBigWaters = returnFrom === 'big-waters';
-  const skipIntro = params.get('intro') === '0' || returningFromBigWaters;
+  const returningFromClockwild = returnFrom === 'clockwild';
+  const skipIntro = params.get('intro') === '0' || returningFromBigWaters || returningFromClockwild;
   const saved = playtest || skipIntro ? null : loadSession();
   const returning = !playtest && !skipIntro && (saved || hasVisited());
   const intro = !playtest && !skipIntro && !returning;
@@ -191,6 +193,10 @@ async function boot() {
   const BW_SPOT = new THREE.Vector3(SPOTS.bigWaters.x, 0, SPOTS.bigWaters.z); BW_SPOT.y = hubFloor(BW_SPOT.x, BW_SPOT.z) ?? -0.5;
   const BW_FACING = Math.atan2(SPOTS.bigWaters.toward[0] - BW_SPOT.x, SPOTS.bigWaters.toward[1] - BW_SPOT.z);
   const bigWatersPortal = buildBigWatersPortal({ parent: scene, base: BW_SPOT, facing: BW_FACING, ground: hubFloor, time: U.time });
+  // --- the Clockwild portal: twisted maple roots knotted into an arch over fractured granite and a shallow alpine tarn
+  const CW_SPOT = new THREE.Vector3(SPOTS.clockwild.x, 0, SPOTS.clockwild.z); CW_SPOT.y = hubFloor(CW_SPOT.x, CW_SPOT.z) ?? -0.5;
+  const CW_FACING = Math.atan2(SPOTS.clockwild.toward[0] - CW_SPOT.x, SPOTS.clockwild.toward[1] - CW_SPOT.z);
+  const clockwildPortal = buildClockwildPortal({ parent: scene, base: CW_SPOT, facing: CW_FACING, ground: hubFloor, time: U.time });
   // --- the story portal: the stolen maroon sedan under a KEATLAND MOTORS sign
   const entrance = buildHubEntrance({ scene, collision, ground: hubFloor });
   // --- the Encounters portal: a big hollow mossy log on the south-east rim; crawl through it
@@ -460,6 +466,41 @@ async function boot() {
     };
     transitions.t = 0;
   };
+  const throughClockwild = (P) => { const l = P.local(player.position); return Math.abs(l.side) < 0.85 && l.along < 0.55 && l.along > -0.6; };
+  let leavingToClockwild = false;
+  const clockwildIn = () => {
+    if (transitions.busy || leavingToClockwild) return;
+    leavingToClockwild = true;
+    touchUI?.reset();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    if (!playtest) {
+      writeSession({ realm: 'hub', pos: { x: clockwildPortal.stand.x, y: clockwildPortal.stand.y, z: clockwildPortal.stand.z }, yaw: clockwildPortal.standYaw, pitch: 0, visited: [...new Set([...(loadSession()?.visited ?? []), ...visited, 'hub'])] });
+    }
+    const cam = camera, start = cam.position.clone(), startQ = cam.quaternion.clone();
+    const target = clockwildPortal.center.clone().add(new THREE.Vector3(0, 1.05, 0));
+    const lookM = new THREE.Matrix4().lookAt(start, target, new THREE.Vector3(0, 1, 0));
+    const lookQ = new THREE.Quaternion().setFromRotationMatrix(lookM);
+    const fov0 = transitions.baseFov;
+    player.enabled = false;
+    audio?.whoosh?.(1.4, false);
+    const fade = document.createElement('div');
+    fade.style.cssText = 'position:fixed;inset:0;background:#14110e;opacity:0;pointer-events:none;z-index:9999;transition:opacity 0.25s ease;';
+    document.body.appendChild(fade);
+    transitions.active = {
+      name: 'clockwildIn', dur: 0.58,
+      step: (t) => {
+        const u = Math.min(1, t / 0.58), k = u * u * (3 - 2 * u);
+        cam.position.lerpVectors(start, target, k * 0.85);
+        cam.quaternion.slerpQuaternions(startQ, lookQ, Math.min(1, k * 1.4));
+        cam.fov = fov0 + 14 * k; cam.updateProjectionMatrix();
+        const P = post.uniforms;
+        P.uWarp.value = 0.28 * k; P.uChroma.value = 0.008 * k; P.uFlash.value = Math.max(0, (u - 0.5) / 0.5) * 0.45;
+        fade.style.opacity = String(Math.max(0, (u - 0.45) / 0.55));
+      },
+      end: () => { window.location.href = './clockwild/?from=hub'; },
+    };
+    transitions.t = 0;
+  };
   let aimed = null;
   const openPost = (f) => {
     if (document.pointerLockElement) document.exitPointerLock();
@@ -521,6 +562,7 @@ async function boot() {
     if (cubeDist() < 6.5) return { label: 'enter', travel: true, touchStyle: 'slap', run: portalIn }; // the photo cube
     if (nearPortal(hubPortal, 5)) return { label: 'enter', travel: true, touchStyle: 'slap', run: jungleIn }; // the leaf portal
     if (nearPortal(bigWatersPortal, 3.0)) return { label: 'enter', travel: true, touchStyle: 'slap', run: bigWatersIn }; // Big Waters RV portal
+    if (nearPortal(clockwildPortal, 3.0)) return { label: 'enter', travel: true, touchStyle: 'slap', run: clockwildIn }; // Clockwild alpine-lake portal
     if (nearPortal(hubLog, 3.2)) return { label: 'crawl in', travel: true, touchStyle: 'slap', run: encIn }; // the mossy log
     return null;
   };
@@ -870,6 +912,17 @@ async function boot() {
     if (touchUI) touchUI.enabled = true;
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
     savePlayer();
+  } else if (returningFromClockwild) {
+    loadRealmGeometry();
+    player.teleport(clockwildPortal.stand.clone(), clockwildPortal.standYaw, 0, { grounded: true });
+    entered = true;
+    enterEl.classList.add('gone');
+    enterEl.inert = true;
+    player.enabled = true;
+    toadNav.show();
+    if (touchUI) touchUI.enabled = true;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
+    savePlayer();
   } else if (returning) {
     enterEl.classList.add('returning');
     revisits = showArrivalMenu(saved, visited);
@@ -939,7 +992,7 @@ async function boot() {
       voice.update(t, realm, camera, { ambient: realm === 'works' ? !works.runningScene && !works.factory.alarm : realm !== 'story' || !(story?.live.riskDirector.running || story?.part3.running) });
     }
     flock.update(dt, t, ctx);
-    if (realm === 'hub') { hubCast.update(dt); bigWatersPortal.update(dt, t, player.position); }
+    if (realm === 'hub') { hubCast.update(dt); bigWatersPortal.update(dt, t, player.position); clockwildPortal.update(dt, t, player.position); }
     sword.update(dt, t, player.position);
     gate.update(dt); // (after the sword: it warms the stone's veins the sword has just set)
     if (realm === 'smithy') smithy?.update(dt, t);
@@ -967,6 +1020,7 @@ async function boot() {
       else if (gate.inPortal(p)) smithyIn();
       else if (throughPortal(hubPortal)) jungleIn();
       else if (throughBigWaters(bigWatersPortal)) bigWatersIn();
+      else if (throughClockwild(clockwildPortal)) clockwildIn();
       else if (inLogMouth(hubLog)) encIn();
       else if (entrance.near(p, 0.8)) storyIn();
       else if (p.z < L.mawTrigger && Math.abs(p.x) < 3.6 && p.y > -10) transitions.swallow();
@@ -1153,7 +1207,7 @@ async function boot() {
     get garden() { return garden; },
     swallow() { transitions.swallow(); }, fold() { transitions.fold(); },
     eyeWake() { eye.wake(1); },
-    portal() { portalIn(); }, portalBack() { portalOut(); }, bigWatersPortal, bigWatersIn,
+    portal() { portalIn(); }, portalBack() { portalOut(); }, bigWatersPortal, bigWatersIn, clockwildPortal, clockwildIn,
     get story() { return story; }, entrance, storyIn() { storyIn(); }, storyOut() { storyOut(); },
     ensureZones() { ensureGallery(); ensureJungle(); ensureStory(); ensureEnc(); }, get built() { return { gallery: !!gallery, jungle: !!jungle, story: !!story, works: !!works, encounters: !!enc }; },
     get pixelRatio() { return pr; }, touchUI, get actionsFired() { return actionsFired; }, interact() { player.onInteract(); }, get action() { return currentAction()?.label ?? ''; },

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#152630" />
+    <link rel="icon" href="data:," />
+    <title>Clockwild · Keatland</title>
+    <script type="module" crossorigin src="./assets/index-CiANEBTG.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CJKkeUhl.css">
+  </head>
+  <body>
+    <canvas id="world" aria-label="Clockwild, an alpine lake in accelerated time"></canvas>
+    <div id="loading" role="status">Clockwild</div>
+    <main id="hud" hidden>
+      <header>
+        <svg id="seal" viewBox="0 0 52 60" aria-hidden="true">
+          <circle cx="26" cy="30" r="21" />
+          <path d="M26 2v56M0 30h9m34 0h9M8 12l4 4m28 28 4 4M8 48l4-4m28-28 4-4" />
+          <path
+            d="M26 15C18 19 14 29 26 38 38 29 34 19 26 15ZM26 45Q13 45 12 30Q25 34 26 45ZM26 45Q39 45 40 30Q27 34 26 45Z"
+          />
+          <path fill="currentColor" d="m26 0 2 6-2 6-2-6zm0 48 2 6-2 6-2-6z" />
+        </svg>
+        <h1><small>Keatland</small>Clockwild</h1>
+      </header>
+      <nav>
+        <button id="sound" aria-label="Enable sound" title="Sound (M)" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9h4l5-4v14l-5-4H4Z" />
+            <path class="off" d="m17 10 5 5m0-5-5 5" />
+            <path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+          </svg>
+        </button>
+        <button id="photo" aria-label="Hide controls" title="Hide controls (H)">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5" />
+            <circle cx="12" cy="12" r="3.4" />
+          </svg>
+        </button>
+        <button id="help" aria-label="Show controls" title="Controls (?)">
+          <svg viewBox="0 0 24 24">
+            <path d="M7.7 8a4.3 4.3 0 1 1 7 3.4C13 12.5 12 13 12 15" />
+            <circle cx="12" cy="19" r=".55" fill="currentColor" />
+          </svg>
+        </button>
+      </nav>
+      <footer>
+        <div id="readout"><span id="season"></span><i></i><time></time></div>
+        <div id="controls">
+          <button id="pause" title="Pause or resume time (P)" aria-label="Pause time" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <path class="off" d="M6 5h4v14H6zm8 0h4v14h-4z" />
+              <path class="on" d="M7 4v16l13-8z" />
+            </svg>
+          </button>
+          <div id="track">
+            <div></div>
+            <input
+              type="range"
+              aria-label="Time of year"
+              title="Drag through the year"
+              min="0"
+              max="127.99"
+              step=".01"
+            />
+          </div>
+          <button id="speed" title="Change time speed" aria-label="Change time speed">1×</button>
+        </div>
+      </footer>
+    </main>
+    <dialog aria-labelledby="guide">
+      <form method="dialog">
+        <button aria-label="Close" id="close">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+        <small>Keatland &nbsp; / &nbsp; 001</small>
+        <h2 id="guide">Clockwild</h2>
+        <p>A year passes in four days. Wade across the shallows or stay and watch the far bank after sunset.</p>
+        <dl>
+          <dt>Walk</dt>
+          <dd class="desktop">WASD or arrows</dd>
+          <dd class="phone">Drag on the left</dd>
+          <dt>Look</dt>
+          <dd class="desktop">Drag or click to lock</dd>
+          <dd class="phone">Drag on the right</dd>
+          <dt class="desktop">Release mouse</dt>
+          <dd class="desktop">Esc</dd>
+          <dt>Jump / crouch</dt>
+          <dd class="desktop">Space / hold C</dd>
+          <dd class="phone">Up / down buttons</dd>
+          <dt>Change season</dt>
+          <dd>Drag the timeline</dd>
+          <dt class="desktop">Pause / sound</dt>
+          <dd class="desktop">P / M</dd>
+          <dt>Restore controls</dt>
+          <dd class="desktop">H or click</dd>
+          <dd class="phone">Tap on the right</dd>
+        </dl>
+        <button id="home">Return to the overlook</button>
+        <a href="../?return=clockwild">Open Keatland</a>
+      </form>
+    </dialog>
+  </body>
+</html>
