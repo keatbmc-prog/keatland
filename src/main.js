@@ -43,6 +43,7 @@ import { hubFloor } from './world/layout.js';
 import { buildLeafPortal } from './zones/leafPortal.js';
 import { buildBigWatersPortal } from './world/bigWatersPortal.js';
 import { buildClockwildPortal } from './world/clockwildPortal.js';
+import { buildPortalBleed } from './world/portalBleed.js';
 import { buildJungle } from './zones/jungle.js';
 import { FOLIAGE, LeafSwarm } from './zones/foliage.js';
 import { Stalker } from './entities/stalker.js';
@@ -197,6 +198,7 @@ async function boot() {
   const CW_SPOT = new THREE.Vector3(SPOTS.clockwild.x, 0, SPOTS.clockwild.z); CW_SPOT.y = hubFloor(CW_SPOT.x, CW_SPOT.z) ?? -0.5;
   const CW_FACING = Math.atan2(SPOTS.clockwild.toward[0] - CW_SPOT.x, SPOTS.clockwild.toward[1] - CW_SPOT.z);
   const clockwildPortal = buildClockwildPortal({ parent: scene, base: CW_SPOT, facing: CW_FACING, ground: hubFloor, time: U.time });
+  const portalBleed = buildPortalBleed({ parent: scene, ground: hubFloor, time: U.time, detail: quality.detail });
   // --- the story portal: the stolen maroon sedan under a KEATLAND MOTORS sign
   const entrance = buildHubEntrance({ scene, collision, ground: hubFloor });
   // --- the Encounters portal: a big hollow mossy log on the south-east rim; crawl through it

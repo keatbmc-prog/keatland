@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { caveSDF, floorRaw, caveFloor, onStairs, PASSAGES, ROOMS, AMPH, amphHeight, bridgeFloor, BRIDGE, SPOTS, SWORD } from './plan.js';
 import { fbm3, mulberry32 } from '../../core/noise.js';
+import { portalBleedTint } from '../portalBleed.js';
 import { tileableHeight, heightToGreyTexture } from '../../materials/textures.js';
 import { lightShaft, glowSprite } from '../../entities/heart.js';
 import { sweepGeometry, blobGeometry } from '../../geometry/sweep.js';
@@ -59,9 +60,9 @@ export const LAMPS = [
   { p: [-39, 10.5, 1], c: [0.62, 0.74, 0.95], i: 1.5, r: 13 },         // the portal rotunda: a cool, soft light from the dome
   { p: [-33.5, 0.75, -5.2], c: AMBER, i: 0.8, r: 5.5, lantern: true }, // rotunda floor, flanking the way in
   { p: [-33.5, 0.75, 7.2], c: AMBER, i: 0.8, r: 5.5, lantern: true },
-  { p: [-50.6, 2.6, 11.2], c: [1.0, 0.62, 0.42], i: 1.2, r: 7 },       // the Clockwild alcove
+  { p: [-50.4, 2.5, 10.9], c: [1.0, 0.72, 0.48], i: 1.35, r: 8.6 },       // the Clockwild alcove
   { p: [-46.2, 0.75, 6.2], c: AMBER, i: 0.75, r: 5, lantern: true },
-  { p: [-50.6, 2.6, -9.2], c: [0.55, 0.8, 1.0], i: 1.2, r: 7 },        // the Big Waters alcove
+  { p: [-50.4, 2.5, -8.9], c: [0.52, 0.84, 1.0], i: 1.35, r: 8.6 },        // the Big Waters alcove
   { p: [-46.2, 0.75, -4.2], c: AMBER, i: 0.75, r: 5, lantern: true },
   { p: [-56.8, 0.75, 3.6], c: AMBER, i: 1.25, r: 6.5, lantern: true },    // the spare alcoves: a quiet lantern each
   { p: [-34.2, 0.75, 17.2], c: AMBER, i: 1.25, r: 6.5, lantern: true },
@@ -242,6 +243,7 @@ function* build({ parent, quality, collision }) {
     // moss only on ledges that face up, in patches
     const moss = Math.max(0, n.y - 0.6) * 2.2 * Math.max(0, fbm3(p.x * 0.5, p.y * 0.5, p.z * 0.5, 2) * 2 + 0.1);
     if (moss > 0) out.lerp(tmpC.setRGB(0.17, 0.24, 0.08), Math.min(0.8, moss));
+    portalBleedTint(p, n, out, false);
     return out;
   };
   const tmpC = new THREE.Color(), lc = new THREE.Color(), ac = new THREE.Color();
@@ -353,6 +355,7 @@ function* build({ parent, quality, collision }) {
     const wall = -field(p.x, p.y + 0.9, p.z);
     const moss = Math.max(0, 1 - (wall - 0.6) / 1.6) * (0.6 + 0.6 * fbm3(p.x * 0.6, 3.3, p.z * 0.6, 2));
     out.lerp(tmpC.setRGB(0.19, 0.26, 0.09), Math.min(0.8, Math.max(0, moss)));
+    portalBleedTint(p, n, out, true);
     // a worn path where people (and toads) walk
     return out;
   };
